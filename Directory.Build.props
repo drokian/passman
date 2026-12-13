@@ -17,5 +17,7 @@
     <Copyright>Copyright (c) 2026 drokian and Passman contributors</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <RepositoryUrl>https://github.com/drokian/passman</RepositoryUrl>
+    <!-- The VERSION file in the repository root is the single source of the version (docs/development-process.md). -->
+    <Version>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)VERSION').Trim())</Version>
   </PropertyGroup>
 </Project>

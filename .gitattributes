@@ -1,5 +1,25 @@
+# Line endings: the repository always stores LF. The working copy may use CRLF on
+# Windows without files showing up as modified (the owner works from Windows and WSL).
 * text=auto eol=lf
+
+# Better diffs for C#
 *.cs text diff=csharp
-*.sln text eol=crlf
+
+# Scripts that only run on Windows keep CRLF.
+*.ps1 text eol=crlf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+# Binary files
 *.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
 *.ico binary
+*.icns binary
+*.ttf binary
+*.otf binary
+*.woff binary
+*.woff2 binary
+*.pdf binary

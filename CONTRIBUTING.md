@@ -18,7 +18,8 @@ Thank you for wanting to contribute to Passman! This project is both a tool and 
 | Branch | Purpose | Direct push |
 |---|---|---|
 | `main` | Where development is integrated | Not allowed, PRs only |
-| `release` | Stable, released versions | Not allowed, PRs only |
+| `test` | Release candidates (`vX.Y.Z-rc.N`), PRs only from `main` | Not allowed, PRs only |
+| `release` | Released versions (`vX.Y.Z`), PRs only from `test` | Not allowed, PRs only |
 | `feature/<short-name>` | New feature | Allowed |
 | `fix/<short-name>` | Bug fix | Allowed |
 | `docs/<short-name>` | Documentation | Allowed |
@@ -29,8 +30,8 @@ Workflow:
 1. Create a branch from `main`: `git switch -c feature/password-generator main`
 2. Make your changes in small, meaningful commits.
 3. Open a pull request against `main`. CI (Windows, macOS, Linux) must pass and all conversations must be resolved.
-4. When it is time to release, a `main` → `release` PR is opened; once merged, a `vX.Y.Z` tag is created on `release`.
-5. Urgent fixes for a released version branch from `release` as `fix/...`, are merged into `release`, and are then brought into `main` as well.
+4. Releases are promoted `main` → `test` → `release` by the maintainer; tags and GitHub Releases are created automatically.
+5. Urgent fixes also branch from `main` as `fix/...`; code only flows in one direction.
 
 Details: [docs/development-process.md](docs/development-process.md)
 

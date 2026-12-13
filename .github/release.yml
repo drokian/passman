@@ -1,0 +1,10 @@
+# Sections of the generated GitHub Release notes (tag.yml uses --generate-notes).
+# Promotion PRs (main -> test, test -> release) get the "promotion" label and are left out.
+changelog:
+  exclude:
+    labels: [promotion]
+  categories:
+    - title: Dependencies
+      labels: [dependencies]
+    - title: Changes
+      labels: ["*"]
