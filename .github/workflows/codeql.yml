@@ -1,8 +1,9 @@
 name: CodeQL
 
 on:
+  # Only PRs into main: code reaches test and release only from main, where it was already scanned.
   pull_request:
-    branches: [main, release]
+    branches: [main]
   push:
     branches: [main]
   schedule:

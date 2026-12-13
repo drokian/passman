@@ -1,10 +1,10 @@
 name: CI
 
+# Runs on every PR and is required on main, test and release (docs/development-process.md).
+# Not on push: nothing reaches these branches without a PR, and the same code was already tested there.
 on:
   pull_request:
-    branches: [main, release]
-  push:
-    branches: [main, release]
+    branches: [main, test, release]
 
 permissions:
   contents: read

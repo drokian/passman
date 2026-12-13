@@ -1,0 +1,63 @@
+name: Tag
+
+# Tags every merge into test and release and publishes a GitHub Release (docs/development-process.md):
+#   test    -> vX.Y.Z-rc.N, marked as pre-release (N: number of existing rc tags of that version + 1)
+#   release -> vX.Y.Z, the final release
+# Release notes are generated from PR titles since the latest final release; .github/release.yml groups them.
+on:
+  push:
+    branches: [test, release]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tag
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Create tag and GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          fail() { echo "::error::$1"; exit 1; }
+
+          version="$(tr -d '[:space:]' < VERSION)"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "VERSION '$version' is not in MAJOR.MINOR.PATCH form."
+
+          case "$GITHUB_REF_NAME" in
+            test)
+              git rev-parse -q --verify "refs/tags/v$version" >/dev/null \
+                && fail "v$version is already released; no rc tag created. Bump VERSION on main."
+              n="$(git tag -l "v$version-rc.*" | wc -l)"
+              tag="v$version-rc.$((n + 1))"
+              prerelease="--prerelease"
+              ;;
+            release)
+              tag="v$version"
+              git rev-parse -q --verify "refs/tags/$tag" >/dev/null && fail "$tag already exists."
+              prerelease=""
+              ;;
+            *)
+              fail "Runs only on test and release (now: $GITHUB_REF_NAME)."
+              ;;
+          esac
+
+          # Notes always cover everything since the latest final release, so rc tags never
+          # shorten the range. The first release has no previous tag.
+          prev="$(git tag -l 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n1 || true)"
+          range=()
+          [ -n "$prev" ] && range=(--notes-start-tag "$prev")
+
+          git tag "$tag" "$GITHUB_SHA"
+          git push origin "$tag"
+          gh release create "$tag" --verify-tag --title "$tag" --generate-notes "${range[@]}" $prerelease
+          echo "Tag: $tag"

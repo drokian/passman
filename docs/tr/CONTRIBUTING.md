@@ -18,7 +18,8 @@ Güvenlik açıklarını **asla** herkese açık issue olarak bildirmeyin; [SECU
 | Dal | Amacı | Doğrudan push |
 |---|---|---|
 | `main` | Geliştirmenin birleştiği ana dal | Yasak, yalnızca PR |
-| `release` | Kararlı, yayınlanmış sürümler | Yasak, yalnızca PR |
+| `test` | Sürüm adayları (`vX.Y.Z-rc.N`), yalnızca `main`'den PR | Yasak, yalnızca PR |
+| `release` | Yayınlanmış sürümler (`vX.Y.Z`), yalnızca `test`'ten PR | Yasak, yalnızca PR |
 | `feature/<kısa-ad>` | Yeni özellik | Serbest |
 | `fix/<kısa-ad>` | Hata düzeltmesi | Serbest |
 | `docs/<kısa-ad>` | Dokümantasyon | Serbest |
@@ -29,8 +30,8 @@ Akış:
 1. `main` dalından yeni bir dal açın: `git switch -c feature/password-generator main`
 2. Değişikliklerinizi küçük ve anlamlı commit'lerle yapın.
 3. `main` dalına Pull Request açın. CI (Windows, macOS, Linux) geçmeli ve tüm yorumlar çözülmüş olmalıdır.
-4. Sürüm zamanı geldiğinde `main` → `release` PR'ı açılır, birleşince `release` üzerinde `vX.Y.Z` etiketi oluşturulur.
-5. Yayınlanmış sürümdeki acil hatalar için `release` dalından `fix/...` açılır, `release`'e birleştirilir ve ardından `main`'e de taşınır.
+4. Sürümler proje sahibi tarafından `main` → `test` → `release` yönünde taşınır; etiketler ve GitHub Release otomatik oluşur.
+5. Acil düzeltmeler de `main`'den `fix/...` olarak açılır; kod yalnızca tek yönde akar.
 
 Ayrıntılar: [development-process.md](development-process.md)
 

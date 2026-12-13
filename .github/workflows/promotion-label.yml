@@ -1,0 +1,23 @@
+name: Promotion label
+
+# Labels main -> test and test -> release PRs with "promotion" so they stay out of the
+# release notes (.github/release.yml); the notes list the feature and fix PRs instead.
+on:
+  pull_request:
+    types: [opened, reopened]
+    branches: [test, release]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  label:
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository && (
+      (github.base_ref == 'test' && github.head_ref == 'main') ||
+      (github.base_ref == 'release' && github.head_ref == 'test'))
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh pr edit ${{ github.event.pull_request.number }} -R ${{ github.repository }} --add-label promotion
