@@ -1,0 +1,25 @@
+name: Documentation or learning content
+description: Suggest or fix documentation, a lesson or a translation.
+labels: ["documentation"]
+body:
+  - type: input
+    id: topic
+    attributes:
+      label: Topic
+      placeholder: e.g. Why do Argon2id parameters matter?
+    validations:
+      required: true
+  - type: dropdown
+    id: language
+    attributes:
+      label: Language
+      options: [English, Türkçe, Other / new translation]
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: What is missing, wrong or hard to understand?
+    validations:
+      required: true

@@ -1,0 +1,353 @@
+# Güvenlik tasarımı
+
+[English](../security-design.md) | **Türkçe**
+
+> **Durum:** İncelemeye açık taslak (format sürümü 1). Buradakilerin hiçbiri henüz kodlanmadı. Bu belgedeki değişiklikler de kod gibi pull request ile yapılır.
+
+Bu belge Passman'ın gizli bilgilerinizi nasıl koruduğunu ve her kararın *neden* alındığını anlatır. Bir ders gibi yazıldı: kriptografi bilgisi olmadan okuyup bir parola yöneticisinin nasıl çalıştığını anlayabilmelisiniz.
+
+Teknik terimlerin İngilizcelerini parantez içinde verdik, çünkü kaynakların ve kodun büyük çoğunluğu İngilizcedir.
+
+## İçindekiler
+
+1. [Genel resim](#1-genel-resim)
+2. [Tehdit modeli](#2-tehdit-modeli)
+3. [Ana paroladan anahtara](#3-ana-paroladan-anahtara)
+4. [Bir yerine iki anahtar](#4-bir-yerine-iki-anahtar)
+5. [Şifreleme: AES-256-GCM](#5-şifreleme-aes-256-gcm)
+6. [Kasa dosya formatı](#6-kasa-dosya-formatı)
+7. [Kasayı açmak ve kaydetmek](#7-kasayı-açmak-ve-kaydetmek)
+8. [Değiştirilebilir algoritmalar ve Lab](#8-değiştirilebilir-algoritmalar-ve-lab)
+9. [Bellekte, panoda ve ekranda gizli bilgiler](#9-bellekte-panoda-ve-ekranda-gizli-bilgiler)
+10. [Neden ağ erişimi yok?](#10-neden-ağ-erişimi-yok)
+11. [Parola üretmek ve değerlendirmek](#11-parola-üretmek-ve-değerlendirmek)
+12. [Kriptografiyi test etmek](#12-kriptografiyi-test-etmek)
+13. [Sözlük](#13-sözlük)
+14. [Kaynaklar](#14-kaynaklar)
+
+---
+
+## 1. Genel resim
+
+Passman tüm gizli bilgilerinizi bilgisayarınızdaki **tek bir dosyada** tutar. Bu dosyaya *kasa* (vault) diyoruz. Kasa şifrelidir. Okumak için **ana parolanız** (master password) gerekir ve Passman bu parolayı hiçbir yerde saklamaz.
+
+```
+ana parola ──KDF──▶ anahtar şifreleme anahtarı (KEK)
+                               │ açar
+                               ▼
+                       kasa anahtarı (rastgele)
+                               │ çözer
+                               ▼
+          projeleriniz, parolalarınız, API anahtarlarınız ve notlarınız
+```
+
+Bu belgedeki her şey bu resmin bir ayrıntısıdır.
+
+## 2. Tehdit modeli
+
+*Tehdit modeli* iki soruyu dürüstçe yanıtlar: kime karşı savunuyoruz ve onlar neler yapabilir? Neyi **yapamadığını** söylemeyen bir güvenlik aracı sahte bir güven duygusu verir.
+
+### Passman neye karşı korur?
+
+| Tehdit | Nasıl |
+|---|---|
+| Biri kasa dosyanızı kopyalar (çalınan dizüstü, kaybolan yedek disk, bulut klasörü sızıntısı) | Dosya AES-256-GCM ile şifrelidir. Ana parola olmadan rastgele baytlardan ibarettir. |
+| Biri çalınan dosyayla ana parolanızı çevrimdışı tahmin etmeye çalışır | Her tahmin bilerek yavaş ve çok bellek isteyen bir fonksiyondan (Argon2id) geçmek zorundadır. Bu, milyarlarca parolayı denemeyi pratikte imkânsız kılar, **ana parola güçlüyse**. |
+| Biri dosyayı değiştirir (bozmak veya veri yerleştirmek için) | AES-GCM, şifrelenmemiş başlık dahil herhangi bir bayttaki değişikliği fark eder. Değiştirilmiş dosya açılmaz. |
+| Aynı bilgisayardaki başka bir kullanıcı hesabı dosyayı okur | Kasa dosyası yalnızca sahibinin okuyabileceği izinlerle oluşturulur (Linux ve macOS'ta `0600`, Windows'ta kullanıcının profil klasörü). |
+| Bir gizli bilgi ağ üzerinden sızar | Passman'da hiç ağ kodu yoktur ([bölüm 10](#10-neden-ağ-erişimi-yok)). |
+| Biri daha sonra kilidi açık bilgisayarınıza oturur | Passman belirli bir süre işlem yapılmazsa kendini kilitler ve kopyalamadan sonra panoyu temizler. |
+
+### Passman neye karşı koruyamaz?
+
+| Tehdit | Neden |
+|---|---|
+| Kasa açıkken sizin kullanıcınızla çalışan kötü amaçlı yazılım (tuş kaydedici, ekran görüntüsü alan, belleği okuyan programlar) | Aynı hesabı zaten kontrol eden bir saldırgana karşı yazılım savunma yapamaz. Sisteminizi güncel tutun, güvenmediğiniz programları çalıştırmayın. |
+| Zayıf bir ana parola | Hiçbir algoritma `123456`'yı kurtaramaz. Yavaş anahtar türetme zaman kazandırır; tahmin edilebilir bir parolayı güvenli hale getiremez. |
+| Unutulan ana parola | **Kurtarma yoktur.** Bilerek arka kapı bırakılmadı: sizin için bir arka kapı, saldırgan için de bir arka kapıdır. |
+| Birinin sizi kasayı açmaya zorlaması | Yazılımın kapsamı dışında. |
+| İşletim sisteminin pano geçmişi ve pano eşitleme araçları | Passman kendi kopyasını temizler, ancak Windows pano geçmişi (Win+V) gibi özellikler kendi kopyalarını tutabilir. Bkz. [bölüm 9](#9-bellekte-panoda-ve-ekranda-gizli-bilgiler). |
+| Başka bir yere yapıştırdığınız bilgiler | Parola başka bir programa girdikten sonra sorumluluk o programdadır. |
+
+## 3. Ana paroladan anahtara
+
+AES tam olarak 256 bitlik, rastgele görünen bir anahtar ister. Ana parolanız ne rastgeledir ne de 256 bittir. **Anahtar türetme fonksiyonu** (key derivation function, KDF) birini diğerine dönüştürür.
+
+İyi bir parola KDF'si **bilerek pahalıdır**. Bilgisayarınız onu kasayı açarken bir kez çalıştırır (yaklaşık yarım saniye). Saldırgan ise onu *her tahmin için* bir kez çalıştırmak zorundadır. Yarım saniyeyi milyarlarca tahminle çarpınca saldırı pratikte imkânsız hale gelir.
+
+### Tuz (salt)
+
+Passman anahtarı türetmeden önce **tuz** denen 16 rastgele bayt üretir ve bunu şifrelenmeden kasa başlığına yazar. Tuz gizli değildir. Görevi her kasayı benzersiz kılmaktır: saldırgan "parola → anahtar" tablosunu bir kez hesaplayıp herkese karşı kullanamaz, çünkü her tuz için ayrı bir tablo gerekir.
+
+### Argon2id (varsayılan)
+
+Argon2, 2015'te Parola Özetleme Yarışması'nı (Password Hashing Competition) kazandı ve RFC 9106 ile standartlaştırıldı. En önemli özelliği **bellek-zor** (memory-hard) olmasıdır: her tahmin büyük bir bellek bloğu ister (biz 64 MiB kullanıyoruz). Saldırganlar GPU'ları ve özel çipleri sever, çünkü binlerce ucuz tahmini paralel çalıştırabilirler. Ama bu binlerce tahminin her birine ucuza 64 MiB hızlı bellek veremezler. Argon2**id**, hem GPU saldırılarına hem de yan kanal saldırılarına dayanıklı olan çeşittir.
+
+Varsayılan parametreler (RFC 9106'nın ikinci önerilen seçeneği):
+
+| Parametre | Değer | Anlamı |
+|---|---|---|
+| Bellek | 64 MiB (65.536 KiB) | Her türetmede kullanılan bellek |
+| İterasyon | 3 | Bu bellek üzerinden geçiş sayısı |
+| Paralellik | 4 | Paralel hesaplanan şerit sayısı |
+| Tuz | 16 rastgele bayt | Her kasa ve her ana parola değişikliğinde yenilenir |
+| Çıktı | 32 bayt | Anahtar şifreleme anahtarı (KEK) |
+
+Uygulama, Ayarlar'da daha güçlü seçenekler ve kasanın sizin bilgisayarınızda ne kadar sürede açıldığını gösteren bir "ölç" düğmesi sunacak. Passman, OWASP'ın alt sınırının (19 MiB, 2 iterasyon, paralellik 1) altındaki parametrelerle kasa oluşturmayı reddeder.
+
+**.NET notu:** .NET'te hazır bir Argon2 yoktur. Passman, tamamen C# ile yazılmış (yerel kod içermeyen) `Konscious.Security.Cryptography.Argon2` NuGet paketini kullanır. Kabul edilmeden önce bu uygulamanın resmi RFC 9106 test vektörünü birebir üretmesi gerekir ([bölüm 12](#12-kriptografiyi-test-etmek)). 1.3.1 sürümü 13.12.2026'da RFC 9106 Argon2id vektörüyle denendi ve birebir eşleşti; test paketindeki bilinen cevaplı (known-answer) bir test bunu kalıcı olarak denetler.
+
+### PBKDF2-HMAC-SHA256 (yerleşik alternatif)
+
+PBKDF2 daha eskidir (RFC 8018) ve bellek-zor **değildir**: yalnızca HMAC-SHA256'yı çok sayıda tekrarlar. GPU'lar onu verimli çalıştırır, bu yüzden işe yaraması için çok yüksek iterasyon sayısı gerekir. Passman onu destekler, çünkü .NET'in içinde hazır gelir (`Rfc2898DeriveBytes.Pbkdf2`), bağımlılık gerektirmez ve Argon2id ile karşılaştırma yapmak için iyi bir ders malzemesidir.
+
+| Parametre | Değer |
+|---|---|
+| İterasyon | 600.000 (OWASP'ın PBKDF2-HMAC-SHA256 önerisi) |
+| Tuz | 16 rastgele bayt |
+| Çıktı | 32 bayt |
+
+### Kötü niyetli dosyalara karşı koruma
+
+Biri size, bilgisayarınızı kilitlemek için saçma parametrelerle (örneğin 1 TiB bellek) hazırlanmış bir kasa dosyası gönderebilir. Passman herhangi bir türetme yapmadan önce parametreleri üst sınırlarla karşılaştırır (Argon2id: en fazla 4 GiB bellek, 100 iterasyon, 64 paralellik; PBKDF2: en fazla 100.000.000 iterasyon) ve bunların dışındaki dosyaları reddeder.
+
+## 4. Bir yerine iki anahtar
+
+Passman verilerinizi doğrudan parolanızdan türetilen anahtarla şifrelemez. Bunun yerine:
+
+1. Kasa oluşturulurken Passman `RandomNumberGenerator` ile rastgele 256 bitlik bir **kasa anahtarı** üretir.
+2. Verileriniz **kasa anahtarıyla** şifrelenir.
+3. Kasa anahtarının kendisi, ana parolanızdan türetilen **anahtar şifreleme anahtarıyla** (key-encryption key, KEK) şifrelenir ("sarılır", wrap) ve dosyaya yazılır.
+
+Bu ek adım neden var?
+
+- **Ana parolayı değiştirmek ucuz ve güvenlidir.** Yalnızca 32 baytlık kasa anahtarı yeni KEK ile yeniden sarılır.
+- **Kasa anahtarı gerçekten rastgeledir.** İnsanın seçtiği bir parolanın zayıflığını taşımaz.
+- **Geleceğe hazırlar:** örneğin aynı kasa anahtarını saran ikinci bir açma yöntemi (donanım anahtarı gibi) eklenebilir.
+
+Ana parolayı değiştirdiğinizde Passman ayrıca **yeni bir kasa anahtarı** üretir ve verileri yeniden şifreler. Kasa küçük olduğu için bunun maliyeti neredeyse sıfırdır. Böylece dosyanın eski bir kopyası ve eski parola, sonradan yazılan hiçbir şeyi çözemez.
+
+## 5. Şifreleme: AES-256-GCM
+
+AES, dünyada en yaygın kullanılan ve en çok incelenen blok şifredir. **GCM** (Galois/Counter Mode) onu *kimlik doğrulamalı şifrelemeye* (authenticated encryption) dönüştürür. Şunları üretir:
+
+- **şifreli metin** (ciphertext): verileriniz, okunamaz halde
+- 16 baytlık bir **etiket** (tag): şifreli metnin *ve* korumak istediğimiz ek verilerin (associated data, AAD) kriptografik sağlama toplamı
+
+Şifre çözülürken önce etiket kontrol edilir. Şifreli metinde veya ek veride tek bir bit değiştiyse ya da anahtar yanlışsa çözme başarısız olur ve **hiçbir açık metin döndürülmez**. Passman bu yüzden şifrelenmemiş başlığın tamamını ek veri olarak kullanır: kimse KDF parametrelerinizi sessizce zayıflatamaz veya tuzu değiştiremez.
+
+.NET bunu `System.Security.Cryptography.AesGcm` ile sunar; arkasında işletim sisteminin denetlenmiş kriptografi kütüphanesi vardır.
+
+### Nonce kuralı
+
+Her AES-GCM şifrelemesi 12 baytlık bir **nonce** ("number used once", bir kez kullanılan sayı) ister. Asla çiğnenmemesi gereken tek kural: **aynı anahtarla aynı nonce'u asla iki kez kullanma.** Bu kural çiğnenirse iki açık metnin XOR'u açığa çıkabilir ve saldırgan sahte etiket üretebilir.
+
+Passman'ın yaklaşımı:
+
+- Her şifrelemede (her anahtar sarmada ve her kayıtta) `RandomNumberGenerator` ile **yeni ve rastgele 12 baytlık nonce**.
+- Bir kasa anahtarı, rastgele nonce'lar için güvenli sınırdan çok daha az kullanılır (NIST SP 800-38D anahtar başına 2³² şifrelemeye izin verir; günde 100 kez kaydedilen bir kasanın bu sınıra yaklaşması 100.000 yıldan uzun sürer).
+- Kasa anahtarı ana parola her değiştiğinde yenilenir ve sayaç sıfırlanır.
+
+## 6. Kasa dosya formatı
+
+Dosyaların uzantısı genellikle `.passman` olur. Tüm tam sayılar **little-endian**'dır. Format sürümü 1:
+
+| Konum (offset) | Boyut (bayt) | Alan | Notlar |
+|---|---|---|---|
+| 0 | 4 | Sihirli sayı (magic) | ASCII `PSMV`; dosyanın bir Passman kasası olduğunu gösterir |
+| 4 | 2 | Format sürümü | `1` |
+| 6 | 2 | Bayraklar | `0`; ileride kullanmak için ayrıldı |
+| 8 | 1 | Şifre kimliği | `1` = AES-256-GCM |
+| 9 | 1 | KDF kimliği | `1` = Argon2id, `2` = PBKDF2-HMAC-SHA256 |
+| 10 | 2 | KDF parametre uzunluğu *P* | Sonraki alanın uzunluğu |
+| 12 | *P* | KDF parametreleri | Argon2id: bellek KiB (u32), iterasyon (u32), paralellik (u32) = 12 bayt. PBKDF2: iterasyon (u32) = 4 bayt |
+| 12+*P* | 1 | Tuz uzunluğu *S* | `16` |
+| 13+*P* | *S* | Tuz | Rastgele |
+| *H* = 13+*P*+*S* | 12 | Anahtar sarma nonce'u | Rastgele |
+| *H*+12 | 48 | Sarılmış kasa anahtarı | 32 bayt şifreli metin + 16 bayt etiket |
+| *H*+60 | 12 | Yük (payload) nonce'u | Rastgele, her kayıtta yeni |
+| *H*+72 | 4 | Yük uzunluğu *N* | Şifreli yükün etiket hariç uzunluğu |
+| *H*+76 | *N* | Şifreli yük | Kasanın şifrelenmiş içeriği |
+| *H*+76+*N* | 16 | Yük etiketi | |
+
+Ek veri (her etiketin ayrıca koruduğu baytlar):
+
+- **Anahtar sarma:** 0. konumdan tuzun sonuna kadar tüm baytlar (0 ile *H*−1 arası).
+- **Yük:** 0. konumdan yük uzunluğu alanının sonuna kadar tüm baytlar (0 ile *H*+75 arası).
+
+Böylece dosyadaki şifrelenmemiş her bayt en az bir etiketle korunur.
+
+Okuyucu şunları reddetmelidir: bilinmeyen sihirli sayı, bilmediği bir format sürümü, sıfır olmayan bayraklar, bilinmeyen şifre veya KDF kimliği, [bölüm 3](#kötü-niyetli-dosyalara-karşı-koruma)'teki sınırların dışındaki parametreler ve dosyanın sonunu aşan her uzunluk.
+
+### Yük (payload)
+
+Şifrelemeden önce yük, `System.Text.Json` ile kaynak üretimi (source generation, yansıma olmadan) kullanılarak üretilen UTF-8 JSON'dur. Kendi `schemaVersion` alanı vardır; böylece veri modeli ikili formattan bağımsız olarak gelişebilir:
+
+```json
+{
+  "schemaVersion": 1,
+  "createdUtc": "2026-12-13T16:00:00Z",
+  "settings": { "autoLockMinutes": 5, "clipboardClearSeconds": 30 },
+  "projects": [
+    {
+      "id": "0b8e…",
+      "name": "my-web-app",
+      "description": "Production and staging secrets",
+      "entries": [
+        {
+          "id": "51f2…",
+          "kind": "login",
+          "title": "Database (production)",
+          "username": "app_user",
+          "secret": "…",
+          "url": "postgres://db.example.internal",
+          "notes": "",
+          "fields": [ { "name": "Port", "value": "5432", "isSecret": false } ],
+          "createdUtc": "…",
+          "modifiedUtc": "…"
+        }
+      ]
+    }
+  ]
+}
+```
+
+Şema sürümü 1'deki kayıt türleri: `login` (giriş bilgisi), `apiKey` (API anahtarı), `note` (not). Diğer her şey özel alanlarla (fields) tutulur.
+
+JSON şifrelenmeden önce sıfır baytlarla bir sonraki 4 KiB katına kadar doldurulur (padding). Böylece dosya boyutu yalnızca kabaca ne kadar veri sakladığınızı gösterir. Yük sıkıştırılmaz: gizli bilgileri şifrelemeden önce sıkıştırmak onlar hakkında bilgi sızdırabilir.
+
+## 7. Kasayı açmak ve kaydetmek
+
+### Açmak
+
+1. Başlığı oku ve doğrula (sihirli sayı, sürüm, kimlikler, sınırlar).
+2. Ana parola ve tuzdan, kayıtlı KDF ve parametrelerle KEK'i türet.
+3. Kasa anahtarını AES-GCM ile aç. **Etiket kontrolü başarısız olursa ya parola yanlıştır ya da dosya değiştirilmiştir.** Passman ikisi için de tek bir mesaj gösterir ("Ana parola yanlış veya dosya hasarlı"), çünkü aradaki farkı gerçekten bilemez. Ardından KEK'i sıfırlar.
+4. Yükü kasa anahtarıyla çöz, dolguyu kaldır ve JSON'u ayrıştır.
+5. KEK'i sıfırla. Kasa anahtarını yalnızca kasa açık olduğu sürece bellekte tut.
+
+### Kaydetmek
+
+1. JSON'u üret, doldur ve kasa anahtarı ile **yeni** bir yük nonce'u kullanarak şifrele.
+2. Yeni dosyanın tamamını **aynı klasördeki** geçici bir dosyaya yaz (örneğin `vault.passman.tmp`).
+3. Diske yazıldığından emin ol (`FileStream.Flush(flushToDisk: true)`).
+4. Önceki sürümü `vault.passman.bak` olarak sakla, sonra geçici dosyayı tek adımda asıl dosyanın yerine taşı (`File.Replace` / üzerine yazmalı `File.Move`).
+5. Linux ve macOS'ta dosya iznini `0600` yap (`File.SetUnixFileMode`).
+
+Neden bu kadar dikkat? Yazma ortasında elektrik kesilirse elinizde ya eski kasa ya da yeni kasa kalmalı, **asla yarım yazılmış bir dosya değil**. Yedeği olmayan bozuk bir kasa, içindeki tüm parolaları kaybetmek demektir.
+
+## 8. Değiştirilebilir algoritmalar ve Lab
+
+Kriptografi eskir. Bugün sorunsuz olan bir algoritmanın on yıl sonra değiştirilmesi gerekebilir. Passman, eski kasaları bozmadan yeni algoritmalar eklenebilecek şekilde tasarlandı:
+
+- Anahtar türetme bir arayüzün arkasındadır (planlanan adı `IKeyDerivationFunction`). Her uygulamanın sayısal bir kimliği vardır; kendi parametre bloğunu okur, yazar ve kendi sınırlarını doğrular.
+- Şifrelerin de kimlikleri vardır; ileride yeni bir şifre aynı şekilde eklenebilir.
+- Başlık, kasanın hangi algoritmaları kullandığını kaydeder. Eski kasalar açılmaya devam eder; Ayarlar "güncel önerilen ayarlara yükselt" seçeneği sunabilir, bu da kasayı yeniden şifreler.
+
+### Lab
+
+Algoritmaları incelemek ve tasarlamak bu projenin öğretici hedefinin bir parçasıdır. Deneysel algoritmalar, kendi testleri ve performans ölçümleriyle ayrı bir derlemede (`Passman.Lab`) yaşar ve orada Argon2id ve PBKDF2 ile karşılaştırılabilir.
+
+**Kural:** Lab algoritmaları `128`–`255` arasındaki ayrılmış kimlikleri kullanır. `Passman.Core`, üretimde kullanılabilecek algoritma kimliklerinin derlenmiş bir izin listesini tutar ve **başka bir kimlikle gerçek kasa oluşturmayı veya açmayı reddeder**. Masaüstü uygulaması `Passman.Lab`'a hiç referans vermez.
+
+Neden bu kadar katı? Kriptografide bir algoritmayı değerlendirmek için en kötü konumdaki kişi onu tasarlayandır. Herkes kendisinin kıramadığı bir şifre tasarlayabilir. Bir algoritma ancak başka uzmanların yıllarca süren açık saldırıları başarısız olduktan sonra güven kazanır. AES, SHA-2 ve Argon2'nin hepsi açık uluslararası yarışmalardan veya yıllar süren analizlerden geçti. Bir Lab algoritması ancak bağımsız ve kamuya açık kriptanalizden sonra üretime geçebilir ve bu karar herkese açık bir issue'da verilir.
+
+## 9. Bellekte, panoda ve ekranda gizli bilgiler
+
+### Bellek
+
+Kasa açıkken gizli bilgileriniz bellektedir; bu kaçınılmazdır. Passman, ne kadar süre ve nerede kaldıklarını azaltır:
+
+- Anahtarlar (KEK, kasa anahtarı) sabitlenmiş (pinned) `byte[]` dizilerinde tutulur (`GC.AllocateArray<byte>(32, pinned: true)`). Böylece çöp toplayıcı (garbage collector) nesneleri taşırken geride kopya bırakamaz. Gerekmedikleri anda `CryptographicOperations.ZeroMemory` ile silinirler.
+- Kilitlenince kasa anahtarı sıfırlanır ve çözülmüş veriler bırakılır.
+- Gizli değerlerin karşılaştırılması `CryptographicOperations.FixedTimeEquals` ile yapılır; böylece geçen süre kaç baytın eşleştiğini ele vermez.
+
+Dürüst bir sınırlama: .NET `string` nesneleri silinemez ve arayüzdeki metin kutuları string ile çalışır. Bu yüzden ana parola ve ekranda gösterilen gizli bilgiler, çöp toplayıcı o belleği geri alana kadar bir süre string olarak bulunur. `SecureString` kullanılmaz, çünkü Microsoft artık önermiyor: Windows dışındaki sistemlerde şifrelenmez ve kullanılabilmesi için zaten normal bir string'e dönüşmesi gerekir. Çalışan bir programı belleğini okuyan bir saldırgandan korumak tehdit modelinin dışındadır ([bölüm 2](#2-tehdit-modeli)).
+
+### Pano
+
+- Bir gizli bilgiyi kopyalamak, 30 saniye sonra (ayarlanabilir) panoyu temizler. Bunu **yalnızca pano hâlâ Passman'ın koyduğu değeri içeriyorsa** yapar; böylece sizin başka bir şey kopyaladıysanız onu silmez.
+- Kasa kilitlenince veya uygulama kapanınca da pano temizlenir.
+- Windows'ta Passman, platform izin verdiği ölçüde kopyalanan gizli bilgileri pano geçmişi ve bulut panosu tarafından atlanacak şekilde işaretler. Kullanıcıya uygulama içinde işletim sistemi pano araçlarının kopya tutabileceği anlatılır.
+
+### Ekran ve oturum
+
+- Gizli bilgiler varsayılan olarak maskelenir; birini göstermek bilinçli bir eylemdir.
+- Kasa 5 dakika işlem yapılmazsa (ayarlanabilir) otomatik kilitlenir; bilgisayar kilitlendiğinde veya uykuya geçtiğinde de kilitlenebilir.
+- Passman gizli bilgileri asla loglara, hata raporlarına veya geçici dosyalara yazmaz ve "son görüntülenenler" geçmişi tutmaz.
+
+## 10. Neden ağ erişimi yok?
+
+Passman **hiçbir ağ bağlantısı kurmaz**: eşitleme yok, güncelleme kontrolü yok, telemetri yok, hata raporu gönderme yok, web sitesi simgesi indirme yok.
+
+- **Daha küçük saldırı yüzeyi.** Ağla hiç konuşmayan kod ağ üzerinden saldırıya uğrayamaz.
+- **Ele geçirilecek sunucu yok.** Milyonlarca kasayı tutan bir Passman sunucusu yoktur, dolayısıyla toplu çalınacak bir şey de yoktur.
+- **Doğrulaması kolay.** "Ağ yok" basit ve kontrol edilebilir bir sözdür. Testler, Passman derlemelerinin ağ kütüphanelerine referans vermediğini doğrular ve herkes bunu bir güvenlik duvarıyla teyit edebilir.
+
+Bilerek kabul edilen bedeller:
+
+- **Yedekleme sizin işiniz.** `.passman` dosyanızı düzenli olarak bir USB belleğe veya başka bir diske kopyalayın. Dosya şifreli olduğu için kopyası da asıl dosya kadar güvenlidir.
+- **Güncellemeler elle yapılır.** Yeni sürümler GitHub Releases sayfasında duyurulur.
+- **Cihazlar arası taşıma elle yapılır**, şifreli bir dışa aktarma dosyasıyla (planlanıyor).
+
+## 11. Parola üretmek ve değerlendirmek
+
+### Üretici
+
+- Yalnızca kriptografik olarak güvenli `RandomNumberGenerator` kullanır; tahmin edilebilir olan `System.Random` asla kullanılmaz.
+- Karakterleri `RandomNumberGenerator.GetInt32(n)` ile seçer; bu, *modulo yanlılığını* (modulo bias, bazı karakterlerin diğerlerinden daha sık çıkması) önler.
+- Seçenekler: uzunluk, karakter kümeleri, birbirine benzeyen karakterleri (`l`, `1`, `I`, `O`, `0`) hariç tutma ve kelime listesinden oluşturulan parola cümleleri (passphrase).
+- Sonucun entropisini bit olarak, açıklamasıyla birlikte gösterir.
+
+### Bir paragrafta entropi
+
+Bir parola *N* olasılık arasından tamamen rastgele seçildiyse log₂(*N*) bit entropisi vardır ve saldırganın ortalama *N*/2 tahmin yapması gerekir. 94 yazdırılabilir karakterden oluşan 16 karakterlik bir parolanın entropisi 16 × log₂(94) ≈ 105 bittir. 7.776 kelimelik bir listeden seçilmiş 6 kelimelik bir parola cümlesinin entropisi 6 × log₂(7776) ≈ 77,5 bittir. Her ek bit saldırganın işini iki katına çıkarır.
+
+### Güç ölçer
+
+Entropi formülleri yalnızca *rastgele üretilmiş* parolalar için geçerlidir. İnsanların seçtiği parolalar uzunluklarının düşündürdüğünden çok daha zayıftır (`P@ssw0rd2026!` 13 karakterdir ama her saldırganın sözlüğünde vardır). Bu yüzden güç ölçer ayrıca yaygın parolalara, sözlük kelimelerine, klavye desenlerine (`qwerty`), tekrar eden ve ardışık karakterlere, yıllara ve tarihlere, yaygın harf değişimlerine (`a` yerine `@`) bakar. Parolanın yalnızca zayıf *olduğunu* değil, *neden* zayıf olduğunu da açıklar.
+
+## 12. Kriptografiyi test etmek
+
+Kriptografik kod sessizce hata yapar: yanlış çıktı da rastgele görünür. Bu yüzden her yapı taşı, güvenilmeden önce yayımlanmış **bilinen cevap test vektörleriyle** (known-answer test vectors) test edilir:
+
+| Bileşen | Test vektörleri |
+|---|---|
+| Argon2id | RFC 9106, bölüm 5.3 |
+| PBKDF2-HMAC-SHA256 | RFC 7914, bölüm 11 |
+| AES-256-GCM | NIST CAVP GCM test vektörleri |
+| Kasa formatı | Depoya eklenmiş, test parolası herkese açık örnek bir kasa; gelecekteki her sürüm bu kasayı açabilmelidir |
+
+Ayrıca zorunlu testler:
+
+- Yanlış parola hiçbir veri döndürmeden başarısız olur.
+- Kasa dosyasının (başlık, sarılmış anahtar, yük veya etiket) **herhangi tek bir baytını** değiştirmek açmayı başarısız kılar.
+- Kesik dosyalar, aşırı büyük uzunluklar ve sınır dışı KDF parametreleri, aşırı bellek kullanmadan reddedilir.
+- Aynı verinin iki kaydı farklı nonce'lar ve farklı şifreli metinler üretir.
+- Bir Lab algoritma kimliği `Passman.Core` tarafından reddedilir.
+- Yarıda kesilen bir kayıt, önceki kasayı sağlam bırakır.
+
+## 13. Sözlük
+
+| Terim | Anlamı |
+|---|---|
+| AAD / ek veri (associated data) | Şifrelenmeyen ama kimlik doğrulama etiketiyle değişikliğe karşı korunan veri |
+| Kimlik doğrulamalı şifreleme (authenticated encryption) | Kurcalamayı da tespit eden şifreleme (AES-GCM bunlardan biridir) |
+| Entropi | Tahmin edilemezliğin bit cinsinden ölçüsü |
+| KDF | Anahtar türetme fonksiyonu: parolayı anahtara dönüştürür |
+| KEK | Anahtar şifreleme anahtarı: ana paroladan türetilen ve yalnızca kasa anahtarını sarmak için kullanılan anahtar |
+| Bellek-zor (memory-hard) | Her hesaplama için çok bellek gerektiren; paralel donanım saldırılarını pahalı kılan |
+| Nonce | Belirli bir anahtarla yalnızca bir kez kullanılması gereken değer |
+| Tuz (salt) | Her türetmeyi benzersiz kılan, rastgele ve gizli olmayan değer |
+| Etiket (tag) | Kimlik doğrulamalı şifrelemenin ürettiği kısa kriptografik sağlama toplamı |
+| Kasa anahtarı (vault key) | Verilerinizi şifreleyen rastgele anahtar |
+
+## 14. Kaynaklar
+
+- RFC 9106: Argon2 Memory-Hard Function for Password Hashing — <https://www.rfc-editor.org/rfc/rfc9106>
+- RFC 8018: PKCS #5 v2.1 (PBKDF2) — <https://www.rfc-editor.org/rfc/rfc8018>
+- RFC 7914, bölüm 11: PBKDF2-HMAC-SHA256 test vektörleri — <https://www.rfc-editor.org/rfc/rfc7914#section-11>
+- NIST SP 800-38D: Galois/Counter Mode — <https://csrc.nist.gov/pubs/sp/800/38/d/final>
+- OWASP Password Storage Cheat Sheet — <https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html>
+- .NET kriptografi modeli — <https://learn.microsoft.com/dotnet/standard/security/cryptography-model>
+- `SecureString` neden kullanılmamalı — <https://github.com/dotnet/platform-compat/blob/master/docs/DE0001.md>

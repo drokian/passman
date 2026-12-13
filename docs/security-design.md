@@ -1,0 +1,351 @@
+# Security design
+
+**English** | [Türkçe](tr/security-design.md)
+
+> **Status:** Draft for review (format version 1). Nothing here is implemented yet. Changes to this document are made through pull requests, like code.
+
+This document explains how Passman protects your secrets and *why* each decision was made. It is written as a lesson: you should be able to read it without prior cryptography knowledge and come away understanding how a password manager works.
+
+## Contents
+
+1. [The big picture](#1-the-big-picture)
+2. [Threat model](#2-threat-model)
+3. [From master password to key](#3-from-master-password-to-key)
+4. [Two keys instead of one](#4-two-keys-instead-of-one)
+5. [Encryption: AES-256-GCM](#5-encryption-aes-256-gcm)
+6. [The vault file format](#6-the-vault-file-format)
+7. [Opening and saving a vault](#7-opening-and-saving-a-vault)
+8. [Pluggable algorithms and the Lab](#8-pluggable-algorithms-and-the-lab)
+9. [Secrets in memory, on the clipboard and on screen](#9-secrets-in-memory-on-the-clipboard-and-on-screen)
+10. [Why there is no network access](#10-why-there-is-no-network-access)
+11. [Generating and judging passwords](#11-generating-and-judging-passwords)
+12. [Testing the cryptography](#12-testing-the-cryptography)
+13. [Glossary](#13-glossary)
+14. [References](#14-references)
+
+---
+
+## 1. The big picture
+
+Passman keeps all of your secrets in **one file on your computer**, called the *vault*. The vault is encrypted. To read it you need your **master password**, which Passman never stores anywhere.
+
+```
+master password ──KDF──▶ key-encryption key (KEK)
+                                │ unwraps
+                                ▼
+                          vault key (random)
+                                │ decrypts
+                                ▼
+              your projects, passwords, API keys and notes
+```
+
+Everything in this document is a detail of this picture.
+
+## 2. Threat model
+
+A *threat model* answers two questions honestly: who are we defending against, and what can they do? A security tool that does not say what it **cannot** do gives a false sense of safety.
+
+### What Passman protects against
+
+| Threat | How |
+|---|---|
+| Someone copies your vault file (stolen laptop, lost backup drive, cloud folder leak) | The file is encrypted with AES-256-GCM. Without the master password it is random-looking bytes. |
+| Someone tries to guess your master password offline, using the stolen file | Each guess must run a deliberately slow, memory-hungry function (Argon2id). This makes guessing billions of passwords impractical, **if the master password is strong**. |
+| Someone modifies the file (to corrupt it, or to plant data) | AES-GCM detects any change to any byte, including the unencrypted header. A modified file refuses to open. |
+| Another user account on the same computer reads the file | The vault file is created with owner-only permissions (`0600` on Linux and macOS, the user's profile folder on Windows). |
+| A secret leaks through the network | Passman has no network code at all (see [section 10](#10-why-there-is-no-network-access)). |
+| Someone sits down at your unlocked computer later | Passman locks itself after a period of inactivity and clears the clipboard after copying. |
+
+### What Passman cannot protect against
+
+| Threat | Why not |
+|---|---|
+| Malware running as your user while the vault is unlocked (keyloggers, screen capture, memory readers) | Software cannot defend against an attacker who already controls the same account. Keep your system updated and do not run untrusted programs. |
+| A weak master password | No algorithm can save `123456`. Slow key derivation buys time; it cannot turn a guessable password into a safe one. |
+| A forgotten master password | **There is no recovery.** No back door exists, by design: a back door for you is a back door for an attacker. |
+| Someone forcing you to unlock the vault | Out of scope for software. |
+| Clipboard history and clipboard sync tools in the operating system | Passman clears its own copy, but OS features such as Windows clipboard history (Win+V) may keep their own. See [section 9](#9-secrets-in-memory-on-the-clipboard-and-on-screen). |
+| Secrets you paste elsewhere | Once a password is in another program, that program is responsible for it. |
+
+## 3. From master password to key
+
+AES needs a key of exactly 256 random-looking bits. Your master password is neither random nor 256 bits. A **key derivation function** (KDF) turns one into the other.
+
+A good password KDF is **deliberately expensive**. Your computer runs it once when you unlock (about half a second). An attacker must run it once *for every guess*. Multiply half a second by billions of guesses and the attack becomes impractical.
+
+### The salt
+
+Before deriving the key, Passman generates 16 random bytes called a **salt** and stores them, unencrypted, in the vault header. The salt is not a secret. Its job is to make every vault unique: an attacker cannot precompute a table of "password → key" once and reuse it against everyone, because every salt needs its own table.
+
+### Argon2id (default)
+
+Argon2 won the Password Hashing Competition in 2015 and is standardized in RFC 9106. Its key property is that it is **memory-hard**: each guess needs a large block of memory (we use 64 MiB). Attackers love GPUs and custom chips because they can run thousands of cheap guesses in parallel, but they cannot cheaply give each of those thousands of guesses 64 MiB of fast memory. Argon2**id** is the variant that resists both GPU attacks and side-channel attacks.
+
+Default parameters (the second recommended option of RFC 9106):
+
+| Parameter | Value | Meaning |
+|---|---|---|
+| Memory | 64 MiB (65,536 KiB) | Memory used per derivation |
+| Iterations | 3 | Passes over that memory |
+| Parallelism | 4 | Lanes computed in parallel |
+| Salt | 16 random bytes | New for every vault and every master password change |
+| Output | 32 bytes | The key-encryption key (KEK) |
+
+The app will offer stronger settings in Settings, and a "measure" button that shows how long unlocking takes on your machine. Passman refuses to create a vault with parameters below the OWASP minimum (19 MiB, 2 iterations, parallelism 1).
+
+**.NET note:** .NET has no built-in Argon2. Passman uses the `Konscious.Security.Cryptography.Argon2` NuGet package, which is written in pure C# (no native code). Before it is accepted, the implementation must reproduce the official RFC 9106 test vector exactly (see [section 12](#12-testing-the-cryptography)). Version 1.3.1 was checked against the RFC 9106 Argon2id vector on 2026-12-13 and matched; a known-answer test in the test suite keeps it that way.
+
+### PBKDF2-HMAC-SHA256 (built-in alternative)
+
+PBKDF2 is older (RFC 8018) and **not** memory-hard: it simply repeats HMAC-SHA256 many times. GPUs run it efficiently, so it needs a very high iteration count to stay useful. Passman supports it because it is built into .NET (`Rfc2898DeriveBytes.Pbkdf2`), needs no dependency and is a good teaching contrast with Argon2id.
+
+| Parameter | Value |
+|---|---|
+| Iterations | 600,000 (the OWASP recommendation for PBKDF2-HMAC-SHA256) |
+| Salt | 16 random bytes |
+| Output | 32 bytes |
+
+### Protecting against hostile files
+
+Someone could send you a crafted vault file with absurd parameters (for example 1 TiB of memory) to freeze your computer. Before deriving anything, Passman checks the parameters against upper limits (Argon2id: at most 4 GiB of memory, 100 iterations, parallelism 64; PBKDF2: at most 100,000,000 iterations) and refuses files outside them.
+
+## 4. Two keys instead of one
+
+Passman does not encrypt your data directly with the key derived from your password. Instead:
+
+1. When a vault is created, Passman generates a random 256-bit **vault key** with `RandomNumberGenerator`.
+2. Your data is encrypted with the **vault key**.
+3. The vault key itself is encrypted ("wrapped") with the **key-encryption key** (KEK) derived from your master password, and stored in the file.
+
+Why the extra step?
+
+- **Changing the master password is cheap and safe.** Only the 32-byte vault key is re-wrapped with the new KEK.
+- **The vault key is truly random.** It does not inherit any weakness of a human-chosen password.
+- **It prepares for the future**, for example a second way to unlock (such as a hardware key) that wraps the same vault key.
+
+When you change the master password, Passman also generates a **new vault key** and re-encrypts the data. The vault is small, so this costs almost nothing, and an old copy of the file plus the old password can then never decrypt anything written later.
+
+## 5. Encryption: AES-256-GCM
+
+AES is the world's most widely used and studied block cipher. **GCM** (Galois/Counter Mode) turns it into *authenticated encryption*: it produces
+
+- the **ciphertext** (your data, unreadable), and
+- a 16-byte **tag**, a cryptographic checksum over the ciphertext *and* any extra data we choose to protect (called **associated data**, AAD).
+
+On decryption, the tag is checked first. If a single bit of the ciphertext or the associated data changed, or the key is wrong, decryption fails and **no plaintext is returned**. This is why Passman uses the whole unencrypted header as associated data: nobody can silently weaken your KDF parameters or swap the salt.
+
+.NET provides this as `System.Security.Cryptography.AesGcm`, backed by the operating system's audited cryptography library.
+
+### The nonce rule
+
+Every AES-GCM encryption needs a 12-byte **nonce** ("number used once"). The one rule that must never be broken: **never use the same nonce twice with the same key.** Doing so can reveal the XOR of two plaintexts and lets an attacker forge tags.
+
+Passman's approach:
+
+- A **fresh random 12-byte nonce** from `RandomNumberGenerator` for every encryption: each key wrap and each save.
+- A vault key is used for far fewer encryptions than the safe limit for random nonces (NIST SP 800-38D allows 2³² per key; a vault saved 100 times a day would need over 100,000 years to approach it).
+- The vault key is replaced whenever the master password changes, which resets the count.
+
+## 6. The vault file format
+
+Files usually have the extension `.passman`. All integers are **little-endian**. Format version 1:
+
+| Offset | Size (bytes) | Field | Notes |
+|---|---|---|---|
+| 0 | 4 | Magic | ASCII `PSMV`; identifies a Passman vault |
+| 4 | 2 | Format version | `1` |
+| 6 | 2 | Flags | `0`; reserved for future use |
+| 8 | 1 | Cipher id | `1` = AES-256-GCM |
+| 9 | 1 | KDF id | `1` = Argon2id, `2` = PBKDF2-HMAC-SHA256 |
+| 10 | 2 | KDF parameter length *P* | Length of the next field |
+| 12 | *P* | KDF parameters | Argon2id: memory KiB (u32), iterations (u32), parallelism (u32) = 12 bytes. PBKDF2: iterations (u32) = 4 bytes |
+| 12+*P* | 1 | Salt length *S* | `16` |
+| 13+*P* | *S* | Salt | Random |
+| *H* = 13+*P*+*S* | 12 | Key-wrap nonce | Random |
+| *H*+12 | 48 | Wrapped vault key | 32 bytes of ciphertext + 16-byte tag |
+| *H*+60 | 12 | Payload nonce | Random, new on every save |
+| *H*+72 | 4 | Payload length *N* | Length of the encrypted payload, without the tag |
+| *H*+76 | *N* | Payload ciphertext | The encrypted vault content |
+| *H*+76+*N* | 16 | Payload tag | |
+
+Associated data (what each tag also protects):
+
+- **Key wrap:** all bytes from offset 0 up to the end of the salt (offsets 0 to *H*−1).
+- **Payload:** all bytes from offset 0 up to the end of the payload length field (offsets 0 to *H*+75).
+
+So every unencrypted byte of the file is protected by at least one tag.
+
+Readers must reject: an unknown magic, a format version they do not know, non-zero flags, an unknown cipher or KDF id, parameters outside the limits in [section 3](#protecting-against-hostile-files), and any length that points past the end of the file.
+
+### The payload
+
+Before encryption, the payload is UTF-8 JSON produced by `System.Text.Json` with source generation (no reflection). It has its own `schemaVersion`, so the data model can evolve independently of the binary format:
+
+```json
+{
+  "schemaVersion": 1,
+  "createdUtc": "2026-12-13T16:00:00Z",
+  "settings": { "autoLockMinutes": 5, "clipboardClearSeconds": 30 },
+  "projects": [
+    {
+      "id": "0b8e…",
+      "name": "my-web-app",
+      "description": "Production and staging secrets",
+      "entries": [
+        {
+          "id": "51f2…",
+          "kind": "login",
+          "title": "Database (production)",
+          "username": "app_user",
+          "secret": "…",
+          "url": "postgres://db.example.internal",
+          "notes": "",
+          "fields": [ { "name": "Port", "value": "5432", "isSecret": false } ],
+          "createdUtc": "…",
+          "modifiedUtc": "…"
+        }
+      ]
+    }
+  ]
+}
+```
+
+Entry kinds in schema version 1: `login`, `apiKey`, `note`. Custom fields cover anything else.
+
+Before encryption the JSON is padded with zero bytes up to the next multiple of 4 KiB, so the file size reveals only roughly how much you store. The payload is not compressed: compressing secrets before encryption can leak information about them.
+
+## 7. Opening and saving a vault
+
+### Opening
+
+1. Read and validate the header (magic, version, ids, limits).
+2. Derive the KEK from the master password and salt with the stored KDF and parameters.
+3. Unwrap the vault key with AES-GCM. **If the tag check fails, the password is wrong or the file was modified.** Passman shows one message for both ("Wrong master password or damaged file"), because it genuinely cannot tell the difference, and zeroes the KEK.
+4. Decrypt the payload with the vault key, remove the padding and parse the JSON.
+5. Zero the KEK. Keep the vault key in memory only while the vault is unlocked.
+
+### Saving
+
+1. Serialize the JSON, pad it and encrypt it with the vault key and a **new** payload nonce.
+2. Write the complete new file to a temporary file **in the same folder** (for example `vault.passman.tmp`).
+3. Flush it to disk (`FileStream.Flush(flushToDisk: true)`).
+4. Keep the previous version as `vault.passman.bak`, then move the temporary file over the original in one step (`File.Replace` / `File.Move` with overwrite).
+5. On Linux and macOS, set the file mode to `0600` (`File.SetUnixFileMode`).
+
+Why so careful? If the power fails halfway through writing, you must be left with either the old vault or the new one, **never a half-written file**. A corrupted vault with no backup means losing every password in it.
+
+## 8. Pluggable algorithms and the Lab
+
+Cryptography ages. An algorithm that is fine today may need replacing in ten years. Passman is designed so that new algorithms can be added without breaking old vaults:
+
+- Key derivation sits behind an interface (planned name `IKeyDerivationFunction`). Each implementation has a numeric id, reads and writes its own parameter block and validates its own limits.
+- Ciphers have ids too, so a future cipher can be added the same way.
+- The header records which algorithms a vault uses. Old vaults keep opening; Settings can offer "upgrade to the current recommended settings", which re-encrypts the vault.
+
+### The Lab
+
+Studying and designing algorithms is part of this project's educational goal. Experimental algorithms live in a separate assembly (`Passman.Lab`) with its own tests and benchmarks, where they can be compared with Argon2id and PBKDF2.
+
+**Rule:** Lab algorithms use ids in the reserved range `128`–`255`. `Passman.Core` keeps a compiled allow-list of production algorithm ids and **refuses to create or open a real vault with any other id**. The desktop app does not reference `Passman.Lab` at all.
+
+Why so strict? In cryptography, the designer of an algorithm is the worst-placed person to judge it. Anyone can design a cipher they cannot break themselves. An algorithm earns trust only after years of public attacks by other experts fail. AES, SHA-2 and Argon2 all went through open international competitions or years of analysis. A Lab algorithm can move to production only after independent public cryptanalysis, and that decision would be made in a public issue.
+
+## 9. Secrets in memory, on the clipboard and on screen
+
+### Memory
+
+While the vault is unlocked, your secrets are in memory; that is unavoidable. Passman reduces how long and where they stay:
+
+- Keys (KEK, vault key) live in `byte[]` buffers allocated pinned (`GC.AllocateArray<byte>(32, pinned: true)`), so the garbage collector cannot leave copies behind when it moves objects, and they are erased with `CryptographicOperations.ZeroMemory` as soon as they are no longer needed.
+- On lock, the vault key is zeroed and the decrypted data is released.
+- Comparisons of secret values use `CryptographicOperations.FixedTimeEquals`, so timing does not reveal how many bytes matched.
+
+An honest limitation: .NET `string` objects cannot be erased, and UI text boxes work with strings. The master password and displayed secrets will therefore exist as strings for some time until the garbage collector reclaims that memory. `SecureString` is not used because Microsoft no longer recommends it: on non-Windows systems it is not encrypted, and the value must become a normal string to be used anyway. Protecting a running process from a memory-reading attacker is outside the threat model ([section 2](#2-threat-model)).
+
+### Clipboard
+
+- Copying a secret clears the clipboard after 30 seconds (configurable), **only if it still contains the value Passman put there**, so it never deletes something else you copied.
+- The clipboard is also cleared when the vault locks or the app exits.
+- On Windows, Passman will mark copied secrets so that clipboard history and cloud clipboard skip them, where the platform allows it. Users are told in the app that OS clipboard tools may keep copies.
+
+### Screen and session
+
+- Secrets are masked by default; revealing one is a deliberate action.
+- The vault auto-locks after 5 minutes of inactivity (configurable) and can lock when the computer locks or sleeps.
+- Passman never writes secrets to logs, crash reports or temporary files, and keeps no "recently viewed" history.
+
+## 10. Why there is no network access
+
+Passman makes **no network connections**: no sync, no update checks, no telemetry, no crash reporting, no website icons.
+
+- **Smaller attack surface.** Code that never talks to the network cannot be attacked over the network.
+- **No server to breach.** There is no Passman server holding millions of vaults, so there is nothing to steal in bulk.
+- **Easy to verify.** "No network" is a simple, checkable promise. Tests verify that Passman assemblies do not reference networking libraries, and anyone can confirm it with a firewall.
+
+The trade-offs, accepted on purpose:
+
+- **Backups are your job.** Copy your `.passman` file to a USB drive or another disk regularly. It is encrypted, so the copy is as safe as the original.
+- **Updates are manual.** New versions are announced on the GitHub Releases page.
+- **Moving between devices is manual**, through an encrypted export file (planned).
+
+## 11. Generating and judging passwords
+
+### The generator
+
+- Uses only `RandomNumberGenerator` (cryptographically secure), never `System.Random`, which is predictable.
+- Picks characters with `RandomNumberGenerator.GetInt32(n)`, which avoids *modulo bias* (some characters coming up more often than others).
+- Options: length, character sets, excluding look-alike characters (`l`, `1`, `I`, `O`, `0`), and passphrases built from a word list.
+- Shows the entropy of the result in bits, with an explanation.
+
+### Entropy in one paragraph
+
+If a password is chosen uniformly at random from *N* possibilities, it has log₂(*N*) bits of entropy, and an attacker needs on average *N*/2 guesses. A 16-character password from 94 printable characters has 16 × log₂(94) ≈ 105 bits. A 6-word passphrase from a 7,776-word list has 6 × log₂(7776) ≈ 77.5 bits. Each extra bit doubles the attacker's work.
+
+### The strength meter
+
+Entropy formulas only apply to *randomly generated* passwords. Human-chosen passwords are far weaker than their length suggests (`P@ssw0rd2026!` is 13 characters but appears in every attacker's dictionary). The strength meter therefore also looks for common passwords, dictionary words, keyboard patterns (`qwerty`), repeated and sequential characters, years and dates, and common substitutions (`@` for `a`). It explains *why* a password is weak, not only *that* it is.
+
+## 12. Testing the cryptography
+
+Cryptographic code fails silently: wrong output still looks random. So every primitive is tested against published **known-answer test vectors** before it is trusted:
+
+| Component | Test vectors |
+|---|---|
+| Argon2id | RFC 9106, section 5.3 |
+| PBKDF2-HMAC-SHA256 | RFC 7914, section 11 |
+| AES-256-GCM | NIST CAVP GCM test vectors |
+| Vault format | A committed sample vault with a published test password, which every future version must still open |
+
+Additional required tests:
+
+- A wrong password fails without returning any data.
+- Changing **any single byte** of a vault file (header, wrapped key, payload or tag) makes opening fail.
+- Truncated files, oversized lengths and out-of-limit KDF parameters are rejected without excessive memory use.
+- Two saves of the same data produce different nonces and different ciphertexts.
+- A Lab algorithm id is refused by `Passman.Core`.
+- An interrupted save leaves the previous vault intact.
+
+## 13. Glossary
+
+| Term | Meaning |
+|---|---|
+| AAD (associated data) | Data that is not encrypted but is protected against modification by the authentication tag |
+| Authenticated encryption | Encryption that also detects tampering (AES-GCM is one) |
+| Entropy | A measure of unpredictability, in bits |
+| KDF | Key derivation function: turns a password into a key |
+| KEK | Key-encryption key: the key derived from the master password, used only to wrap the vault key |
+| Memory-hard | Needs a lot of memory per computation, which makes parallel hardware attacks expensive |
+| Nonce | A value that must be used only once with a given key |
+| Salt | Random, non-secret value that makes each derivation unique |
+| Tag | A short cryptographic checksum produced by authenticated encryption |
+| Vault key | The random key that encrypts your data |
+
+## 14. References
+
+- RFC 9106: Argon2 Memory-Hard Function for Password Hashing — <https://www.rfc-editor.org/rfc/rfc9106>
+- RFC 8018: PKCS #5 v2.1 (PBKDF2) — <https://www.rfc-editor.org/rfc/rfc8018>
+- RFC 7914, section 11: PBKDF2-HMAC-SHA256 test vectors — <https://www.rfc-editor.org/rfc/rfc7914#section-11>
+- NIST SP 800-38D: Galois/Counter Mode — <https://csrc.nist.gov/pubs/sp/800/38/d/final>
+- OWASP Password Storage Cheat Sheet — <https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html>
+- .NET cryptography model — <https://learn.microsoft.com/dotnet/standard/security/cryptography-model>
+- Why `SecureString` should not be used — <https://github.com/dotnet/platform-compat/blob/master/docs/DE0001.md>

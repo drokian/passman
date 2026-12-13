@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Passman.Core/Passman.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Passman.Core.Tests/Passman.Core.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,48 @@
+name: Bug report
+description: Report something that does not work as expected. (English or Turkish is fine.)
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks! **Do not use this form to report a security vulnerability**; follow SECURITY.md instead.
+        Never share your real passwords or your vault file.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Describe the bug and the behavior you expected.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. ...
+        2. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Passman version
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options: [Windows, macOS, Linux]
+    validations:
+      required: true
+  - type: dropdown
+    id: language
+    attributes:
+      label: App language
+      options: [English, Türkçe]
+  - type: textarea
+    id: extra
+    attributes:
+      label: Additional information
+      description: Screenshots or logs (remove any sensitive information).

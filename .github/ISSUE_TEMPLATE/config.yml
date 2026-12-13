@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/drokian/passman/security/advisories/new
+    about: Please report security vulnerabilities privately here, not as public issues.
+  - name: Questions and discussion
+    url: https://github.com/drokian/passman/discussions
+    about: For questions, ideas and learning discussions.

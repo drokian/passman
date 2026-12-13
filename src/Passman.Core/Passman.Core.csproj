@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Description>Passman core library: vault model, cryptography and password tools. Independent of the UI.</Description>
+  </PropertyGroup>
+
+</Project>
