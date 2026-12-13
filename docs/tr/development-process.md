@@ -107,15 +107,28 @@ GitHub ruleset'leri "bu dal yalnızca şu daldan PR alır" kuralını sunmaz; bu
 | --- | --- | --- | --- |
 | Silme ve force push yasak | ✓ | ✓ | ✓ |
 | PR zorunlu (doğrudan push yok) | ✓ | ✓ | ✓ |
-| Gereken onay sayısı | 0 | 0 | 0 |
+| Gereken onay sayısı | 1 | 1 | 1 |
+| Kod sahibi (Code Owners, `.github/CODEOWNERS`) incelemesi zorunlu | ✓ | ✓ | ✓ |
+| Yeni commit gelince eski onaylar düşer | ✓ | ✓ | ✓ |
+| PR'daki yorumlar çözülmüş olmalı | ✓ | ✓ | ✓ |
 | Zorunlu kontroller | `CI result` | `CI result`, `branch-policy` | `CI result`, `branch-policy` |
 | İzinli birleştirme yöntemi | Squash | Merge commit | Merge commit |
-| Bypass listesi | Boş | Boş | Boş |
+| Bypass listesi | Depo yöneticisi, **yalnızca PR ile** | aynı | aynı |
 
-- Tek geliştirici varken gereken onay sayısı `0` kalır (kendi PR'ınızı onaylayamazsınız). Katkıcılar çoğaldığında `1`'e çıkarılır ve **Require review from Code Owners** açılır.
+- **Neden 1 onay ve yönetici bypass'ı?** Katkıcılardan gelen her PR, birleştirilmeden önce proje sahibinin onayını ister. GitHub kendi PR'ınızı onaylamanıza izin vermediği için depo yöneticisi kuralları **yalnızca PR üzerinden** atlayabilir (birleştirme ekranındaki "bypass rules" kutusu). Bu PR'larda da CI ve `branch-policy` çalışır; doğrudan push ve force push herkes için yasaktır. İkinci bir bakımcı geldiğinde bypass kaldırılır ve bakımcılar birbirinin PR'ını inceler.
+- **Eski onayların düşmesi:** Onay, incelenen kodu kapsar; sonradan gelen push yeni bir onay ister.
 - Zorunlu bir kontrol, en az bir kez çalıştıktan sonra listede görünür.
 - **Settings → General → Pull Requests:** squash ve merge commit açık, rebase kapalı. **Automatically delete head branches** **kapalı** kalır; açık olursa `test → release` birleştirmesi `test` dalını silmeye çalışır.
 - **Settings → Advanced Security:** Dependabot alerts, Dependabot security updates, push protection ile secret scanning ve private vulnerability reporting açıktır.
+- **Settings → Actions → General:**
+  - Workflow permissions: **Read repository contents** (varsayılan olarak salt okunur); daha fazlasına ihtiyaç duyan iş akışı bunu kendi `permissions:` bloğunda ister.
+  - Fork pull request workflows: **Require approval for all external contributors**. Fork'tan gelen bir PR'da CI, bir bakımcı PR'a baktıktan sonra çalışır; çünkü iş akışı PR'daki kodu çalıştırır.
+
+### GitHub Actions tedarik zinciri
+
+- Action'lar, sürümü yorum olarak yazılmış tam commit SHA'sıyla sabitlenir (`actions/checkout@<sha> # v7.0.1`). `v7` gibi bir etiket başka bir koda taşınabilir; commit SHA'sı taşınamaz.
+- Dependabot (`.github/dependabot.yml`) SHA'yı ve yorumu birlikte günceller.
+- İş akışları `GITHUB_TOKEN`'ı ihtiyaç duydukları en küçük `permissions:` ile kullanır; uzun ömürlü gizli anahtar saklanmaz.
 
 ### Açılış notu
 

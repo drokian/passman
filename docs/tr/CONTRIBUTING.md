@@ -29,7 +29,7 @@ Akış:
 
 1. `main` dalından yeni bir dal açın: `git switch -c feature/password-generator main`
 2. Değişikliklerinizi küçük ve anlamlı commit'lerle yapın.
-3. `main` dalına Pull Request açın. CI (Windows, macOS, Linux) geçmeli ve tüm yorumlar çözülmüş olmalıdır.
+3. `main` dalına Pull Request açın. CI (Windows, macOS, Linux) geçmeli, tüm yorumlar çözülmüş olmalı ve bir bakımcı PR'ı onaylamalıdır. Fork'tan gelen PR'larda CI'ın çalışmasını da önce bir bakımcı onaylar.
 4. Sürümler proje sahibi tarafından `main` → `test` → `release` yönünde taşınır; etiketler ve GitHub Release otomatik oluşur.
 5. Acil düzeltmeler de `main`'den `fix/...` olarak açılır; kod yalnızca tek yönde akar.
 

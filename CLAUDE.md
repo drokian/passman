@@ -64,7 +64,7 @@ VERSION                      the version (single source)
 | Vault header | Stores format version, KDF id + parameters, salt, nonce, so old vaults stay readable and can be migrated |
 | License | MIT |
 | Languages | App: English default, Turkish selectable in Settings, strings in `.resx`, no hard-coded UI text. Docs: English primary, translations in `docs/<ISO 639-1 code>/` with identical file names |
-| Branches | `main` (integration, squash) → `test` (release candidates, `vX.Y.Z-rc.N` pre-releases) → `release` (`vX.Y.Z` releases); all protected by rulesets, PRs only. `branch-policy` enforces the source branch, `VERSION` and the `Release X.Y.Z` title |
+| Branches | `main` (integration, squash) → `test` (release candidates, `vX.Y.Z-rc.N` pre-releases) → `release` (`vX.Y.Z` releases); all protected by rulesets, PRs only, 1 Code Owner approval (the owner bypasses through PRs only). `branch-policy` enforces the source branch, `VERSION` and the `Release X.Y.Z` title |
 | Versioning | `VERSION` in the repo root is the single source; `Directory.Build.props` stamps it into assemblies (`PassmanInfo.Version`). Bump it on `main` before a `main → test` PR. The `Tag` workflow creates tags and GitHub Releases |
 | Commits | Conventional Commits (`feat(core): ...`, `fix(ui): ...`, `docs(crypto): ...`), SemVer |
 | Tests | xUnit; every crypto/vault change ships with tests (including known-answer test vectors) |
