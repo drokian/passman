@@ -29,7 +29,7 @@ Workflow:
 
 1. Create a branch from `main`: `git switch -c feature/password-generator main`
 2. Make your changes in small, meaningful commits.
-3. Open a pull request against `main`. CI (Windows, macOS, Linux) must pass and all conversations must be resolved.
+3. Open a pull request against `main`. CI (Windows, macOS, Linux) must pass, all conversations must be resolved, and a maintainer must approve it. For PRs from forks, a maintainer approves the CI run first.
 4. Releases are promoted `main` → `test` → `release` by the maintainer; tags and GitHub Releases are created automatically.
 5. Urgent fixes also branch from `main` as `fix/...`; code only flows in one direction.
 
