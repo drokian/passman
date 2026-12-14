@@ -2,7 +2,7 @@
 
 [English](../security-design.md) | **Türkçe**
 
-> **Durum:** İncelemeye açık taslak (format sürümü 1). Anahtar türetme fonksiyonları (bölüm 3), AES-256-GCM (bölüm 5) ve ikili dosya formatı (bölüm 6) `Passman.Core` içinde (`Passman.Core.Cryptography`, `Passman.Core.FileFormat`) kodlandı; geri kalanı henüz kodlanmadı. Bu belgedeki değişiklikler de kod gibi pull request ile yapılır.
+> **Durum:** İncelemeye açık taslak (format sürümü 1). Anahtar türetme fonksiyonları (bölüm 3), AES-256-GCM (bölüm 5), ikili dosya formatı ve yük (bölüm 6) `Passman.Core` içinde (`Passman.Core.Cryptography`, `Passman.Core.FileFormat`, `Passman.Core.Model`) kodlandı; geri kalanı henüz kodlanmadı. Bu belgedeki değişiklikler de kod gibi pull request ile yapılır.
 
 Bu belge Passman'ın gizli bilgilerinizi nasıl koruduğunu ve her kararın *neden* alındığını anlatır. Bir ders gibi yazıldı: kriptografi bilgisi olmadan okuyup bir parola yöneticisinin nasıl çalıştığını anlayabilmelisiniz.
 
@@ -224,7 +224,16 @@ Okuyucu şunları reddetmelidir: bilinmeyen sihirli sayı, bilmediği bir format
 
 Şema sürümü 1'deki kayıt türleri: `login` (giriş bilgisi), `apiKey` (API anahtarı), `note` (not). Diğer her şey özel alanlarla (fields) tutulur.
 
-JSON şifrelenmeden önce sıfır baytlarla bir sonraki 4 KiB katına kadar (en az bir 4 KiB'lık blok) doldurulur (padding). Şifre çözüldükten sonra dolgu, sondaki sıfır baytlar atılarak kaldırılır; JSON metni hiçbir zaman sıfır baytla bitmediği için bu belirsizlik yaratmaz. Böylece dosya boyutu yalnızca kabaca ne kadar veri sakladığınızı gösterir. Yük sıkıştırılmaz: gizli bilgileri şifrelemeden önce sıkıştırmak onlar hakkında bilgi sızdırabilir.
+Şema sürümü 1'in kuralları:
+
+- Özellik adları camelCase'tir; kimlikler GUID metinleri, tarihler UTC'de, `Z` sonekiyle ISO 8601 (`2026-12-13T16:00:00Z`) biçimindedir (saat farkı içeren ya da saat dilimi olmayan tarih reddedilir); kayıt türleri yukarıdaki adlarla yazılır. Tür adı yerine sayı reddedilir, çünkü sayılar koddaki enum sırasına bağlıdır.
+- JSON yapısındaki her değişiklik `schemaVersion`'ı artırır. Okuyucu yükte her şeyden önce `schemaVersion`'a bakar: kendisininkinden yeni bir sürümü (uygulama kasanın daha yeni bir Passman ile oluşturulduğunu söyler) ve `schemaVersion` içermeyen bir yükü reddeder.
+- Okuyucu **bilinmeyen özellikleri** reddeder. Aksi hâlde eski bir Passman, yenisinin yazdığı bir kasayı açar ve bir sonraki kayıtta tanımadığı alanları sessizce silerdi.
+- Okuyucu, aynı nesnede iki kez geçen bir özelliği reddeder; böylece hangi değerin geçerli olduğu hiçbir zaman belirsiz kalmaz.
+- Okuyucu, değer gereken yerde `null`'ı ve eksik zorunlu değerleri de reddeder (`createdUtc`; projenin `id` ve `name` alanları; kaydın `id`, `kind`, `title`, `createdUtc` ve `modifiedUtc` alanları; özel alanın `name` alanı). Diğer özellikler yazılmayabilir; o zaman varsayılan değerlerini alırlar (boş metin, boş liste, varsayılan ayarlar).
+- JSON, işi bitince sıfırlanan pinned tamponlara yazılır ([bölüm 9](#9-bellekte-panoda-ve-ekranda-gizli-bilgiler)).
+
+JSON şifrelenmeden önce sıfır baytlarla bir sonraki 4 KiB katına kadar (en az bir 4 KiB'lık blok) doldurulur (padding). Böylece dosya boyutu yalnızca kabaca ne kadar veri sakladığınızı gösterir. Şifre çözüldükten sonra dolgu, sondaki sıfır baytlar atılarak kaldırılır; JSON metni hiçbir zaman sıfır baytla bitmediği için bu belirsizlik yaratmaz. Yük sıkıştırılmaz: gizli bilgileri şifrelemeden önce sıkıştırmak onlar hakkında bilgi sızdırabilir.
 
 ## 7. Kasayı açmak ve kaydetmek
 

@@ -1,7 +1,7 @@
 namespace Passman.Core.FileFormat;
 
 /// <summary>
-/// Why a file was rejected before any decryption was attempted.
+/// Why a file was rejected: its structure (checked before any decryption) or its decrypted payload.
 /// </summary>
 /// <remarks>
 /// These are codes, not sentences, so the app can show a translated message for each.
@@ -39,4 +39,10 @@ public enum VaultFormatError
 
     /// <summary>The file has extra bytes after the payload tag.</summary>
     TrailingData,
+
+    /// <summary>The decrypted payload is not valid JSON for the vault schema.</summary>
+    InvalidPayload,
+
+    /// <summary>The payload uses a schema version this version of Passman cannot read, for example from a newer version.</summary>
+    UnsupportedSchemaVersion,
 }
