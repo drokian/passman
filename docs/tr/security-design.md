@@ -2,7 +2,7 @@
 
 [English](../security-design.md) | **Türkçe**
 
-> **Durum:** İncelemeye açık taslak (format sürümü 1). Anahtar türetme fonksiyonları (bölüm 3) ve AES-256-GCM (bölüm 5) `Passman.Core` içinde (`Passman.Core.Cryptography`) kodlandı; geri kalanı henüz kodlanmadı. Bu belgedeki değişiklikler de kod gibi pull request ile yapılır.
+> **Durum:** İncelemeye açık taslak (format sürümü 1). Anahtar türetme fonksiyonları (bölüm 3), AES-256-GCM (bölüm 5) ve ikili dosya formatı (bölüm 6) `Passman.Core` içinde (`Passman.Core.Cryptography`, `Passman.Core.FileFormat`) kodlandı; geri kalanı henüz kodlanmadı. Bu belgedeki değişiklikler de kod gibi pull request ile yapılır.
 
 Bu belge Passman'ın gizli bilgilerinizi nasıl koruduğunu ve her kararın *neden* alındığını anlatır. Bir ders gibi yazıldı: kriptografi bilgisi olmadan okuyup bir parola yöneticisinin nasıl çalıştığını anlayabilmelisiniz.
 
@@ -187,7 +187,7 @@ Ek veri (her etiketin ayrıca koruduğu baytlar):
 
 Böylece dosyadaki şifrelenmemiş her bayt en az bir etiketle korunur.
 
-Okuyucu şunları reddetmelidir: bilinmeyen sihirli sayı, bilmediği bir format sürümü, sıfır olmayan bayraklar, bilinmeyen şifre veya KDF kimliği, [bölüm 3](#kötü-niyetli-dosyalara-karşı-koruma)'teki sınırların dışındaki parametreler ve dosyanın sonunu aşan her uzunluk.
+Okuyucu şunları reddetmelidir: bilinmeyen sihirli sayı, bilmediği bir format sürümü, sıfır olmayan bayraklar, bilinmeyen şifre veya KDF kimliği, [bölüm 3](#kötü-niyetli-dosyalara-karşı-koruma)'teki sınırların dışındaki parametreler, 16'dan farklı bir tuz uzunluğu, 4 KiB'ın pozitif bir katı olmayan yük uzunluğu *N*, dosyanın sonunu aşan her uzunluk ve yük etiketinden sonra gelen fazladan baytlar. Bu denetimler herhangi bir anahtar türetilmeden önce yapılır; uzunluklar, onlar için bellek ayrılmadan önce gerçek dosya boyutuyla karşılaştırılır.
 
 ### Yük (payload)
 
@@ -224,7 +224,7 @@ Okuyucu şunları reddetmelidir: bilinmeyen sihirli sayı, bilmediği bir format
 
 Şema sürümü 1'deki kayıt türleri: `login` (giriş bilgisi), `apiKey` (API anahtarı), `note` (not). Diğer her şey özel alanlarla (fields) tutulur.
 
-JSON şifrelenmeden önce sıfır baytlarla bir sonraki 4 KiB katına kadar doldurulur (padding). Böylece dosya boyutu yalnızca kabaca ne kadar veri sakladığınızı gösterir. Yük sıkıştırılmaz: gizli bilgileri şifrelemeden önce sıkıştırmak onlar hakkında bilgi sızdırabilir.
+JSON şifrelenmeden önce sıfır baytlarla bir sonraki 4 KiB katına kadar (en az bir 4 KiB'lık blok) doldurulur (padding). Şifre çözüldükten sonra dolgu, sondaki sıfır baytlar atılarak kaldırılır; JSON metni hiçbir zaman sıfır baytla bitmediği için bu belirsizlik yaratmaz. Böylece dosya boyutu yalnızca kabaca ne kadar veri sakladığınızı gösterir. Yük sıkıştırılmaz: gizli bilgileri şifrelemeden önce sıkıştırmak onlar hakkında bilgi sızdırabilir.
 
 ## 7. Kasayı açmak ve kaydetmek
 
