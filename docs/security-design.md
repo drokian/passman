@@ -2,7 +2,7 @@
 
 **English** | [Türkçe](tr/security-design.md)
 
-> **Status:** Draft for review (format version 1). The key derivation functions (section 3) and AES-256-GCM (section 5) are implemented in `Passman.Core` (`Passman.Core.Cryptography`); the rest is not implemented yet. Changes to this document are made through pull requests, like code.
+> **Status:** Draft for review (format version 1). The key derivation functions (section 3), AES-256-GCM (section 5) and the binary file format (section 6) are implemented in `Passman.Core` (`Passman.Core.Cryptography`, `Passman.Core.FileFormat`); the rest is not implemented yet. Changes to this document are made through pull requests, like code.
 
 This document explains how Passman protects your secrets and *why* each decision was made. It is written as a lesson: you should be able to read it without prior cryptography knowledge and come away understanding how a password manager works.
 
@@ -185,7 +185,7 @@ Associated data (what each tag also protects):
 
 So every unencrypted byte of the file is protected by at least one tag.
 
-Readers must reject: an unknown magic, a format version they do not know, non-zero flags, an unknown cipher or KDF id, parameters outside the limits in [section 3](#protecting-against-hostile-files), and any length that points past the end of the file.
+Readers must reject: an unknown magic, a format version they do not know, non-zero flags, an unknown cipher or KDF id, parameters outside the limits in [section 3](#protecting-against-hostile-files), a salt length other than 16, a payload length *N* that is not a positive multiple of 4 KiB, any length that points past the end of the file, and extra bytes after the payload tag. These checks run before any key is derived, and lengths are compared with the real file size before any memory is allocated for them.
 
 ### The payload
 
@@ -222,7 +222,7 @@ Before encryption, the payload is UTF-8 JSON produced by `System.Text.Json` with
 
 Entry kinds in schema version 1: `login`, `apiKey`, `note`. Custom fields cover anything else.
 
-Before encryption the JSON is padded with zero bytes up to the next multiple of 4 KiB, so the file size reveals only roughly how much you store. The payload is not compressed: compressing secrets before encryption can leak information about them.
+Before encryption the JSON is padded with zero bytes up to the next multiple of 4 KiB (at least one block of 4 KiB), so the file size reveals only roughly how much you store. After decryption the padding is removed by dropping the trailing zero bytes; this is unambiguous because JSON text never ends with a zero byte. The payload is not compressed: compressing secrets before encryption can leak information about them.
 
 ## 7. Opening and saving a vault
 
