@@ -4,4 +4,14 @@
     <Description>Passman core library: vault model, cryptography and password tools. Independent of the UI.</Description>
   </PropertyGroup>
 
+  <ItemGroup>
+    <!-- Argon2id (RFC 9106). .NET has no built-in Argon2; this package is pure C# and is checked
+         against the RFC 9106 test vector in Argon2idKdfTests. See docs/security-design.md, section 3. -->
+    <PackageReference Include="Konscious.Security.Cryptography.Argon2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Passman.Core.Tests" />
+  </ItemGroup>
+
 </Project>

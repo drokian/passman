@@ -2,7 +2,7 @@
 
 [English](../security-design.md) | **Türkçe**
 
-> **Durum:** İncelemeye açık taslak (format sürümü 1). Buradakilerin hiçbiri henüz kodlanmadı. Bu belgedeki değişiklikler de kod gibi pull request ile yapılır.
+> **Durum:** İncelemeye açık taslak (format sürümü 1). Anahtar türetme fonksiyonları (bölüm 3) ve AES-256-GCM (bölüm 5) `Passman.Core` içinde (`Passman.Core.Cryptography`) kodlandı; geri kalanı henüz kodlanmadı. Bu belgedeki değişiklikler de kod gibi pull request ile yapılır.
 
 Bu belge Passman'ın gizli bilgilerinizi nasıl koruduğunu ve her kararın *neden* alındığını anlatır. Bir ders gibi yazıldı: kriptografi bilgisi olmadan okuyup bir parola yöneticisinin nasıl çalıştığını anlayabilmelisiniz.
 
@@ -79,6 +79,12 @@ AES tam olarak 256 bitlik, rastgele görünen bir anahtar ister. Ana parolanız 
 
 Passman anahtarı türetmeden önce **tuz** denen 16 rastgele bayt üretir ve bunu şifrelenmeden kasa başlığına yazar. Tuz gizli değildir. Görevi her kasayı benzersiz kılmaktır: saldırgan "parola → anahtar" tablosunu bir kez hesaplayıp herkese karşı kullanamaz, çünkü her tuz için ayrı bir tablo gerekir.
 
+### Parola metninden baytlara
+
+KDF metinle değil, baytlarla çalışır. Aynı parola farklı bayt dizileriyle saklanabilir: `ü` tek bir kod noktası (U+00FC) ya da `u` ve ardından gelen birleştirici iki nokta (U+0075 U+0308) olabilir. Bazı sistemler, özellikle macOS, ikinci biçimi üretir. Passman baytları yazıldığı gibi kullansaydı, Windows'ta oluşturulan bir kasa macOS'ta doğru parolayı reddedebilirdi.
+
+Bu yüzden Passman türetmeden önce ana parolayı her zaman **Unicode Normalleştirme Biçimi C'ye (NFC)** çevirir, ardından **UTF-8** olarak kodlar. Bu kural kasa format sürümü 1'in parçasıdır ve bu sürüm için asla değişmez. Geçerli Unicode olmayan bir parola (örneğin eşi olmayan bir surrogate) sessizce değiştirilmez, reddedilir.
+
 ### Argon2id (varsayılan)
 
 Argon2, 2015'te Parola Özetleme Yarışması'nı (Password Hashing Competition) kazandı ve RFC 9106 ile standartlaştırıldı. En önemli özelliği **bellek-zor** (memory-hard) olmasıdır: her tahmin büyük bir bellek bloğu ister (biz 64 MiB kullanıyoruz). Saldırganlar GPU'ları ve özel çipleri sever, çünkü binlerce ucuz tahmini paralel çalıştırabilirler. Ama bu binlerce tahminin her birine ucuza 64 MiB hızlı bellek veremezler. Argon2**id**, hem GPU saldırılarına hem de yan kanal saldırılarına dayanıklı olan çeşittir.
@@ -107,9 +113,13 @@ PBKDF2 daha eskidir (RFC 8018) ve bellek-zor **değildir**: yalnızca HMAC-SHA25
 | Tuz | 16 rastgele bayt |
 | Çıktı | 32 bayt |
 
+Passman, 600.000'den az PBKDF2 iterasyonuyla kasa oluşturmayı reddeder.
+
 ### Kötü niyetli dosyalara karşı koruma
 
-Biri size, bilgisayarınızı kilitlemek için saçma parametrelerle (örneğin 1 TiB bellek) hazırlanmış bir kasa dosyası gönderebilir. Passman herhangi bir türetme yapmadan önce parametreleri üst sınırlarla karşılaştırır (Argon2id: en fazla 4 GiB bellek, 100 iterasyon, 64 paralellik; PBKDF2: en fazla 100.000.000 iterasyon) ve bunların dışındaki dosyaları reddeder.
+Biri size, bilgisayarınızı kilitlemek için saçma parametrelerle (örneğin 1 TiB bellek) hazırlanmış bir kasa dosyası gönderebilir. Passman herhangi bir türetme yapmadan önce parametreleri üst sınırlarla karşılaştırır (Argon2id: en fazla 4 GiB bellek, 100 iterasyon, 64 paralellik; PBKDF2: en fazla 100.000.000 iterasyon) ve bunların dışındaki dosyaları reddeder. Sıfır iterasyon, sıfır şerit (lane) ya da RFC 9106'nın gerektirdiği şerit başına 8 KiB'tan az Argon2id belleği gibi anlamsız değerleri de reddeder.
+
+Yukarıdaki alt sınırlar yalnızca kasa **oluşturulurken** veya ana parola değiştirilirken uygulanır. Bu sınırların altında kalan mevcut bir kasa, bu bölümdeki sınırlar içinde olduğu sürece açılır: sonraki bir sürüm alt sınırları yükseltirse, eski kasaların yükseltilebilmesi için açılmaya devam etmesi gerekir.
 
 ## 4. Bir yerine iki anahtar
 
@@ -240,7 +250,7 @@ Neden bu kadar dikkat? Yazma ortasında elektrik kesilirse elinizde ya eski kasa
 
 Kriptografi eskir. Bugün sorunsuz olan bir algoritmanın on yıl sonra değiştirilmesi gerekebilir. Passman, eski kasaları bozmadan yeni algoritmalar eklenebilecek şekilde tasarlandı:
 
-- Anahtar türetme bir arayüzün arkasındadır (planlanan adı `IKeyDerivationFunction`). Her uygulamanın sayısal bir kimliği vardır; kendi parametre bloğunu okur, yazar ve kendi sınırlarını doğrular.
+- Anahtar türetme bir arayüzün arkasındadır (`IKeyDerivationFunction`). Her uygulamanın sayısal bir kimliği vardır; kendi parametre bloğunu okur, yazar ve kendi sınırlarını doğrular.
 - Şifrelerin de kimlikleri vardır; ileride yeni bir şifre aynı şekilde eklenebilir.
 - Başlık, kasanın hangi algoritmaları kullandığını kaydeder. Eski kasalar açılmaya devam eder; Ayarlar "güncel önerilen ayarlara yükselt" seçeneği sunabilir, bu da kasayı yeniden şifreler.
 
@@ -315,7 +325,7 @@ Kriptografik kod sessizce hata yapar: yanlış çıktı da rastgele görünür. 
 |---|---|
 | Argon2id | RFC 9106, bölüm 5.3 |
 | PBKDF2-HMAC-SHA256 | RFC 7914, bölüm 11 |
-| AES-256-GCM | NIST CAVP GCM test vektörleri |
+| AES-256-GCM | NIST CAVP GCM test vektörleri ve GCM spesifikasyonunun (McGrew & Viega) 13–16 numaralı test durumları |
 | Kasa formatı | Depoya eklenmiş, test parolası herkese açık örnek bir kasa; gelecekteki her sürüm bu kasayı açabilmelidir |
 
 Ayrıca zorunlu testler:
