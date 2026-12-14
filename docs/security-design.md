@@ -2,7 +2,7 @@
 
 **English** | [Türkçe](tr/security-design.md)
 
-> **Status:** Draft for review (format version 1). The key derivation functions (section 3), AES-256-GCM (section 5) and the binary file format (section 6) are implemented in `Passman.Core` (`Passman.Core.Cryptography`, `Passman.Core.FileFormat`); the rest is not implemented yet. Changes to this document are made through pull requests, like code.
+> **Status:** Draft for review (format version 1). The key derivation functions (section 3), AES-256-GCM (section 5), the binary file format and the payload (section 6) are implemented in `Passman.Core` (`Passman.Core.Cryptography`, `Passman.Core.FileFormat`, `Passman.Core.Model`); the rest is not implemented yet. Changes to this document are made through pull requests, like code.
 
 This document explains how Passman protects your secrets and *why* each decision was made. It is written as a lesson: you should be able to read it without prior cryptography knowledge and come away understanding how a password manager works.
 
@@ -221,6 +221,15 @@ Before encryption, the payload is UTF-8 JSON produced by `System.Text.Json` with
 ```
 
 Entry kinds in schema version 1: `login`, `apiKey`, `note`. Custom fields cover anything else.
+
+Rules for schema version 1:
+
+- Property names are camelCase, ids are GUID strings, dates are ISO 8601 in UTC with a `Z` suffix (`2026-12-13T16:00:00Z`; a date with an offset or without a zone is refused), and entry kinds are written as the names above. A number in place of a kind name is refused, because numbers depend on the order of an enum in the code.
+- Every change to the JSON shape increases `schemaVersion`. A reader checks `schemaVersion` first, before anything else in the payload: it refuses a version newer than its own (the app says the vault was made by a newer Passman) and a payload without one.
+- A reader refuses **unknown properties**. Otherwise an older Passman would open a vault written by a newer one and silently drop the fields it does not know the next time it saves.
+- A reader refuses a property that appears twice in the same object, so there is never a question of which value counts.
+- A reader also refuses `null` where a value is required, and missing required values (`createdUtc`; a project's `id` and `name`; an entry's `id`, `kind`, `title`, `createdUtc` and `modifiedUtc`; a field's `name`). Other properties may be left out and get their defaults (empty text, empty lists, the default settings).
+- The JSON is written into pinned buffers that are zeroed when they are no longer needed ([section 9](#9-secrets-in-memory-on-the-clipboard-and-on-screen)).
 
 Before encryption the JSON is padded with zero bytes up to the next multiple of 4 KiB (at least one block of 4 KiB), so the file size reveals only roughly how much you store. After decryption the padding is removed by dropping the trailing zero bytes; this is unambiguous because JSON text never ends with a zero byte. The payload is not compressed: compressing secrets before encryption can leak information about them.
 
