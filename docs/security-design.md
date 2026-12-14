@@ -2,7 +2,7 @@
 
 **English** | [Türkçe](tr/security-design.md)
 
-> **Status:** Draft for review (format version 1). Nothing here is implemented yet. Changes to this document are made through pull requests, like code.
+> **Status:** Draft for review (format version 1). The key derivation functions (section 3) and AES-256-GCM (section 5) are implemented in `Passman.Core` (`Passman.Core.Cryptography`); the rest is not implemented yet. Changes to this document are made through pull requests, like code.
 
 This document explains how Passman protects your secrets and *why* each decision was made. It is written as a lesson: you should be able to read it without prior cryptography knowledge and come away understanding how a password manager works.
 
@@ -77,6 +77,12 @@ A good password KDF is **deliberately expensive**. Your computer runs it once wh
 
 Before deriving the key, Passman generates 16 random bytes called a **salt** and stores them, unencrypted, in the vault header. The salt is not a secret. Its job is to make every vault unique: an attacker cannot precompute a table of "password → key" once and reuse it against everyone, because every salt needs its own table.
 
+### From password text to bytes
+
+A KDF works on bytes, not on text. The same password can be stored as different byte sequences: `ü` can be one code point (U+00FC) or `u` followed by a combining diaeresis (U+0075 U+0308), and some systems, notably macOS, produce the second form. If Passman hashed the bytes as typed, a vault created on Windows might refuse the correct password on macOS.
+
+So before deriving, Passman always converts the master password to **Unicode Normalization Form C (NFC)** and then encodes it as **UTF-8**. This rule is part of vault format version 1 and never changes for it. A password that is not valid Unicode (for example a lone surrogate) is rejected instead of being silently altered.
+
 ### Argon2id (default)
 
 Argon2 won the Password Hashing Competition in 2015 and is standardized in RFC 9106. Its key property is that it is **memory-hard**: each guess needs a large block of memory (we use 64 MiB). Attackers love GPUs and custom chips because they can run thousands of cheap guesses in parallel, but they cannot cheaply give each of those thousands of guesses 64 MiB of fast memory. Argon2**id** is the variant that resists both GPU attacks and side-channel attacks.
@@ -105,9 +111,13 @@ PBKDF2 is older (RFC 8018) and **not** memory-hard: it simply repeats HMAC-SHA25
 | Salt | 16 random bytes |
 | Output | 32 bytes |
 
+Passman refuses to create a vault with fewer than 600,000 PBKDF2 iterations.
+
 ### Protecting against hostile files
 
-Someone could send you a crafted vault file with absurd parameters (for example 1 TiB of memory) to freeze your computer. Before deriving anything, Passman checks the parameters against upper limits (Argon2id: at most 4 GiB of memory, 100 iterations, parallelism 64; PBKDF2: at most 100,000,000 iterations) and refuses files outside them.
+Someone could send you a crafted vault file with absurd parameters (for example 1 TiB of memory) to freeze your computer. Before deriving anything, Passman checks the parameters against upper limits (Argon2id: at most 4 GiB of memory, 100 iterations, parallelism 64; PBKDF2: at most 100,000,000 iterations) and refuses files outside them. It also refuses values that make no sense (zero iterations or lanes, or less Argon2id memory than 8 KiB per lane, which RFC 9106 requires).
+
+The minimums above apply only when a vault is **created** or its master password changes. An existing vault below them still opens, as long as it is within the limits in this section: if a later version raises the minimums, older vaults must keep opening so they can be upgraded.
 
 ## 4. Two keys instead of one
 
@@ -238,7 +248,7 @@ Why so careful? If the power fails halfway through writing, you must be left wit
 
 Cryptography ages. An algorithm that is fine today may need replacing in ten years. Passman is designed so that new algorithms can be added without breaking old vaults:
 
-- Key derivation sits behind an interface (planned name `IKeyDerivationFunction`). Each implementation has a numeric id, reads and writes its own parameter block and validates its own limits.
+- Key derivation sits behind an interface (`IKeyDerivationFunction`). Each implementation has a numeric id, reads and writes its own parameter block and validates its own limits.
 - Ciphers have ids too, so a future cipher can be added the same way.
 - The header records which algorithms a vault uses. Old vaults keep opening; Settings can offer "upgrade to the current recommended settings", which re-encrypts the vault.
 
@@ -313,7 +323,7 @@ Cryptographic code fails silently: wrong output still looks random. So every pri
 |---|---|
 | Argon2id | RFC 9106, section 5.3 |
 | PBKDF2-HMAC-SHA256 | RFC 7914, section 11 |
-| AES-256-GCM | NIST CAVP GCM test vectors |
+| AES-256-GCM | NIST CAVP GCM test vectors, and test cases 13–16 of the GCM specification (McGrew & Viega) |
 | Vault format | A committed sample vault with a published test password, which every future version must still open |
 
 Additional required tests:
