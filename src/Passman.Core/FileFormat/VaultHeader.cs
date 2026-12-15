@@ -83,6 +83,17 @@ public sealed class VaultHeader
             throw new ArgumentException("The KDF parameters are below the minimum for a new vault.", nameof(kdf));
         }
 
+        return CreateWithoutMinimum(kdf, password, vaultKey);
+    }
+
+    /// <summary>
+    /// Creates a header with a new random salt and nonce but without the new-vault minimum.
+    /// Only for tests, which need small KDF parameters to stay fast.
+    /// </summary>
+    internal static VaultHeader CreateWithoutMinimum(IKeyDerivationFunction kdf, ReadOnlySpan<byte> password, ReadOnlySpan<byte> vaultKey)
+    {
+        ArgumentNullException.ThrowIfNull(kdf);
+
         Span<byte> salt = stackalloc byte[CryptoSizes.SaltSize];
         CryptoSizes.FillSalt(salt);
         Span<byte> nonce = stackalloc byte[AesGcmCipher.NonceSize];

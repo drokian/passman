@@ -2,7 +2,7 @@
 
 [English](../security-design.md) | **Türkçe**
 
-> **Durum:** İncelemeye açık taslak (format sürümü 1). Anahtar türetme fonksiyonları (bölüm 3), AES-256-GCM (bölüm 5), ikili dosya formatı ve yük (bölüm 6) `Passman.Core` içinde (`Passman.Core.Cryptography`, `Passman.Core.FileFormat`, `Passman.Core.Model`) kodlandı; geri kalanı henüz kodlanmadı. Bu belgedeki değişiklikler de kod gibi pull request ile yapılır.
+> **Durum:** İncelemeye açık taslak (format sürümü 1). Anahtar türetme fonksiyonları (bölüm 3), AES-256-GCM (bölüm 5), iki anahtar yapısı (bölüm 4), ikili dosya formatı ve yük (bölüm 6) ile açma ve kaydetme (bölüm 7) `Passman.Core` içinde (`Passman.Core.Cryptography`, `Passman.Core.FileFormat`, `Passman.Core.Model`, `Passman.Core.Storage`) kodlandı; geri kalanı henüz kodlanmadı. Bu belgedeki değişiklikler de kod gibi pull request ile yapılır.
 
 Bu belge Passman'ın gizli bilgilerinizi nasıl koruduğunu ve her kararın *neden* alındığını anlatır. Bir ders gibi yazıldı: kriptografi bilgisi olmadan okuyup bir parola yöneticisinin nasıl çalıştığını anlayabilmelisiniz.
 
@@ -137,6 +137,8 @@ Bu ek adım neden var?
 
 Ana parolayı değiştirdiğinizde Passman ayrıca **yeni bir kasa anahtarı** üretir ve verileri yeniden şifreler. Kasa küçük olduğu için bunun maliyeti neredeyse sıfırdır. Böylece dosyanın eski bir kopyası ve eski parola, sonradan yazılan hiçbir şeyi çözemez.
 
+Ana parolayı değiştirirken kasa zaten açık olsa bile **mevcut** parola yeniden sorulur; böylece kilidi açık bırakılmış bir bilgisayarın başına geçen biri sizi kasanızın dışında bırakamaz. Değişiklikten sonra Passman `vault.passman.bak` yedeğini siler ([bölüm 7](#7-kasayı-açmak-ve-kaydetmek)), çünkü o yedek eski parolayla hâlâ açılır: parola sızdığı için değiştirildiyse bu yedek her şeyi açığa çıkarırdı. Bir dosyayı silmek baytlarını diskten kazımaz; daha önce aldığınız kopyalar da bundan etkilenmez.
+
 ## 5. Şifreleme: AES-256-GCM
 
 AES, dünyada en yaygın kullanılan ve en çok incelenen blok şifredir. **GCM** (Galois/Counter Mode) onu *kimlik doğrulamalı şifrelemeye* (authenticated encryption) dönüştürür. Şunları üretir:
@@ -187,7 +189,7 @@ Ek veri (her etiketin ayrıca koruduğu baytlar):
 
 Böylece dosyadaki şifrelenmemiş her bayt en az bir etiketle korunur.
 
-Okuyucu şunları reddetmelidir: bilinmeyen sihirli sayı, bilmediği bir format sürümü, sıfır olmayan bayraklar, bilinmeyen şifre veya KDF kimliği, [bölüm 3](#kötü-niyetli-dosyalara-karşı-koruma)'teki sınırların dışındaki parametreler, 16'dan farklı bir tuz uzunluğu, 4 KiB'ın pozitif bir katı olmayan yük uzunluğu *N*, dosyanın sonunu aşan her uzunluk ve yük etiketinden sonra gelen fazladan baytlar. Bu denetimler herhangi bir anahtar türetilmeden önce yapılır; uzunluklar, onlar için bellek ayrılmadan önce gerçek dosya boyutuyla karşılaştırılır.
+Okuyucu şunları reddetmelidir: 256 MiB'tan büyük bir dosya (dosya belleğe okunmadan önce denetlenir; Passman böyle bir dosyayı yazmayı da reddeder), bilinmeyen sihirli sayı, bilmediği bir format sürümü, sıfır olmayan bayraklar, bilinmeyen şifre veya KDF kimliği, [bölüm 3](#kötü-niyetli-dosyalara-karşı-koruma)'teki sınırların dışındaki parametreler, 16'dan farklı bir tuz uzunluğu, 4 KiB'ın pozitif bir katı olmayan yük uzunluğu *N*, dosyanın sonunu aşan her uzunluk ve yük etiketinden sonra gelen fazladan baytlar. Bu denetimler herhangi bir anahtar türetilmeden önce yapılır; uzunluklar, onlar için bellek ayrılmadan önce gerçek dosya boyutuyla karşılaştırılır.
 
 ### Yük (payload)
 
@@ -239,19 +241,29 @@ JSON şifrelenmeden önce sıfır baytlarla bir sonraki 4 KiB katına kadar (en 
 
 ### Açmak
 
-1. Başlığı oku ve doğrula (sihirli sayı, sürüm, kimlikler, sınırlar).
+1. 256 MiB'tan büyük bir dosyayı okumadan reddet. Başlığı oku ve doğrula (sihirli sayı, sürüm, kimlikler, sınırlar).
 2. Ana parola ve tuzdan, kayıtlı KDF ve parametrelerle KEK'i türet.
 3. Kasa anahtarını AES-GCM ile aç. **Etiket kontrolü başarısız olursa ya parola yanlıştır ya da dosya değiştirilmiştir.** Passman ikisi için de tek bir mesaj gösterir ("Ana parola yanlış veya dosya hasarlı"), çünkü aradaki farkı gerçekten bilemez. Ardından KEK'i sıfırlar.
-4. Yükü kasa anahtarıyla çöz, dolguyu kaldır ve JSON'u ayrıştır.
+4. Yükü kasa anahtarıyla çöz, dolguyu kaldır ve JSON'u ayrıştır. Yükün etiket kontrolü başarısız olursa 3. adımdaki mesajın aynısı gösterilir.
 5. KEK'i sıfırla. Kasa anahtarını yalnızca kasa açık olduğu sürece bellekte tut.
 
 ### Kaydetmek
 
 1. JSON'u üret, doldur ve kasa anahtarı ile **yeni** bir yük nonce'u kullanarak şifrele.
-2. Yeni dosyanın tamamını **aynı klasördeki** geçici bir dosyaya yaz (örneğin `vault.passman.tmp`).
+2. Yeni dosyanın tamamını **aynı klasördeki** geçici bir dosyaya yaz (örneğin `vault.passman.tmp`). Linux ve macOS'ta bu dosya `0600` izniyle oluşturulur (`FileStreamOptions.UnixCreateMode`), böylece bir an bile başkaları tarafından okunamaz. Bir çökmeden kalmış `.tmp` dosyası önce silinir.
 3. Diske yazıldığından emin ol (`FileStream.Flush(flushToDisk: true)`).
 4. Önceki sürümü `vault.passman.bak` olarak sakla, sonra geçici dosyayı tek adımda asıl dosyanın yerine taşı (`File.Replace` / üzerine yazmalı `File.Move`).
-5. Linux ve macOS'ta dosya iznini `0600` yap (`File.SetUnixFileMode`).
+5. Linux ve macOS'ta, bir şey değiştirmiş olabileceğine karşı dosya iznini yeniden `0600` yap (`File.SetUnixFileMode`). Bu adım elden geldiğince yapılır: bazı dosya sistemlerinde (örneğin USB bellekteki FAT) Unix izinleri yoktur ve yeni dosya yerine geçtiği anda kayıt başarılı olmuştur.
+
+Kaydetmek KDF'i çalıştırmaz: başlık ve sarılmış kasa anahtarı aynı kalır, yalnızca yük nonce'u ve şifreli metin değişir. Herhangi bir adım başarısız olursa geçici dosya silinir ve diskteki kasa değişmez.
+
+### Ana parolayı değiştirmek
+
+1. Mevcut parolayı, açarken olduğu gibi, kasa anahtarını onunla açarak doğrula.
+2. Yeni bir kasa anahtarı, tuz ve nonce'lar üret; yeni anahtarı yeni paroladan türetilen KEK ile sar.
+3. Yeni başlık ve anahtarla yukarıdaki gibi kaydet.
+4. Bellekteki anahtarı ancak dosya yazıldıktan sonra yenisiyle değiştir ve eskisini sıfırla. Kaydetme başarısız olursa kasa hem diskte hem bellekte eski parolada kalır.
+5. Eski parolanın açtığı `vault.passman.bak` dosyasını sil ([bölüm 4](#4-bir-yerine-iki-anahtar)). Sonraki kayıt yeni bir yedek oluşturur. Silme başarısız olsa da parola değişikliği tamamlanmış sayılır.
 
 Neden bu kadar dikkat? Yazma ortasında elektrik kesilirse elinizde ya eski kasa ya da yeni kasa kalmalı, **asla yarım yazılmış bir dosya değil**. Yedeği olmayan bozuk bir kasa, içindeki tüm parolaları kaybetmek demektir.
 

@@ -45,4 +45,7 @@ public enum VaultFormatError
 
     /// <summary>The payload uses a schema version this version of Passman cannot read, for example from a newer version.</summary>
     UnsupportedSchemaVersion,
+
+    /// <summary>The file is larger than <see cref="VaultFile.MaximumFileSize"/>; it is refused before it is read.</summary>
+    FileTooLarge,
 }

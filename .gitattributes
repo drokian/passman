@@ -23,3 +23,6 @@
 *.woff binary
 *.woff2 binary
 *.pdf binary
+
+# Vault files are encrypted binary data; a line-ending conversion would break them.
+*.passman binary
