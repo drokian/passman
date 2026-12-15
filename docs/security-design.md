@@ -2,7 +2,7 @@
 
 **English** | [Türkçe](tr/security-design.md)
 
-> **Status:** Draft for review (format version 1). The key derivation functions (section 3), AES-256-GCM (section 5), the binary file format and the payload (section 6) are implemented in `Passman.Core` (`Passman.Core.Cryptography`, `Passman.Core.FileFormat`, `Passman.Core.Model`); the rest is not implemented yet. Changes to this document are made through pull requests, like code.
+> **Status:** Draft for review (format version 1). The key derivation functions (section 3), AES-256-GCM (section 5), the two keys (section 4), the binary file format and the payload (section 6), and opening and saving (section 7) are implemented in `Passman.Core` (`Passman.Core.Cryptography`, `Passman.Core.FileFormat`, `Passman.Core.Model`, `Passman.Core.Storage`); the rest is not implemented yet. Changes to this document are made through pull requests, like code.
 
 This document explains how Passman protects your secrets and *why* each decision was made. It is written as a lesson: you should be able to read it without prior cryptography knowledge and come away understanding how a password manager works.
 
@@ -135,6 +135,8 @@ Why the extra step?
 
 When you change the master password, Passman also generates a **new vault key** and re-encrypts the data. The vault is small, so this costs almost nothing, and an old copy of the file plus the old password can then never decrypt anything written later.
 
+Changing the master password asks for the **current** password again, even though the vault is already unlocked, so someone at an unlocked computer cannot lock you out. After the change, Passman deletes the backup `vault.passman.bak` ([section 7](#7-opening-and-saving-a-vault)), because the old password still opens it: if the password was changed because it leaked, that backup would expose everything. Deleting a file does not wipe its bytes from the disk, and copies you made earlier are not affected.
+
 ## 5. Encryption: AES-256-GCM
 
 AES is the world's most widely used and studied block cipher. **GCM** (Galois/Counter Mode) turns it into *authenticated encryption*: it produces
@@ -185,7 +187,7 @@ Associated data (what each tag also protects):
 
 So every unencrypted byte of the file is protected by at least one tag.
 
-Readers must reject: an unknown magic, a format version they do not know, non-zero flags, an unknown cipher or KDF id, parameters outside the limits in [section 3](#protecting-against-hostile-files), a salt length other than 16, a payload length *N* that is not a positive multiple of 4 KiB, any length that points past the end of the file, and extra bytes after the payload tag. These checks run before any key is derived, and lengths are compared with the real file size before any memory is allocated for them.
+Readers must reject: a file larger than 256 MiB (checked before the file is read into memory; Passman also refuses to write one), an unknown magic, a format version they do not know, non-zero flags, an unknown cipher or KDF id, parameters outside the limits in [section 3](#protecting-against-hostile-files), a salt length other than 16, a payload length *N* that is not a positive multiple of 4 KiB, any length that points past the end of the file, and extra bytes after the payload tag. These checks run before any key is derived, and lengths are compared with the real file size before any memory is allocated for them.
 
 ### The payload
 
@@ -237,19 +239,29 @@ Before encryption the JSON is padded with zero bytes up to the next multiple of 
 
 ### Opening
 
-1. Read and validate the header (magic, version, ids, limits).
+1. Refuse a file larger than 256 MiB without reading it. Read and validate the header (magic, version, ids, limits).
 2. Derive the KEK from the master password and salt with the stored KDF and parameters.
 3. Unwrap the vault key with AES-GCM. **If the tag check fails, the password is wrong or the file was modified.** Passman shows one message for both ("Wrong master password or damaged file"), because it genuinely cannot tell the difference, and zeroes the KEK.
-4. Decrypt the payload with the vault key, remove the padding and parse the JSON.
+4. Decrypt the payload with the vault key, remove the padding and parse the JSON. If the payload tag check fails, the same message as in step 3 is shown.
 5. Zero the KEK. Keep the vault key in memory only while the vault is unlocked.
 
 ### Saving
 
 1. Serialize the JSON, pad it and encrypt it with the vault key and a **new** payload nonce.
-2. Write the complete new file to a temporary file **in the same folder** (for example `vault.passman.tmp`).
+2. Write the complete new file to a temporary file **in the same folder** (for example `vault.passman.tmp`). On Linux and macOS it is created with mode `0600` (`FileStreamOptions.UnixCreateMode`), so it is never readable by others, not even for a moment. A `.tmp` left behind by a crash is deleted first.
 3. Flush it to disk (`FileStream.Flush(flushToDisk: true)`).
 4. Keep the previous version as `vault.passman.bak`, then move the temporary file over the original in one step (`File.Replace` / `File.Move` with overwrite).
-5. On Linux and macOS, set the file mode to `0600` (`File.SetUnixFileMode`).
+5. On Linux and macOS, set the file mode to `0600` again (`File.SetUnixFileMode`), in case something changed it. This step is best-effort: some file systems (for example FAT on a USB stick) have no Unix modes, and once the new file is in place the save has succeeded.
+
+Saving does not run the KDF: the header and the wrapped vault key stay the same, only the payload nonce and ciphertext change. If any step fails, the temporary file is removed and the vault on disk is unchanged.
+
+### Changing the master password
+
+1. Check the current password by unwrapping the vault key with it, exactly as when opening.
+2. Generate a new vault key, salt and nonces, and wrap the new key with the KEK derived from the new password.
+3. Save as above, with the new header and key.
+4. Only after the file is written, switch to the new key in memory and zero the old one. If the save fails, the vault stays on the old password, both on disk and in memory.
+5. Delete `vault.passman.bak`, which the old password opens ([section 4](#4-two-keys-instead-of-one)). The next save creates a new backup. If the delete fails, the password change still counts as done.
 
 Why so careful? If the power fails halfway through writing, you must be left with either the old vault or the new one, **never a half-written file**. A corrupted vault with no backup means losing every password in it.
 

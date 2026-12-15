@@ -32,6 +32,13 @@ public sealed class VaultFile
     /// <summary>Payloads are padded to a multiple of this many bytes (4 KiB).</summary>
     public const int PaddingBlockSize = 4096;
 
+    /// <summary>
+    /// The largest vault file Passman reads or writes: 256 MiB. A vault of passwords and notes
+    /// is far smaller; the limit stops a hostile file from making Passman read gigabytes into
+    /// memory before anything else can be checked.
+    /// </summary>
+    public const int MaximumFileSize = 256 * 1024 * 1024;
+
     private const int LengthFieldSize = 4;
 
     private readonly byte[] _payloadAssociatedData;
@@ -59,6 +66,11 @@ public sealed class VaultFile
     /// <exception cref="VaultFormatException">The file is not a valid vault.</exception>
     public static VaultFile Parse(ReadOnlySpan<byte> file)
     {
+        if (file.Length > MaximumFileSize)
+        {
+            throw new VaultFormatException(VaultFormatError.FileTooLarge);
+        }
+
         var header = VaultHeader.Read(file);
         var h = header.Length;
 
@@ -105,6 +117,10 @@ public sealed class VaultFile
     /// <param name="vaultKey">The 32-byte vault key that <paramref name="header"/> wraps.</param>
     /// <param name="payload">The UTF-8 JSON payload. Must not end with a zero byte.</param>
     /// <returns>The file bytes.</returns>
+    /// <exception cref="ArgumentException">
+    /// The payload ends with a zero byte, or the file would be larger than <see cref="MaximumFileSize"/>
+    /// and could not be opened again.
+    /// </exception>
     public static byte[] Write(VaultHeader header, ReadOnlySpan<byte> vaultKey, ReadOnlySpan<byte> payload)
     {
         Span<byte> nonce = stackalloc byte[AesGcmCipher.NonceSize];
@@ -121,10 +137,21 @@ public sealed class VaultFile
             throw new ArgumentException("The payload must not end with a zero byte; it would be lost when the padding is removed.", nameof(payload));
         }
 
+        // Checked before padding so the rounding below cannot overflow.
+        if (payload.Length > MaximumFileSize)
+        {
+            throw new ArgumentException($"The vault would be larger than {MaximumFileSize} bytes.", nameof(payload));
+        }
+
         var paddedLength = PaddedLength(payload.Length);
         var h = header.Length;
         var lengthOffset = h + AesGcmCipher.NonceSize;
         var ciphertextOffset = lengthOffset + LengthFieldSize;
+        if ((long)ciphertextOffset + paddedLength + AesGcmCipher.TagSize > MaximumFileSize)
+        {
+            // Refuse to write what Parse would refuse to read: a saved vault must always open again.
+            throw new ArgumentException($"The vault would be larger than {MaximumFileSize} bytes.", nameof(payload));
+        }
         var file = new byte[ciphertextOffset + paddedLength + AesGcmCipher.TagSize];
 
         header.WriteTo(file);
