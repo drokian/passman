@@ -11,6 +11,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- EFF large word list for passphrases, embedded unchanged (CC BY, see THIRD-PARTY-NOTICES.md).
+         A test pins its SHA-256. -->
+    <EmbeddedResource Include="Passwords\Resources\eff_large_wordlist.txt" LogicalName="Passman.Core.Passwords.eff_large_wordlist.txt" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="Passman.Core.Tests" />
   </ItemGroup>
 

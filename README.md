@@ -41,4 +41,4 @@ Translations live under `docs/<language-code>/`, for example [docs/tr/](docs/tr/
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). Third-party material included in Passman keeps its own license: see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

@@ -2,7 +2,7 @@
 
 **English** | [Türkçe](tr/security-design.md)
 
-> **Status:** Draft for review (format version 1). The key derivation functions (section 3), AES-256-GCM (section 5), the two keys (section 4), the binary file format and the payload (section 6), and opening and saving (section 7) are implemented in `Passman.Core` (`Passman.Core.Cryptography`, `Passman.Core.FileFormat`, `Passman.Core.Model`, `Passman.Core.Storage`); the rest is not implemented yet. Changes to this document are made through pull requests, like code.
+> **Status:** Draft for review (format version 1). The key derivation functions (section 3), AES-256-GCM (section 5), the two keys (section 4), the binary file format and the payload (section 6), opening and saving (section 7) and the password generator (section 11) are implemented in `Passman.Core` (`Passman.Core.Cryptography`, `Passman.Core.FileFormat`, `Passman.Core.Model`, `Passman.Core.Storage`, `Passman.Core.Passwords`); the rest is not implemented yet. Changes to this document are made through pull requests, like code.
 
 This document explains how Passman protects your secrets and *why* each decision was made. It is written as a lesson: you should be able to read it without prior cryptography knowledge and come away understanding how a password manager works.
 
@@ -323,10 +323,13 @@ The trade-offs, accepted on purpose:
 
 ### The generator
 
-- Uses only `RandomNumberGenerator` (cryptographically secure), never `System.Random`, which is predictable.
+- Uses only `RandomNumberGenerator` (cryptographically secure), never `System.Random`, which is predictable. The analyzer rule CA5394 is an error in Passman's code, so `System.Random` does not compile there.
 - Picks characters with `RandomNumberGenerator.GetInt32(n)`, which avoids *modulo bias* (some characters coming up more often than others).
-- Options: length, character sets, excluding look-alike characters (`l`, `1`, `I`, `O`, `0`), and passphrases built from a word list.
-- Shows the entropy of the result in bits, with an explanation.
+- Options: length (4 to 256, default 16), character sets, excluding look-alike characters (`l`, `1`, `I`, `O`, `0`), and passphrases built from a word list.
+- Character sets: lowercase (26), uppercase (26), digits (10) and the 32 ASCII punctuation characters, 94 in total.
+- "At least one character from every selected set" is on by default, because many websites require it. A password that misses a set is thrown away and drawn again, so every allowed password stays equally likely. (Placing one character of each set first and shuffling would not be uniform.) Its entropy is counted exactly with the inclusion–exclusion principle: for 16 characters it is 104.6 bits instead of 104.9.
+- Passphrases: 3 to 20 words (default 6) from the **EFF large word list** (7,776 words, CC BY, see `THIRD-PARTY-NOTICES.md`; embedded unchanged and checked by its SHA-256), separated by a space or any other text without letters, optionally capitalized. Capitalizing all words adds no entropy, so the reported number stays honest.
+- Shows the entropy of the result in bits, with an explanation. The core returns numbers (alphabet or list size, length, bits); the app turns them into sentences in the user's language.
 
 ### Entropy in one paragraph
 
@@ -380,3 +383,4 @@ Additional required tests:
 - OWASP Password Storage Cheat Sheet — <https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html>
 - .NET cryptography model — <https://learn.microsoft.com/dotnet/standard/security/cryptography-model>
 - Why `SecureString` should not be used — <https://github.com/dotnet/platform-compat/blob/master/docs/DE0001.md>
+- EFF dice-generated passphrases and word lists — <https://www.eff.org/dice>

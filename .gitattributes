@@ -26,3 +26,6 @@
 
 # Vault files are encrypted binary data; a line-ending conversion would break them.
 *.passman binary
+
+# Third-party data embedded unchanged; tests pin its SHA-256, so its bytes must never be converted.
+src/Passman.Core/Passwords/Resources/*.txt -text
