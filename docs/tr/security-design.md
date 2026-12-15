@@ -2,7 +2,7 @@
 
 [English](../security-design.md) | **Türkçe**
 
-> **Durum:** İncelemeye açık taslak (format sürümü 1). Anahtar türetme fonksiyonları (bölüm 3), AES-256-GCM (bölüm 5), iki anahtar yapısı (bölüm 4), ikili dosya formatı ve yük (bölüm 6) ile açma ve kaydetme (bölüm 7) `Passman.Core` içinde (`Passman.Core.Cryptography`, `Passman.Core.FileFormat`, `Passman.Core.Model`, `Passman.Core.Storage`) kodlandı; geri kalanı henüz kodlanmadı. Bu belgedeki değişiklikler de kod gibi pull request ile yapılır.
+> **Durum:** İncelemeye açık taslak (format sürümü 1). Anahtar türetme fonksiyonları (bölüm 3), AES-256-GCM (bölüm 5), iki anahtar yapısı (bölüm 4), ikili dosya formatı ve yük (bölüm 6) açma ve kaydetme (bölüm 7) ile parola üretici (bölüm 11) `Passman.Core` içinde (`Passman.Core.Cryptography`, `Passman.Core.FileFormat`, `Passman.Core.Model`, `Passman.Core.Storage`, `Passman.Core.Passwords`) kodlandı; geri kalanı henüz kodlanmadı. Bu belgedeki değişiklikler de kod gibi pull request ile yapılır.
 
 Bu belge Passman'ın gizli bilgilerinizi nasıl koruduğunu ve her kararın *neden* alındığını anlatır. Bir ders gibi yazıldı: kriptografi bilgisi olmadan okuyup bir parola yöneticisinin nasıl çalıştığını anlayabilmelisiniz.
 
@@ -325,10 +325,13 @@ Bilerek kabul edilen bedeller:
 
 ### Üretici
 
-- Yalnızca kriptografik olarak güvenli `RandomNumberGenerator` kullanır; tahmin edilebilir olan `System.Random` asla kullanılmaz.
+- Yalnızca kriptografik olarak güvenli `RandomNumberGenerator` kullanır; tahmin edilebilir olan `System.Random` asla kullanılmaz. CA5394 analizör kuralı Passman kodunda hata düzeyindedir, yani `System.Random` orada derlenmez.
 - Karakterleri `RandomNumberGenerator.GetInt32(n)` ile seçer; bu, *modulo yanlılığını* (modulo bias, bazı karakterlerin diğerlerinden daha sık çıkması) önler.
-- Seçenekler: uzunluk, karakter kümeleri, birbirine benzeyen karakterleri (`l`, `1`, `I`, `O`, `0`) hariç tutma ve kelime listesinden oluşturulan parola cümleleri (passphrase).
-- Sonucun entropisini bit olarak, açıklamasıyla birlikte gösterir.
+- Seçenekler: uzunluk (4 ile 256 arası, varsayılan 16), karakter kümeleri, birbirine benzeyen karakterleri (`l`, `1`, `I`, `O`, `0`) hariç tutma ve kelime listesinden oluşturulan parola cümleleri (passphrase).
+- Karakter kümeleri: küçük harf (26), büyük harf (26), rakam (10) ve 32 ASCII noktalama karakteri; toplam 94.
+- "Seçilen her kümeden en az bir karakter" kuralı varsayılan olarak açıktır, çünkü birçok web sitesi bunu ister. Bir kümeyi içermeyen parola atılır ve yeniden çekilir; böylece izin verilen her parola eşit olasılıkta kalır. (Önce her kümeden bir karakter koyup karıştırmak eşit dağılım vermezdi.) Entropisi içerme-dışlama ilkesiyle tam olarak hesaplanır: 16 karakter için 104,9 yerine 104,6 bittir.
+- Parola cümleleri: **EFF büyük kelime listesinden** (7.776 kelime, CC BY, bkz. `THIRD-PARTY-NOTICES.md`; değiştirilmeden gömülü ve SHA-256 özetiyle denetlenir) 3 ile 20 arası kelime (varsayılan 6); boşlukla ya da harf içermeyen başka bir metinle ayrılır, istenirse kelimelerin baş harfi büyük yazılır. Tüm kelimeleri büyük harfle başlatmak entropi eklemez, bu yüzden bildirilen sayı dürüst kalır.
+- Sonucun entropisini bit olarak, açıklamasıyla birlikte gösterir. Çekirdek sayılar döndürür (alfabe veya liste boyutu, uzunluk, bit); uygulama bunları kullanıcının dilinde cümlelere çevirir.
 
 ### Bir paragrafta entropi
 
@@ -382,3 +385,4 @@ Ayrıca zorunlu testler:
 - OWASP Password Storage Cheat Sheet — <https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html>
 - .NET kriptografi modeli — <https://learn.microsoft.com/dotnet/standard/security/cryptography-model>
 - `SecureString` neden kullanılmamalı — <https://github.com/dotnet/platform-compat/blob/master/docs/DE0001.md>
+- EFF zarla üretilen parola cümleleri ve kelime listeleri — <https://www.eff.org/dice>

@@ -391,3 +391,8 @@ dotnet_naming_style.s_camelcase.capitalization = camel_case
 # Allow underscores in test method names (Method_State_Expected)
 [tests/**.cs]
 dotnet_diagnostic.CA1707.severity = none
+
+# Passman code must never use System.Random for anything: it is predictable.
+# Secrets come only from RandomNumberGenerator (docs/security-design.md, section 11).
+[src/**.cs]
+dotnet_diagnostic.CA5394.severity = error

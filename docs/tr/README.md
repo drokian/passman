@@ -39,4 +39,4 @@ Güvenlik açıklarını [SECURITY.md](SECURITY.md) dosyasındaki adımlarla giz
 
 ## Lisans
 
-[MIT](../../LICENSE)
+[MIT](../../LICENSE). Passman'a eklenen üçüncü taraf içerik kendi lisansını korur: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
