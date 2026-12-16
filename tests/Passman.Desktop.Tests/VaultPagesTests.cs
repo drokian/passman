@@ -268,8 +268,8 @@ public sealed class VaultPagesTests : IDisposable
     public void Vault_Lock_LocksAndAsksForThePasswordAgain()
     {
         var vault = VaultService.Create(VaultPath, StrongPassword);
-        var page = new VaultViewModel(_navigator, vault);
-        Assert.Equal(0, page.ProjectCount);
+        var page = new VaultViewModel(_navigator, new FakeFileDialogs(), vault);
+        Assert.Empty(page.Projects);
 
         page.LockCommand.Execute(null);
 

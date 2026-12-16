@@ -1,30 +1,509 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using System.Text;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Passman.Core.Model;
 using Passman.Core.Storage;
+using Passman.Desktop.Resources;
+using Passman.Desktop.Services;
 
 namespace Passman.Desktop.ViewModels;
 
-/// <summary>An unlocked vault. For now it shows a summary and can be locked.</summary>
-/// <param name="navigator">Switches pages.</param>
-/// <param name="vault">The unlocked vault; this page owns it and locks it when it goes away.</param>
-public sealed partial class VaultViewModel(INavigator navigator, UnlockedVault vault) : ViewModelBase, IDisposable
+/// <summary>
+/// An unlocked vault: its projects, their entries, and the forms that change them.
+/// </summary>
+/// <remarks>
+/// <para>
+/// Every confirmed change (saving a form, deleting something) is written to the file at once.
+/// Unsaved changes exist only after a save failed; the page then says why and offers a way out:
+/// "Save as" if someone else changed the file, "Try again" if it could not be written.
+/// Locking or closing with unsaved changes asks first.
+/// </para>
+/// <para>
+/// Saving runs on the UI thread. It derives no key, so it takes milliseconds, and the content
+/// cannot change while it is being serialized (<see cref="UnlockedVault"/> is not thread-safe).
+/// </para>
+/// </remarks>
+public sealed partial class VaultViewModel : ViewModelBase, IDisposable
 {
-    /// <summary>The vault file.</summary>
-    public string Path => vault.Path;
+    private readonly INavigator _navigator;
+    private readonly IFileDialogService _dialogs;
+    private readonly UnlockedVault _vault;
+    private PendingDiscard _pendingDiscard;
 
-    /// <summary>The number of projects in the vault.</summary>
-    public int ProjectCount => vault.Content.Projects.Count;
+    /// <summary>Shows <paramref name="vault"/>; this page owns it and locks it when it goes away.</summary>
+    /// <param name="navigator">Switches pages.</param>
+    /// <param name="dialogs">The file dialogs, for "Save as".</param>
+    /// <param name="vault">The unlocked vault.</param>
+    public VaultViewModel(INavigator navigator, IFileDialogService dialogs, UnlockedVault vault)
+    {
+        _navigator = navigator;
+        _dialogs = dialogs;
+        _vault = vault;
+        RefreshProjects(select: null);
+    }
+
+    private enum PendingDiscard
+    {
+        None,
+        Lock,
+        Reload,
+        Close,
+    }
+
+    /// <summary>Why the last save failed.</summary>
+    public enum SaveProblem
+    {
+        /// <summary>The last save succeeded.</summary>
+        None,
+
+        /// <summary>Another program changed or removed the file after it was opened.</summary>
+        ChangedOnDisk,
+
+        /// <summary>The file could not be written.</summary>
+        WriteFailed,
+    }
+
+    /// <summary>The vault file.</summary>
+    public string Path => _vault.Path;
+
+    /// <summary>The vault's file name, as the page heading.</summary>
+    public string FileName => System.IO.Path.GetFileName(_vault.Path);
 
     /// <summary>Whether the vault has been locked.</summary>
-    public bool IsLocked => vault.IsLocked;
+    public bool IsLocked => _vault.IsLocked;
+
+    /// <summary>The projects, sorted by name.</summary>
+    public ObservableCollection<ProjectItemViewModel> Projects { get; } = [];
+
+    /// <summary>The entries of the selected project, sorted by title.</summary>
+    public ObservableCollection<EntryItemViewModel> Entries { get; } = [];
+
+    /// <summary>The selected project.</summary>
+    [ObservableProperty]
+    private ProjectItemViewModel? _selectedProject;
+
+    /// <summary>The selected entry, shown in the details pane.</summary>
+    [ObservableProperty]
+    private EntryItemViewModel? _selectedEntry;
+
+    /// <summary>The open project form, or <see langword="null"/>.</summary>
+    [ObservableProperty]
+    private ProjectEditorViewModel? _projectEditor;
+
+    /// <summary>The open entry form, or <see langword="null"/>.</summary>
+    [ObservableProperty]
+    private EntryEditorViewModel? _entryEditor;
+
+    /// <summary>Whether the page asks to confirm deleting the selected project.</summary>
+    [ObservableProperty]
+    private bool _isConfirmingProjectDelete;
+
+    /// <summary>Whether the page asks to confirm deleting the selected entry.</summary>
+    [ObservableProperty]
+    private bool _isConfirmingEntryDelete;
+
+    /// <summary>Whether the page asks to confirm losing unsaved changes.</summary>
+    [ObservableProperty]
+    private bool _isConfirmingDiscard;
+
+    /// <summary>Why the last save failed, or <see cref="SaveProblem.None"/>.</summary>
+    [ObservableProperty]
+    private SaveProblem _lastSaveProblem;
+
+    /// <summary>Why "Save as" failed, or <see langword="null"/>.</summary>
+    [ObservableProperty]
+    private string? _saveAsError;
+
+    /// <summary>Whether the vault in memory has changes that are not in the file.</summary>
+    public bool HasUnsavedChanges => LastSaveProblem != SaveProblem.None;
+
+    /// <summary>Why the last save failed, in words.</summary>
+    public string? SaveProblemText => LastSaveProblem switch
+    {
+        SaveProblem.ChangedOnDisk => Strings.Save_ChangedOnDisk,
+        SaveProblem.WriteFailed => Strings.Save_WriteFailed,
+        _ => null,
+    };
+
+    /// <summary>Whether trying the same save again can help (not when someone else changed the file).</summary>
+    public bool CanRetrySave => LastSaveProblem == SaveProblem.WriteFailed;
+
+    /// <summary>Whether no form or question is open, so the lists and buttons can be used.</summary>
+    public bool IsIdle =>
+        ProjectEditor is null && EntryEditor is null && !IsConfirmingProjectDelete && !IsConfirmingEntryDelete && !IsConfirmingDiscard;
+
+    /// <summary>Whether the vault has any projects.</summary>
+    public bool HasProjects => Projects.Count > 0;
+
+    /// <summary>Whether to say that a project must be selected first.</summary>
+    public bool ShowSelectProject => HasProjects && SelectedProject is null;
+
+    /// <summary>Whether to say that the selected project has no entries.</summary>
+    public bool ShowNoEntries => SelectedProject is not null && Entries.Count == 0;
+
+    /// <summary>Whether the details of the selected entry are shown.</summary>
+    public bool ShowEntryDetails => EntryEditor is null && SelectedEntry is not null;
+
+    /// <summary>Whether to say that an entry can be selected.</summary>
+    public bool ShowSelectEntry => EntryEditor is null && SelectedEntry is null && Entries.Count > 0;
+
+    /// <summary>The question asked before deleting the selected project.</summary>
+    public string ProjectDeleteQuestion => SelectedProject is null
+        ? string.Empty
+        : string.Format(
+            CultureInfo.CurrentCulture,
+            CompositeFormat.Parse(Strings.Project_ConfirmDelete),
+            SelectedProject.Name,
+            SelectedProject.Model.Entries.Count);
+
+    /// <summary>The question asked before deleting the selected entry.</summary>
+    public string EntryDeleteQuestion => SelectedEntry is null
+        ? string.Empty
+        : string.Format(CultureInfo.CurrentCulture, CompositeFormat.Parse(Strings.Entry_ConfirmDelete), SelectedEntry.Title);
+
+    /// <summary>
+    /// Called before the window closes. Returns <see langword="false"/> and asks the user first
+    /// if closing would lose unsaved changes.
+    /// </summary>
+    /// <returns>Whether the window may close now.</returns>
+    public bool TryClose()
+    {
+        if (!HasUnsavedChanges)
+        {
+            return true;
+        }
+
+        AskToDiscard(PendingDiscard.Close);
+        return false;
+    }
 
     /// <summary>Zeroes the vault key and forgets the decrypted content.</summary>
-    public void Dispose() => vault.Lock();
+    public void Dispose() => _vault.Lock();
 
+    partial void OnSelectedProjectChanged(ProjectItemViewModel? value)
+    {
+        RefreshEntries(select: null);
+        OnPropertyChanged(nameof(ShowSelectProject));
+        OnPropertyChanged(nameof(ProjectDeleteQuestion));
+        RefreshCommands();
+    }
+
+    partial void OnSelectedEntryChanged(EntryItemViewModel? value)
+    {
+        OnPropertyChanged(nameof(ShowEntryDetails));
+        OnPropertyChanged(nameof(ShowSelectEntry));
+        OnPropertyChanged(nameof(EntryDeleteQuestion));
+        RefreshCommands();
+    }
+
+    partial void OnProjectEditorChanged(ProjectEditorViewModel? value) => OnStateChanged();
+
+    partial void OnEntryEditorChanged(EntryEditorViewModel? value)
+    {
+        OnPropertyChanged(nameof(ShowEntryDetails));
+        OnPropertyChanged(nameof(ShowSelectEntry));
+        OnStateChanged();
+    }
+
+    partial void OnIsConfirmingProjectDeleteChanged(bool value) => OnStateChanged();
+
+    partial void OnIsConfirmingEntryDeleteChanged(bool value) => OnStateChanged();
+
+    partial void OnIsConfirmingDiscardChanged(bool value) => OnStateChanged();
+
+    partial void OnLastSaveProblemChanged(SaveProblem value)
+    {
+        OnPropertyChanged(nameof(HasUnsavedChanges));
+        OnPropertyChanged(nameof(SaveProblemText));
+        OnPropertyChanged(nameof(CanRetrySave));
+        RefreshCommands();
+    }
+
+    // ----- Projects -----
+
+    [RelayCommand(CanExecute = nameof(CanStart))]
+    private void NewProject() => ProjectEditor = new ProjectEditorViewModel(null, SaveProject, CloseForms);
+
+    [RelayCommand(CanExecute = nameof(CanChangeProject))]
+    private void EditProject() => ProjectEditor = new ProjectEditorViewModel(SelectedProject!.Model, SaveProject, CloseForms);
+
+    [RelayCommand(CanExecute = nameof(CanChangeProject))]
+    private void DeleteProject() => IsConfirmingProjectDelete = true;
+
+    [RelayCommand]
+    private void ConfirmDeleteProject()
+    {
+        if (SelectedProject is { } project)
+        {
+            _vault.Content.Projects.Remove(project.Model);
+            TrySave();
+            RefreshProjects(select: null);
+        }
+
+        IsConfirmingProjectDelete = false;
+    }
+
+    private void SaveProject(ProjectEditorViewModel editor)
+    {
+        var project = editor.Existing;
+        if (project is null)
+        {
+            project = new Project { Id = Guid.NewGuid(), Name = string.Empty };
+            editor.ApplyTo(project);
+            _vault.Content.Projects.Add(project);
+        }
+        else
+        {
+            editor.ApplyTo(project);
+        }
+
+        TrySave();
+        ProjectEditor = null;
+        RefreshProjects(select: project);
+    }
+
+    // ----- Entries -----
+
+    [RelayCommand(CanExecute = nameof(CanAddEntry))]
+    private void NewEntry() => EntryEditor = new EntryEditorViewModel(null, SaveEntry, CloseForms);
+
+    [RelayCommand(CanExecute = nameof(CanChangeEntry))]
+    private void EditEntry() => EntryEditor = new EntryEditorViewModel(SelectedEntry!.Model, SaveEntry, CloseForms);
+
+    [RelayCommand(CanExecute = nameof(CanChangeEntry))]
+    private void DeleteEntry() => IsConfirmingEntryDelete = true;
+
+    [RelayCommand]
+    private void ConfirmDeleteEntry()
+    {
+        if (SelectedProject is { } project && SelectedEntry is { } entry)
+        {
+            project.Model.Entries.Remove(entry.Model);
+            TrySave();
+            project.Refresh();
+            RefreshEntries(select: null);
+        }
+
+        IsConfirmingEntryDelete = false;
+    }
+
+    [RelayCommand]
+    private void CancelDelete()
+    {
+        IsConfirmingProjectDelete = false;
+        IsConfirmingEntryDelete = false;
+    }
+
+    private void SaveEntry(EntryEditorViewModel editor)
+    {
+        var project = SelectedProject;
+        if (project is null)
+        {
+            return;
+        }
+
+        var now = NowUtc();
+        var entry = editor.Existing;
+        if (entry is null)
+        {
+            entry = editor.CreateEntry(now);
+            project.Model.Entries.Add(entry);
+        }
+        else
+        {
+            editor.ApplyTo(entry, now);
+        }
+
+        TrySave();
+        EntryEditor = null;
+        project.Refresh();
+        RefreshEntries(select: entry);
+    }
+
+    // ----- Saving, locking, closing -----
+
+    [RelayCommand(CanExecute = nameof(CanRetrySave))]
+    private void RetrySave() => TrySave();
+
+    [RelayCommand(CanExecute = nameof(HasUnsavedChanges))]
+    private async Task SaveAsAsync()
+    {
+        SaveAsError = null;
+        var path = await _dialogs.PickSaveAsPathAsync();
+        if (path is null)
+        {
+            return;
+        }
+
+        try
+        {
+            _vault.SaveAs(path);
+            LastSaveProblem = SaveProblem.None;
+            OnPropertyChanged(nameof(Path));
+            OnPropertyChanged(nameof(FileName));
+        }
+        catch (IOException) when (File.Exists(path))
+        {
+            SaveAsError = Strings.Save_FileExists;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            SaveAsError = Strings.Save_SaveAsFailed;
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(HasUnsavedChanges))]
+    private void Reload() => AskToDiscard(PendingDiscard.Reload);
+
+    // Always available: locking must never be blocked by an open form. A form's unconfirmed
+    // input is dropped; only changes that failed to save need a question.
     [RelayCommand]
     private void Lock()
     {
-        var path = vault.Path;
-        vault.Lock();
-        navigator.ShowUnlockVault(path);
+        if (HasUnsavedChanges)
+        {
+            AskToDiscard(PendingDiscard.Lock);
+            return;
+        }
+
+        LockAndUnlockAgain();
+    }
+
+    [RelayCommand]
+    private void ConfirmDiscard()
+    {
+        var pending = _pendingDiscard;
+        _pendingDiscard = PendingDiscard.None;
+        IsConfirmingDiscard = false;
+        switch (pending)
+        {
+            case PendingDiscard.Lock:
+            case PendingDiscard.Reload:
+                // Reload asks for the master password again instead of reusing the key in memory:
+                // the other session may have changed the password (security design, section 7).
+                LockAndUnlockAgain();
+                break;
+            case PendingDiscard.Close:
+                _navigator.CloseWindow();
+                break;
+        }
+    }
+
+    [RelayCommand]
+    private void CancelDiscard()
+    {
+        _pendingDiscard = PendingDiscard.None;
+        IsConfirmingDiscard = false;
+    }
+
+    private void AskToDiscard(PendingDiscard action)
+    {
+        CloseForms();
+        CancelDelete();
+        _pendingDiscard = action;
+        IsConfirmingDiscard = true;
+    }
+
+    private void LockAndUnlockAgain()
+    {
+        var path = _vault.Path;
+        _vault.Lock();
+        _navigator.ShowUnlockVault(path);
+    }
+
+    /// <summary>Writes the vault. A failure is shown on the page; the changes stay in memory.</summary>
+    private void TrySave()
+    {
+        SaveAsError = null;
+        try
+        {
+            _vault.Save();
+            LastSaveProblem = SaveProblem.None;
+        }
+        catch (VaultChangedOnDiskException)
+        {
+            LastSaveProblem = SaveProblem.ChangedOnDisk;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            LastSaveProblem = SaveProblem.WriteFailed;
+        }
+    }
+
+    // ----- Helpers -----
+
+    private bool CanStart() => IsIdle;
+
+    private bool CanChangeProject() => IsIdle && SelectedProject is not null;
+
+    private bool CanAddEntry() => IsIdle && SelectedProject is not null;
+
+    private bool CanChangeEntry() => IsIdle && SelectedEntry is not null;
+
+    private void CloseForms()
+    {
+        ProjectEditor = null;
+        EntryEditor = null;
+    }
+
+    private void OnStateChanged()
+    {
+        OnPropertyChanged(nameof(IsIdle));
+        RefreshCommands();
+    }
+
+    private void RefreshCommands()
+    {
+        NewProjectCommand.NotifyCanExecuteChanged();
+        EditProjectCommand.NotifyCanExecuteChanged();
+        DeleteProjectCommand.NotifyCanExecuteChanged();
+        NewEntryCommand.NotifyCanExecuteChanged();
+        EditEntryCommand.NotifyCanExecuteChanged();
+        DeleteEntryCommand.NotifyCanExecuteChanged();
+        RetrySaveCommand.NotifyCanExecuteChanged();
+        SaveAsCommand.NotifyCanExecuteChanged();
+        ReloadCommand.NotifyCanExecuteChanged();
+    }
+
+    private void RefreshProjects(Project? select)
+    {
+        var comparer = StringComparer.Create(CultureInfo.CurrentCulture, ignoreCase: true);
+        Projects.Clear();
+        foreach (var project in _vault.Content.Projects.OrderBy(p => p.Name, comparer))
+        {
+            Projects.Add(new ProjectItemViewModel(project));
+        }
+
+        // Set to null first, so the entry list is rebuilt even if the same project is selected again.
+        SelectedProject = null;
+        SelectedProject = Projects.FirstOrDefault(p => ReferenceEquals(p.Model, select));
+        OnPropertyChanged(nameof(HasProjects));
+        OnPropertyChanged(nameof(ShowSelectProject));
+    }
+
+    private void RefreshEntries(Entry? select)
+    {
+        var comparer = StringComparer.Create(CultureInfo.CurrentCulture, ignoreCase: true);
+        Entries.Clear();
+        if (SelectedProject is { } project)
+        {
+            foreach (var entry in project.Model.Entries.OrderBy(e => e.Title, comparer))
+            {
+                Entries.Add(new EntryItemViewModel(entry));
+            }
+        }
+
+        SelectedEntry = Entries.FirstOrDefault(e => ReferenceEquals(e.Model, select));
+        OnPropertyChanged(nameof(ShowNoEntries));
+        OnPropertyChanged(nameof(ShowSelectEntry));
+    }
+
+    /// <summary>The payload stores dates to the second, in UTC.</summary>
+    private static DateTime NowUtc()
+    {
+        var now = DateTime.UtcNow;
+        return new DateTime(now.Ticks - (now.Ticks % TimeSpan.TicksPerSecond), DateTimeKind.Utc);
     }
 }

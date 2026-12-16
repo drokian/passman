@@ -23,6 +23,10 @@ public partial class App : Application
             window.DataContext = viewModel;
             desktop.MainWindow = window;
 
+            // Closing with unsaved changes asks first; the page shows the question.
+            window.Closing += (_, e) => e.Cancel = !viewModel.TryClose();
+            viewModel.CloseRequested += (_, _) => window.Close();
+
             // Lock an open vault when the app closes: the key is zeroed, not left to the OS.
             desktop.Exit += (_, _) => viewModel.Dispose();
         }

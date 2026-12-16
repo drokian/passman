@@ -159,16 +159,142 @@
   <data name="Open_ReadFailed" xml:space="preserve">
     <value>The file could not be read. Check that it exists and that you may open it.</value>
   </data>
-  <data name="Vault_Heading" xml:space="preserve">
-    <value>Vault unlocked</value>
-  </data>
-  <data name="Vault_ProjectCount" xml:space="preserve">
-    <value>Projects: {0}</value>
-  </data>
-  <data name="Vault_NotYet" xml:space="preserve">
-    <value>Editing projects and entries is not available yet.</value>
-  </data>
   <data name="Vault_Lock" xml:space="preserve">
     <value>Lock</value>
+  </data>
+  <data name="Common_Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Common_Edit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="Common_Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="Common_Show" xml:space="preserve">
+    <value>Show</value>
+  </data>
+  <data name="FileDialog_SaveAsTitle" xml:space="preserve">
+    <value>Save the vault as</value>
+  </data>
+  <data name="Vault_Projects" xml:space="preserve">
+    <value>Projects</value>
+  </data>
+  <data name="Vault_NewProject" xml:space="preserve">
+    <value>New project</value>
+  </data>
+  <data name="Vault_NoProjects" xml:space="preserve">
+    <value>No projects yet. Create one for each piece of software whose secrets you keep.</value>
+  </data>
+  <data name="Vault_EntryCount" xml:space="preserve">
+    <value>Entries: {0}</value>
+  </data>
+  <data name="Vault_Entries" xml:space="preserve">
+    <value>Entries</value>
+  </data>
+  <data name="Vault_NewEntry" xml:space="preserve">
+    <value>New entry</value>
+  </data>
+  <data name="Vault_SelectProject" xml:space="preserve">
+    <value>Select a project to see its entries.</value>
+  </data>
+  <data name="Vault_NoEntries" xml:space="preserve">
+    <value>This project has no entries yet.</value>
+  </data>
+  <data name="Vault_SelectEntry" xml:space="preserve">
+    <value>Select an entry to see it.</value>
+  </data>
+  <data name="Project_NewHeading" xml:space="preserve">
+    <value>New project</value>
+  </data>
+  <data name="Project_EditHeading" xml:space="preserve">
+    <value>Edit project</value>
+  </data>
+  <data name="Project_Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Project_NameMissing" xml:space="preserve">
+    <value>A name is required.</value>
+  </data>
+  <data name="Project_Description" xml:space="preserve">
+    <value>Description (optional)</value>
+  </data>
+  <data name="Project_ConfirmDelete" xml:space="preserve">
+    <value>Delete the project “{0}” and its {1} entries? This cannot be undone.</value>
+  </data>
+  <data name="Kind_Login" xml:space="preserve">
+    <value>Login</value>
+  </data>
+  <data name="Kind_ApiKey" xml:space="preserve">
+    <value>API key</value>
+  </data>
+  <data name="Kind_Note" xml:space="preserve">
+    <value>Note</value>
+  </data>
+  <data name="Entry_NewHeading" xml:space="preserve">
+    <value>New entry</value>
+  </data>
+  <data name="Entry_EditHeading" xml:space="preserve">
+    <value>Edit entry</value>
+  </data>
+  <data name="Entry_Kind" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="Entry_Title" xml:space="preserve">
+    <value>Title</value>
+  </data>
+  <data name="Entry_TitleMissing" xml:space="preserve">
+    <value>A title is required.</value>
+  </data>
+  <data name="Entry_Username" xml:space="preserve">
+    <value>User name</value>
+  </data>
+  <data name="Entry_Password" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="Entry_ApiKey" xml:space="preserve">
+    <value>API key</value>
+  </data>
+  <data name="Entry_NoteText" xml:space="preserve">
+    <value>Note</value>
+  </data>
+  <data name="Entry_Url" xml:space="preserve">
+    <value>URL or address</value>
+  </data>
+  <data name="Entry_Notes" xml:space="preserve">
+    <value>Notes</value>
+  </data>
+  <data name="Entry_Fields" xml:space="preserve">
+    <value>Other fields</value>
+  </data>
+  <data name="Entry_ConfirmDelete" xml:space="preserve">
+    <value>Delete the entry “{0}”? This cannot be undone.</value>
+  </data>
+  <data name="Save_ChangedOnDisk" xml:space="preserve">
+    <value>Your last change is not saved: another program changed the vault file after you opened it. Save your version as a new file to keep both, or reload the version on disk.</value>
+  </data>
+  <data name="Save_WriteFailed" xml:space="preserve">
+    <value>Your last change is not saved: the vault file could not be written. Your changes are kept here. Try again, or save them as a new file.</value>
+  </data>
+  <data name="Save_TryAgain" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="Save_SaveAs" xml:space="preserve">
+    <value>Save as…</value>
+  </data>
+  <data name="Save_Reload" xml:space="preserve">
+    <value>Reload from disk</value>
+  </data>
+  <data name="Save_FileExists" xml:space="preserve">
+    <value>A file with this name already exists. Passman never overwrites a file; choose another name.</value>
+  </data>
+  <data name="Save_SaveAsFailed" xml:space="preserve">
+    <value>The vault could not be saved there. Choose another folder.</value>
+  </data>
+  <data name="Discard_Question" xml:space="preserve">
+    <value>Your unsaved changes will be lost. Continue?</value>
+  </data>
+  <data name="Discard_Confirm" xml:space="preserve">
+    <value>Discard changes</value>
   </data>
 </root>
