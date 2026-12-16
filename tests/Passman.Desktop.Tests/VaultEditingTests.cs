@@ -171,7 +171,7 @@ public sealed class VaultEditingTests : IDisposable
 
         page.DeleteProjectCommand.Execute(null);
         Assert.True(page.IsConfirmingProjectDelete);
-        Assert.Equal("Delete the project “my-web-app” and its 1 entries? This cannot be undone.", page.ProjectDeleteQuestion);
+        Assert.Equal("Delete the project “my-web-app”? Its entries (1) will be deleted too. This cannot be undone.", page.ProjectDeleteQuestion);
         Assert.Single(page.Projects);
 
         page.CancelDeleteCommand.Execute(null);
