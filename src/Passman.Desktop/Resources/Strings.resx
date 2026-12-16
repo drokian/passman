@@ -15,16 +15,160 @@
   <data name="MainWindow_Title" xml:space="preserve">
     <value>Passman</value>
   </data>
+  <data name="About_Version" xml:space="preserve">
+    <value>Version {0}</value>
+  </data>
+  <data name="Common_File" xml:space="preserve">
+    <value>File</value>
+  </data>
+  <data name="Common_InvalidPassword" xml:space="preserve">
+    <value>This password contains characters that cannot be used. Remove any unusual characters and try again.</value>
+  </data>
+  <data name="Common_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
   <data name="Welcome_Heading" xml:space="preserve">
     <value>Welcome to Passman</value>
   </data>
-  <data name="Welcome_NoVault" xml:space="preserve">
-    <value>No vault is open yet.</value>
+  <data name="Welcome_Intro" xml:space="preserve">
+    <value>Keep the passwords and API keys of your projects in one encrypted file on this computer.</value>
+  </data>
+  <data name="Welcome_CreateVault" xml:space="preserve">
+    <value>Create a new vault</value>
+  </data>
+  <data name="Welcome_OpenVault" xml:space="preserve">
+    <value>Open a vault</value>
   </data>
   <data name="Welcome_Offline" xml:space="preserve">
     <value>Passman works fully offline: your vault never leaves this computer.</value>
   </data>
-  <data name="About_Version" xml:space="preserve">
-    <value>Version {0}</value>
+  <data name="FileDialog_VaultFileType" xml:space="preserve">
+    <value>Passman vault</value>
+  </data>
+  <data name="FileDialog_SuggestedName" xml:space="preserve">
+    <value>vault</value>
+  </data>
+  <data name="FileDialog_CreateTitle" xml:space="preserve">
+    <value>Create a new vault</value>
+  </data>
+  <data name="FileDialog_OpenTitle" xml:space="preserve">
+    <value>Open a vault</value>
+  </data>
+  <data name="Create_Heading" xml:space="preserve">
+    <value>Create a new vault</value>
+  </data>
+  <data name="Create_Password" xml:space="preserve">
+    <value>Master password</value>
+  </data>
+  <data name="Create_Confirmation" xml:space="preserve">
+    <value>Repeat the master password</value>
+  </data>
+  <data name="Create_Mismatch" xml:space="preserve">
+    <value>The passwords do not match.</value>
+  </data>
+  <data name="Create_TooWeak" xml:space="preserve">
+    <value>This password is too weak to protect a vault. It must be rated at least “Fair”.</value>
+  </data>
+  <data name="Create_Hint" xml:space="preserve">
+    <value>Tip: four or more random words make a strong password that is easy to remember. Passman cannot recover a forgotten master password: nobody can.</value>
+  </data>
+  <data name="Create_Button" xml:space="preserve">
+    <value>Create vault</value>
+  </data>
+  <data name="Create_Busy" xml:space="preserve">
+    <value>Creating the vault…</value>
+  </data>
+  <data name="Create_FileExists" xml:space="preserve">
+    <value>A file with this name already exists. Passman never overwrites a file: choose another name.</value>
+  </data>
+  <data name="Create_WriteFailed" xml:space="preserve">
+    <value>The vault could not be saved there. Check that the folder exists and that you may write to it.</value>
+  </data>
+  <data name="Strength_Label" xml:space="preserve">
+    <value>Strength:</value>
+  </data>
+  <data name="Strength_VeryWeak" xml:space="preserve">
+    <value>Very weak</value>
+  </data>
+  <data name="Strength_Weak" xml:space="preserve">
+    <value>Weak</value>
+  </data>
+  <data name="Strength_Fair" xml:space="preserve">
+    <value>Fair</value>
+  </data>
+  <data name="Strength_Strong" xml:space="preserve">
+    <value>Strong</value>
+  </data>
+  <data name="Strength_VeryStrong" xml:space="preserve">
+    <value>Very strong</value>
+  </data>
+  <data name="Reason_CommonPassword" xml:space="preserve">
+    <value>It is one of the most common passwords.</value>
+  </data>
+  <data name="Reason_ContainsCommonPassword" xml:space="preserve">
+    <value>It contains a common password.</value>
+  </data>
+  <data name="Reason_ContainsDictionaryWord" xml:space="preserve">
+    <value>It contains a dictionary word. Several random words are fine; one word is not enough.</value>
+  </data>
+  <data name="Reason_PredictableSubstitution" xml:space="preserve">
+    <value>Swapping letters for look-alike symbols (@ for a, 0 for o) does not fool attackers.</value>
+  </data>
+  <data name="Reason_KeyboardPattern" xml:space="preserve">
+    <value>It contains a keyboard pattern such as “qwerty”.</value>
+  </data>
+  <data name="Reason_Sequence" xml:space="preserve">
+    <value>It contains a sequence such as “abc” or “123”.</value>
+  </data>
+  <data name="Reason_Repetition" xml:space="preserve">
+    <value>It contains repeated characters or parts.</value>
+  </data>
+  <data name="Reason_Year" xml:space="preserve">
+    <value>It contains a year. Years are easy to guess.</value>
+  </data>
+  <data name="Reason_Date" xml:space="preserve">
+    <value>It contains a date. Dates are easy to guess.</value>
+  </data>
+  <data name="Reason_TooShort" xml:space="preserve">
+    <value>It is too short.</value>
+  </data>
+  <data name="Open_Heading" xml:space="preserve">
+    <value>Unlock the vault</value>
+  </data>
+  <data name="Open_Password" xml:space="preserve">
+    <value>Master password</value>
+  </data>
+  <data name="Open_Button" xml:space="preserve">
+    <value>Unlock</value>
+  </data>
+  <data name="Open_Busy" xml:space="preserve">
+    <value>Unlocking…</value>
+  </data>
+  <data name="Open_WrongPasswordOrDamaged" xml:space="preserve">
+    <value>Wrong master password or damaged file.</value>
+  </data>
+  <data name="Open_NewerVersion" xml:space="preserve">
+    <value>This vault was saved by a newer version of Passman. Update Passman to open it.</value>
+  </data>
+  <data name="Open_NotAVault" xml:space="preserve">
+    <value>This file is not a Passman vault, or it is damaged.</value>
+  </data>
+  <data name="Open_TooLarge" xml:space="preserve">
+    <value>This file is too large to be a Passman vault.</value>
+  </data>
+  <data name="Open_ReadFailed" xml:space="preserve">
+    <value>The file could not be read. Check that it exists and that you may open it.</value>
+  </data>
+  <data name="Vault_Heading" xml:space="preserve">
+    <value>Vault unlocked</value>
+  </data>
+  <data name="Vault_ProjectCount" xml:space="preserve">
+    <value>Projects: {0}</value>
+  </data>
+  <data name="Vault_NotYet" xml:space="preserve">
+    <value>Editing projects and entries is not available yet.</value>
+  </data>
+  <data name="Vault_Lock" xml:space="preserve">
+    <value>Lock</value>
   </data>
 </root>

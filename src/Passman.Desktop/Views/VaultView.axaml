@@ -1,0 +1,15 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Passman.Desktop.ViewModels"
+             xmlns:res="using:Passman.Desktop.Resources"
+             x:Class="Passman.Desktop.Views.VaultView"
+             x:DataType="vm:VaultViewModel">
+  <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10" Width="440">
+    <TextBlock Text="{x:Static res:Strings.Vault_Heading}" FontSize="24" FontWeight="SemiBold" />
+    <TextBlock Text="{x:Static res:Strings.Common_File}" FontWeight="SemiBold" />
+    <TextBlock Text="{Binding Path}" TextWrapping="Wrap" Opacity="0.75" />
+    <TextBlock Text="{Binding ProjectCount, StringFormat={x:Static res:Strings.Vault_ProjectCount}}" />
+    <TextBlock Text="{x:Static res:Strings.Vault_NotYet}" TextWrapping="Wrap" Opacity="0.75" />
+    <Button Content="{x:Static res:Strings.Vault_Lock}" Command="{Binding LockCommand}" Margin="0,8,0,0" />
+  </StackPanel>
+</UserControl>

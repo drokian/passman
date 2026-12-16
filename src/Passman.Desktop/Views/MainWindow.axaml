@@ -1,17 +1,25 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Passman.Desktop.ViewModels"
-        xmlns:res="using:Passman.Desktop.Resources"
+        xmlns:views="using:Passman.Desktop.Views"
         x:Class="Passman.Desktop.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="{Binding Title}"
-        Width="800" Height="550"
-        MinWidth="480" MinHeight="360"
+        Width="800" Height="620"
+        MinWidth="520" MinHeight="480"
         WindowStartupLocation="CenterScreen">
-  <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12" MaxWidth="520">
-    <TextBlock Text="{x:Static res:Strings.Welcome_Heading}" FontSize="28" FontWeight="SemiBold" HorizontalAlignment="Center" />
-    <TextBlock Text="{x:Static res:Strings.Welcome_NoVault}" HorizontalAlignment="Center" />
-    <TextBlock Text="{x:Static res:Strings.Welcome_Offline}" TextWrapping="Wrap" TextAlignment="Center" Opacity="0.75" />
-    <TextBlock Text="{Binding VersionText}" HorizontalAlignment="Center" FontSize="12" Opacity="0.6" />
-  </StackPanel>
+  <!-- Each page view model is shown with its view. Listing them here, instead of finding views
+       by name at run time, keeps the bindings compiled and checked at build time. -->
+  <Window.DataTemplates>
+    <DataTemplate DataType="vm:WelcomeViewModel"><views:WelcomeView /></DataTemplate>
+    <DataTemplate DataType="vm:CreateVaultViewModel"><views:CreateVaultView /></DataTemplate>
+    <DataTemplate DataType="vm:UnlockVaultViewModel"><views:UnlockVaultView /></DataTemplate>
+    <DataTemplate DataType="vm:VaultViewModel"><views:VaultView /></DataTemplate>
+  </Window.DataTemplates>
+  <DockPanel Margin="24">
+    <TextBlock DockPanel.Dock="Bottom" Text="{Binding VersionText}" HorizontalAlignment="Center" FontSize="12" Opacity="0.6" />
+    <ScrollViewer>
+      <ContentControl Content="{Binding CurrentPage}" />
+    </ScrollViewer>
+  </DockPanel>
 </Window>

@@ -50,11 +50,11 @@ public sealed partial class LocalizationTests : IDisposable
     public void Apply_SwitchesTheText()
     {
         UiLanguage.Apply(UiLanguage.Turkish);
-        Assert.Equal("Henüz açık bir kasa yok.", Strings.Welcome_NoVault);
-        Assert.Equal("Sürüm " + Core.PassmanInfo.Version, new MainWindowViewModel().VersionText);
+        Assert.Equal("Kasa aç", Strings.Welcome_OpenVault);
+        Assert.Equal("Sürüm " + Core.PassmanInfo.Version, new MainWindowViewModel(new FakeFileDialogs()).VersionText);
 
         UiLanguage.Apply(UiLanguage.English);
-        Assert.Equal("No vault is open yet.", Strings.Welcome_NoVault);
+        Assert.Equal("Open a vault", Strings.Welcome_OpenVault);
     }
 
     [Fact]
