@@ -41,6 +41,10 @@
       </StackPanel>
     </Border>
 
+    <!-- Search across all projects -->
+    <TextBox x:Name="SearchBox" DockPanel.Dock="Top" Text="{Binding SearchText}" IsEnabled="{Binding IsIdle}"
+             PlaceholderText="{x:Static res:Strings.Vault_SearchPlaceholder}" Margin="0,0,0,12" HorizontalAlignment="Left" Width="496" />
+
     <Grid ColumnDefinitions="230,16,250,16,*">
       <!-- Projects -->
       <DockPanel Grid.Column="0">
@@ -92,15 +96,17 @@
 
       <!-- Entries of the selected project -->
       <DockPanel Grid.Column="2">
-        <TextBlock DockPanel.Dock="Top" Text="{x:Static res:Strings.Vault_Entries}" FontWeight="SemiBold" Margin="0,0,0,6" />
+        <TextBlock DockPanel.Dock="Top" Text="{Binding EntriesHeading}" FontWeight="SemiBold" Margin="0,0,0,6" />
         <Button DockPanel.Dock="Bottom" Content="{x:Static res:Strings.Vault_NewEntry}" Command="{Binding NewEntryCommand}" Margin="0,8,0,0" />
         <TextBlock DockPanel.Dock="Top" Text="{x:Static res:Strings.Vault_SelectProject}" IsVisible="{Binding ShowSelectProject}" TextWrapping="Wrap" Opacity="0.75" />
         <TextBlock DockPanel.Dock="Top" Text="{x:Static res:Strings.Vault_NoEntries}" IsVisible="{Binding ShowNoEntries}" TextWrapping="Wrap" Opacity="0.75" />
+        <TextBlock DockPanel.Dock="Top" Text="{x:Static res:Strings.Vault_NoMatches}" IsVisible="{Binding ShowNoMatches}" TextWrapping="Wrap" Opacity="0.75" />
         <ListBox ItemsSource="{Binding Entries}" SelectedItem="{Binding SelectedEntry}" IsEnabled="{Binding IsIdle}">
           <ListBox.ItemTemplate>
             <DataTemplate x:DataType="vm:EntryItemViewModel">
               <StackPanel>
                 <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="{Binding ProjectName}" IsVisible="{Binding ShowProjectName}" FontSize="12" Opacity="0.7" TextTrimming="CharacterEllipsis" />
                 <TextBlock Text="{Binding KindText}" FontSize="12" Opacity="0.7" />
               </StackPanel>
             </DataTemplate>

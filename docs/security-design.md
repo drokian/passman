@@ -325,7 +325,8 @@ An honest limitation: .NET `string` objects cannot be erased, and UI text boxes 
 
 ### Screen and session
 
-- Secrets are masked by default; revealing one is a deliberate action.
+- Secrets are masked by default; revealing one is a deliberate action. The mask has a fixed length, so it does not show how long a secret is.
+- Search never looks inside secrets (passwords, API keys, note texts, secret custom fields). Otherwise anyone at an unlocked screen could find out what a hidden password contains by typing guesses into the search box and watching which entries match.
 - The vault auto-locks after 5 minutes of inactivity (configurable) and can lock when the computer locks or sleeps.
 - Passman never writes secrets to logs, crash reports or temporary files, and keeps no "recently viewed" history.
 

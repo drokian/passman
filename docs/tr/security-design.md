@@ -327,7 +327,8 @@ Dürüst bir sınırlama: .NET `string` nesneleri silinemez ve arayüzdeki metin
 
 ### Ekran ve oturum
 
-- Gizli bilgiler varsayılan olarak maskelenir; birini göstermek bilinçli bir eylemdir.
+- Gizli bilgiler varsayılan olarak maskelenir; birini göstermek bilinçli bir eylemdir. Maske sabit uzunluktadır, bu yüzden bir gizli bilginin ne kadar uzun olduğunu göstermez.
+- Arama, gizli bilgilerin içine asla bakmaz (parolalar, API anahtarları, not metinleri, gizli özel alanlar). Aksi halde kilidi açık bir ekranın başındaki herkes, arama kutusuna tahminler yazıp hangi kayıtların eşleştiğine bakarak gizli bir parolanın içeriğini öğrenebilirdi.
 - Kasa 5 dakika işlem yapılmazsa (ayarlanabilir) otomatik kilitlenir; bilgisayar kilitlendiğinde veya uykuya geçtiğinde de kilitlenebilir.
 - Passman gizli bilgileri asla loglara, hata raporlarına veya geçici dosyalara yazmaz ve "son görüntülenenler" geçmişi tutmaz.
 

@@ -5,17 +5,28 @@ namespace Passman.Desktop.ViewModels;
 
 /// <summary>An entry as shown in the entry list and, when selected, in the details pane.</summary>
 /// <param name="model">The entry in the vault.</param>
+/// <param name="project">The project that holds the entry.</param>
+/// <param name="showProjectName">Whether the list shows the project name too, as in search results.</param>
 /// <remarks>
 /// Secrets are hidden until the user asks to see them. The mask has a fixed length, so it does
 /// not reveal how long the secret is.
 /// </remarks>
-public sealed partial class EntryItemViewModel(Entry model) : ViewModelBase
+public sealed partial class EntryItemViewModel(Entry model, Project project, bool showProjectName) : ViewModelBase
 {
     /// <summary>What is shown instead of a hidden secret.</summary>
     public const string Mask = "••••••••";
 
     /// <summary>The entry in the vault.</summary>
     public Entry Model { get; } = model;
+
+    /// <summary>The project that holds the entry.</summary>
+    public Project Project { get; } = project;
+
+    /// <summary>The project name.</summary>
+    public string ProjectName => Project.Name;
+
+    /// <summary>Whether the list shows the project name.</summary>
+    public bool ShowProjectName { get; } = showProjectName;
 
     /// <summary>Whether the secret values are shown. Off for every newly selected entry.</summary>
     [ObservableProperty]
