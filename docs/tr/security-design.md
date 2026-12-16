@@ -268,6 +268,18 @@ Kaydetmek KDF'i çalıştırmaz: başlık ve sarılmış kasa anahtarı aynı ka
 - Karşılaştırılan, dosyanın değiştirilme zamanı değil içeriğidir. Zaman damgaları kaba olabilir (FAT'te 2 saniye) ya da eşitleme araçlarınca kopyalanabilir; oysa her kayıt yeni ve rastgele bir nonce yazar, dolayısıyla iki kayıt asla aynı baytları üretmez.
 - Açıkça söylenmesi gereken bir sınır: kontrol etmek ve yerine koymak tek değil iki adımdır. Aynı birkaç milisaniye içinde yapılan iki kayıttan biri yine kaybolabilir. Bir kilit dosyası bu boşluğu kapatırdı, ama bir çökmeden geride kalan kilit kasanın açılmasını engellerdi; bu yüzden Passman kilit dosyası kullanmaz. Önceki sürüm yine `.bak` olarak saklanır.
 
+### Farklı adla kaydetmek
+
+Reddedilen bir kayıttan sonra kullanıcı değişikliklerini **Farklı kaydet** ile koruyabilir: kasa yeni bir dosyaya yazılır, başkasının kaydettiği sürüm eski dosyada olduğu gibi kalır. İkisi de eksiksiz birer kasadır; hiçbir şey kaybolmaz.
+
+1. Zaten bir dosya bulunan bir yolu reddet: Passman açmadığı bir dosyanın üzerine asla yazmaz.
+2. Yeni dosyayı yeni bir kasa gibi yaz (kaydetmenin 1–3. ve 6–7. adımları, ardından ad bu arada alınmışsa başarısız olan bir taşıma). `.bak` oluşmaz, çünkü yeni dosyanın önceki bir sürümü yoktur.
+3. Oturum, ancak dosya yazıldıktan sonra yeni dosyaya geçer: sonraki kayıtlar yeni dosyaya gider ve onun SHA-256 özetiyle kontrol edilir.
+
+Yeni dosyanın başlığı eskisiyle aynıdır, bu yüzden aynı ana parola onu açar. Bu, kasa dosyasını kopyalamakla aynıdır: başlık yeniden şifrelenmez, kopyalanır; dolayısıyla hiçbir nonce iki kez kullanılmaz. Yük ise her kayıtta olduğu gibi yeni ve rastgele bir nonce ile yeniden şifrelenir. KDF çalışmaz.
+
+Diğer seçenek **Diskteki sürümü yeniden yükle**dir: kaydedilmemiş değişiklikleri atar, kasayı kilitler ve ana parolayı yeniden sorar. Bellekteki anahtar yeniden kullanılmaz, çünkü diğer oturum ana parolayı değiştirmiş olabilir.
+
 ### Ana parolayı değiştirmek
 
 1. Ana parola alt sınırının altındaki yeni bir parolayı reddet ([bölüm 11](#ana-parola-alt-sınırı)). Bu, herhangi bir anahtar türetilmeden önce, ilk iş olarak kontrol edilir.
@@ -404,6 +416,7 @@ Ayrıca zorunlu testler:
 - Yarıda kesilen bir kayıt, önceki kasayı sağlam bırakır.
 - Orta derecenin altında değerlendirilen bir ana parola, oluşturmada ve değiştirmede, herhangi bir anahtar türetilmeden önce reddedilir.
 - Dosya açıldıktan sonra başka bir oturum onu değiştirmiş ya da silmişse kayıt reddedilir ve ne diskte ne de bellekte bir şey değişir.
+- Farklı kaydet var olan bir dosyanın üzerine asla yazmaz, eski dosyayı değiştirmez ve sonuç aynı parolayla açılır.
 
 ## 13. Sözlük
 

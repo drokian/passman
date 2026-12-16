@@ -266,6 +266,18 @@ Saving does not run the KDF: the header and the wrapped vault key stay the same,
 - The check compares the file's contents, not its modification time. Timestamps can be coarse (2 seconds on FAT) or copied by sync tools, while every save writes a new random nonce, so two saves never produce the same bytes.
 - An honest limit: checking and replacing are two steps, not one. Two saves that happen within the same few milliseconds can still lose one of them. A lock file would close that gap, but a lock left behind by a crash would keep the vault from opening, so Passman does not use one. The previous version is still kept as `.bak`.
 
+### Saving under a new name
+
+After a refused save, the user can keep their changes with **Save as**: the vault is written to a new file, and the version someone else saved stays untouched in the old one. Both are complete vaults; nothing is lost.
+
+1. Refuse a path where a file already exists: Passman never overwrites a file it did not open.
+2. Write the new file as for a new vault (steps 1–3 and 6–7 of saving, then a move that fails if the name was taken in the meantime). There is no `.bak`, because the new file has no previous version.
+3. Only after the file is written, continue with it: later saves go to the new file and are checked against its SHA-256.
+
+The new file has the same header as the old one, so the same master password opens it. This is the same as copying the vault file: the header is copied, not encrypted again, so no nonce is used twice. The payload is encrypted again with a new random nonce, as on every save. No KDF runs.
+
+**Reload from disk** is the other choice: it throws away the unsaved changes, locks the vault and asks for the master password again. The key in memory is not reused, because the other session may have changed the master password.
+
 ### Changing the master password
 
 1. Refuse a new password below the master password minimum ([section 11](#the-master-password-minimum)). This is checked first, before any key is derived.
@@ -402,6 +414,7 @@ Additional required tests:
 - An interrupted save leaves the previous vault intact.
 - A master password rated below fair is refused on create and on change, before any key is derived.
 - A save is refused if another session changed or removed the file since it was opened, and it changes nothing on disk or in memory.
+- Save as never overwrites an existing file, leaves the old file unchanged, and the result opens with the same password.
 
 ## 13. Glossary
 

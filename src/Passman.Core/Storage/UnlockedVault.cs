@@ -29,10 +29,11 @@ public sealed class UnlockedVault : IDisposable
     // SHA-256 of the file as this session last read or wrote it. A save is refused if the file
     // on disk no longer matches, so another program's changes are never silently overwritten.
     private byte[] _fileHash;
+    private string _path;
 
     internal UnlockedVault(string path, VaultHeader header, byte[] vaultKey, Vault content, byte[] fileHash, bool enforceMinimum)
     {
-        Path = path;
+        _path = path;
         _header = header;
         _vaultKey = vaultKey;
         _content = content;
@@ -40,8 +41,8 @@ public sealed class UnlockedVault : IDisposable
         _enforceMinimum = enforceMinimum;
     }
 
-    /// <summary>The full path of the vault file.</summary>
-    public string Path { get; }
+    /// <summary>The full path of the vault file. Changes only through <see cref="SaveAs"/>.</summary>
+    public string Path => _path;
 
     /// <summary>Whether <see cref="Lock"/> has been called.</summary>
     public bool IsLocked => _content is null;
@@ -71,6 +72,42 @@ public sealed class UnlockedVault : IDisposable
     {
         var content = Content;
         _fileHash = VaultFileWriter.Write(Path, _header, _vaultKey, content, _fileHash);
+    }
+
+    /// <summary>
+    /// Writes <see cref="Content"/> to a new file and continues with that file: later saves go
+    /// there, and the file at the old <see cref="Path"/> is left exactly as it is.
+    /// </summary>
+    /// <param name="newPath">Where to write the vault. It must not exist yet: an existing file is never overwritten.</param>
+    /// <remarks>
+    /// <para>
+    /// This is the way out of a refused <see cref="Save"/>: when another program changed the
+    /// vault file, the user can keep both versions instead of losing either.
+    /// </para>
+    /// <para>
+    /// The new file has the same header as the old one, so the same master password opens it.
+    /// That is no different from copying the vault file: the header is copied, not encrypted
+    /// again. Only the payload is encrypted again, with a new random nonce as on every save.
+    /// </para>
+    /// <para>No KDF runs and no <c>.bak</c> is made: there is no previous version of the new file.</para>
+    /// </remarks>
+    /// <exception cref="IOException">A file already exists at <paramref name="newPath"/>, or it cannot be written. Nothing changes.</exception>
+    /// <exception cref="UnauthorizedAccessException">The folder is not writable. Nothing changes.</exception>
+    public void SaveAs(string newPath)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(newPath);
+        var content = Content;
+        var fullPath = System.IO.Path.GetFullPath(newPath);
+        if (File.Exists(fullPath))
+        {
+            throw new IOException($"A file already exists at '{fullPath}'.");
+        }
+
+        var fileHash = VaultFileWriter.Write(fullPath, _header, _vaultKey, content, expectedFileHash: null);
+
+        // Committed: the session follows the new file from now on.
+        _path = fullPath;
+        _fileHash = fileHash;
     }
 
     /// <summary>
