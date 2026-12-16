@@ -91,11 +91,11 @@ public class Argon2idKdfTests
 
     [Theory]
     [InlineData(65_536, 3, 0)] // no lanes
-    [InlineData(65_536, 3, 65)] // above 64 lanes
+    [InlineData(65_536, 3, 17)] // above 16 lanes
     [InlineData(65_536, 0, 4)] // no passes
-    [InlineData(65_536, 101, 4)] // above 100 passes
+    [InlineData(65_536, 11, 4)] // above 10 passes
     [InlineData(31, 3, 4)] // below 8 × parallelism (RFC 9106)
-    [InlineData(4 * 1024 * 1024 + 1, 3, 4)] // above 4 GiB
+    [InlineData(1024 * 1024 + 1, 3, 4)] // above 1 GiB
     public void Constructor_RejectsValuesOutsideHostileFileLimits(int memoryKiB, int iterations, int parallelism) =>
         Assert.Throws<ArgumentOutOfRangeException>(() => new Argon2idKdf(memoryKiB, iterations, parallelism));
 
@@ -104,7 +104,7 @@ public class Argon2idKdfTests
     {
         var kdf = new Argon2idKdf(Argon2idKdf.MaximumMemoryKiB, Argon2idKdf.MaximumIterations, Argon2idKdf.MaximumParallelism);
 
-        Assert.Equal(4 * 1024 * 1024, kdf.MemoryKiB);
+        Assert.Equal((1024 * 1024, 10, 16), (kdf.MemoryKiB, kdf.Iterations, kdf.Parallelism));
     }
 
     [Theory]
@@ -137,6 +137,9 @@ public class Argon2idKdfTests
 
     [Theory]
     [InlineData(uint.MaxValue, 3u, 4u)] // 4 GiB × 1024: a hostile file trying to exhaust memory
+    [InlineData(1_048_577u, 3u, 4u)] // 1 GiB + 1 KiB
+    [InlineData(65_536u, 11u, 4u)]
+    [InlineData(65_536u, 3u, 17u)]
     [InlineData(0x8000_0000u, 3u, 4u)] // would be negative as int
     [InlineData(65_536u, 1_000u, 4u)]
     [InlineData(65_536u, 3u, 1_000u)]

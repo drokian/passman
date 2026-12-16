@@ -24,8 +24,11 @@ public sealed class Pbkdf2Sha256Kdf : IKeyDerivationFunction
     /// <summary>Minimum iterations for a new vault (the OWASP recommendation).</summary>
     public const int MinimumIterations = 600_000;
 
-    /// <summary>Hostile-file limit: at most 100,000,000 iterations.</summary>
-    public const int MaximumIterations = 100_000_000;
+    /// <summary>
+    /// Hostile-file limit: at most 10,000,000 iterations, about 17 times the default.
+    /// A crafted file can then force only a few seconds of work before the password is checked.
+    /// </summary>
+    public const int MaximumIterations = 10_000_000;
 
     /// <summary>Length of the parameter block in the vault header.</summary>
     public const int ParameterBlockLength = 4;
