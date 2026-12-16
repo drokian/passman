@@ -4,38 +4,40 @@
              xmlns:res="using:Passman.Desktop.Resources"
              x:Class="Passman.Desktop.Views.CreateVaultView"
              x:DataType="vm:CreateVaultViewModel">
-  <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10" Width="440">
-    <TextBlock Text="{x:Static res:Strings.Create_Heading}" FontSize="24" FontWeight="SemiBold" />
-    <TextBlock Text="{x:Static res:Strings.Common_File}" FontWeight="SemiBold" />
-    <TextBlock Text="{Binding Path}" TextWrapping="Wrap" Opacity="0.75" />
+  <ScrollViewer>
+    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10" Width="440">
+      <TextBlock Text="{x:Static res:Strings.Create_Heading}" FontSize="24" FontWeight="SemiBold" />
+      <TextBlock Text="{x:Static res:Strings.Common_File}" FontWeight="SemiBold" />
+      <TextBlock Text="{Binding Path}" TextWrapping="Wrap" Opacity="0.75" />
 
-    <TextBlock Text="{x:Static res:Strings.Create_Password}" FontWeight="SemiBold" Margin="0,8,0,0" />
-    <TextBox Text="{Binding Password}" PasswordChar="●" IsEnabled="{Binding !IsBusy}" />
-    <ProgressBar Minimum="0" Maximum="4" Value="{Binding StrengthLevel}" Height="6" />
-    <StackPanel Orientation="Horizontal" Spacing="6">
-      <TextBlock Text="{x:Static res:Strings.Strength_Label}" />
-      <TextBlock Text="{Binding StrengthText}" FontWeight="SemiBold" />
+      <TextBlock Text="{x:Static res:Strings.Create_Password}" FontWeight="SemiBold" Margin="0,8,0,0" />
+      <TextBox Text="{Binding Password}" PasswordChar="●" IsEnabled="{Binding !IsBusy}" />
+      <ProgressBar Minimum="0" Maximum="4" Value="{Binding StrengthLevel}" Height="6" />
+      <StackPanel Orientation="Horizontal" Spacing="6">
+        <TextBlock Text="{x:Static res:Strings.Strength_Label}" />
+        <TextBlock Text="{Binding StrengthText}" FontWeight="SemiBold" />
+      </StackPanel>
+      <ItemsControl ItemsSource="{Binding Reasons}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="x:String">
+            <TextBlock Text="{Binding StringFormat='• {0}'}" TextWrapping="Wrap" Opacity="0.85" />
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <TextBlock Text="{x:Static res:Strings.Create_TooWeak}" IsVisible="{Binding ShowTooWeak}" TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}" />
+
+      <TextBlock Text="{x:Static res:Strings.Create_Confirmation}" FontWeight="SemiBold" Margin="0,8,0,0" />
+      <TextBox Text="{Binding Confirmation}" PasswordChar="●" IsEnabled="{Binding !IsBusy}" />
+      <TextBlock Text="{x:Static res:Strings.Create_Mismatch}" IsVisible="{Binding PasswordsDiffer}" Foreground="{DynamicResource ErrorBrush}" />
+
+      <TextBlock Text="{x:Static res:Strings.Create_Hint}" TextWrapping="Wrap" Opacity="0.75" Margin="0,8,0,0" />
+      <TextBlock Text="{Binding ErrorMessage}" IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}" TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}" />
+
+      <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,8,0,0">
+        <Button Content="{x:Static res:Strings.Create_Button}" Command="{Binding CreateCommand}" Classes="accent" IsDefault="True" />
+        <Button Content="{x:Static res:Strings.Common_Cancel}" Command="{Binding CancelCommand}" IsCancel="True" />
+        <TextBlock Text="{x:Static res:Strings.Create_Busy}" IsVisible="{Binding IsBusy}" VerticalAlignment="Center" />
+      </StackPanel>
     </StackPanel>
-    <ItemsControl ItemsSource="{Binding Reasons}">
-      <ItemsControl.ItemTemplate>
-        <DataTemplate x:DataType="x:String">
-          <TextBlock Text="{Binding StringFormat='• {0}'}" TextWrapping="Wrap" Opacity="0.85" />
-        </DataTemplate>
-      </ItemsControl.ItemTemplate>
-    </ItemsControl>
-    <TextBlock Text="{x:Static res:Strings.Create_TooWeak}" IsVisible="{Binding ShowTooWeak}" TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}" />
-
-    <TextBlock Text="{x:Static res:Strings.Create_Confirmation}" FontWeight="SemiBold" Margin="0,8,0,0" />
-    <TextBox Text="{Binding Confirmation}" PasswordChar="●" IsEnabled="{Binding !IsBusy}" />
-    <TextBlock Text="{x:Static res:Strings.Create_Mismatch}" IsVisible="{Binding PasswordsDiffer}" Foreground="{DynamicResource ErrorBrush}" />
-
-    <TextBlock Text="{x:Static res:Strings.Create_Hint}" TextWrapping="Wrap" Opacity="0.75" Margin="0,8,0,0" />
-    <TextBlock Text="{Binding ErrorMessage}" IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}" TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}" />
-
-    <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,8,0,0">
-      <Button Content="{x:Static res:Strings.Create_Button}" Command="{Binding CreateCommand}" Classes="accent" IsDefault="True" />
-      <Button Content="{x:Static res:Strings.Common_Cancel}" Command="{Binding CancelCommand}" IsCancel="True" />
-      <TextBlock Text="{x:Static res:Strings.Create_Busy}" IsVisible="{Binding IsBusy}" VerticalAlignment="Center" />
-    </StackPanel>
-  </StackPanel>
+  </ScrollViewer>
 </UserControl>

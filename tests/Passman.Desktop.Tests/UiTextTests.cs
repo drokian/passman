@@ -1,4 +1,5 @@
 using Passman.Core.FileFormat;
+using Passman.Core.Model;
 using Passman.Core.Passwords;
 
 namespace Passman.Desktop.Tests;
@@ -21,12 +22,22 @@ public sealed class UiTextTests : IDisposable
         Assert.All(Enum.GetValues<StrengthScore>(), s => Assert.False(string.IsNullOrWhiteSpace(UiText.For(s))));
         Assert.All(Enum.GetValues<StrengthReason>(), r => Assert.False(string.IsNullOrWhiteSpace(UiText.For(r))));
         Assert.All(Enum.GetValues<VaultFormatError>(), e => Assert.False(string.IsNullOrWhiteSpace(UiText.For(e))));
+        Assert.All(Enum.GetValues<EntryKind>(), k => Assert.False(string.IsNullOrWhiteSpace(UiText.For(k))));
+        Assert.All(Enum.GetValues<EntryKind>(), k => Assert.False(string.IsNullOrWhiteSpace(UiText.SecretLabel(k))));
     }
 
     [Fact]
     public void ReasonTexts_AreAllDifferent()
     {
         var texts = Enum.GetValues<StrengthReason>().Select(UiText.For).ToList();
+
+        Assert.Equal(texts.Count, texts.Distinct(StringComparer.Ordinal).Count());
+    }
+
+    [Fact]
+    public void KindNames_AreAllDifferent()
+    {
+        var texts = Enum.GetValues<EntryKind>().Select(UiText.For).ToList();
 
         Assert.Equal(texts.Count, texts.Distinct(StringComparer.Ordinal).Count());
     }

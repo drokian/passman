@@ -13,4 +13,8 @@ public interface IFileDialogService
     /// <summary>Asks which existing vault to open.</summary>
     /// <returns>The full path, or <see langword="null"/> if the user cancelled.</returns>
     Task<string?> PickExistingVaultPathAsync();
+
+    /// <summary>Asks for a new file to save an open vault to.</summary>
+    /// <returns>The full path, or <see langword="null"/> if the user cancelled.</returns>
+    Task<string?> PickSaveAsPathAsync();
 }

@@ -159,16 +159,142 @@
   <data name="Open_ReadFailed" xml:space="preserve">
     <value>Dosya okunamadı. Var olduğunu ve açma izniniz olduğunu kontrol edin.</value>
   </data>
-  <data name="Vault_Heading" xml:space="preserve">
-    <value>Kasanın kilidi açık</value>
-  </data>
-  <data name="Vault_ProjectCount" xml:space="preserve">
-    <value>Projeler: {0}</value>
-  </data>
-  <data name="Vault_NotYet" xml:space="preserve">
-    <value>Projeler ve kayıtlar henüz düzenlenemiyor.</value>
-  </data>
   <data name="Vault_Lock" xml:space="preserve">
     <value>Kilitle</value>
+  </data>
+  <data name="Common_Save" xml:space="preserve">
+    <value>Kaydet</value>
+  </data>
+  <data name="Common_Edit" xml:space="preserve">
+    <value>Düzenle</value>
+  </data>
+  <data name="Common_Delete" xml:space="preserve">
+    <value>Sil</value>
+  </data>
+  <data name="Common_Show" xml:space="preserve">
+    <value>Göster</value>
+  </data>
+  <data name="FileDialog_SaveAsTitle" xml:space="preserve">
+    <value>Kasayı farklı kaydet</value>
+  </data>
+  <data name="Vault_Projects" xml:space="preserve">
+    <value>Projeler</value>
+  </data>
+  <data name="Vault_NewProject" xml:space="preserve">
+    <value>Yeni proje</value>
+  </data>
+  <data name="Vault_NoProjects" xml:space="preserve">
+    <value>Henüz proje yok. Sırlarını sakladığınız her yazılım için bir proje oluşturun.</value>
+  </data>
+  <data name="Vault_EntryCount" xml:space="preserve">
+    <value>Kayıt: {0}</value>
+  </data>
+  <data name="Vault_Entries" xml:space="preserve">
+    <value>Kayıtlar</value>
+  </data>
+  <data name="Vault_NewEntry" xml:space="preserve">
+    <value>Yeni kayıt</value>
+  </data>
+  <data name="Vault_SelectProject" xml:space="preserve">
+    <value>Kayıtlarını görmek için bir proje seçin.</value>
+  </data>
+  <data name="Vault_NoEntries" xml:space="preserve">
+    <value>Bu projede henüz kayıt yok.</value>
+  </data>
+  <data name="Vault_SelectEntry" xml:space="preserve">
+    <value>Görmek için bir kayıt seçin.</value>
+  </data>
+  <data name="Project_NewHeading" xml:space="preserve">
+    <value>Yeni proje</value>
+  </data>
+  <data name="Project_EditHeading" xml:space="preserve">
+    <value>Projeyi düzenle</value>
+  </data>
+  <data name="Project_Name" xml:space="preserve">
+    <value>Ad</value>
+  </data>
+  <data name="Project_NameMissing" xml:space="preserve">
+    <value>Ad gerekli.</value>
+  </data>
+  <data name="Project_Description" xml:space="preserve">
+    <value>Açıklama (isteğe bağlı)</value>
+  </data>
+  <data name="Project_ConfirmDelete" xml:space="preserve">
+    <value>“{0}” projesi ve içindeki {1} kayıt silinsin mi? Bu işlem geri alınamaz.</value>
+  </data>
+  <data name="Kind_Login" xml:space="preserve">
+    <value>Giriş bilgisi</value>
+  </data>
+  <data name="Kind_ApiKey" xml:space="preserve">
+    <value>API anahtarı</value>
+  </data>
+  <data name="Kind_Note" xml:space="preserve">
+    <value>Not</value>
+  </data>
+  <data name="Entry_NewHeading" xml:space="preserve">
+    <value>Yeni kayıt</value>
+  </data>
+  <data name="Entry_EditHeading" xml:space="preserve">
+    <value>Kaydı düzenle</value>
+  </data>
+  <data name="Entry_Kind" xml:space="preserve">
+    <value>Tür</value>
+  </data>
+  <data name="Entry_Title" xml:space="preserve">
+    <value>Başlık</value>
+  </data>
+  <data name="Entry_TitleMissing" xml:space="preserve">
+    <value>Başlık gerekli.</value>
+  </data>
+  <data name="Entry_Username" xml:space="preserve">
+    <value>Kullanıcı adı</value>
+  </data>
+  <data name="Entry_Password" xml:space="preserve">
+    <value>Parola</value>
+  </data>
+  <data name="Entry_ApiKey" xml:space="preserve">
+    <value>API anahtarı</value>
+  </data>
+  <data name="Entry_NoteText" xml:space="preserve">
+    <value>Not</value>
+  </data>
+  <data name="Entry_Url" xml:space="preserve">
+    <value>URL ya da adres</value>
+  </data>
+  <data name="Entry_Notes" xml:space="preserve">
+    <value>Notlar</value>
+  </data>
+  <data name="Entry_Fields" xml:space="preserve">
+    <value>Diğer alanlar</value>
+  </data>
+  <data name="Entry_ConfirmDelete" xml:space="preserve">
+    <value>“{0}” kaydı silinsin mi? Bu işlem geri alınamaz.</value>
+  </data>
+  <data name="Save_ChangedOnDisk" xml:space="preserve">
+    <value>Son değişikliğiniz kaydedilmedi: kasa dosyasını siz açtıktan sonra başka bir program değiştirdi. İkisini de korumak için kendi sürümünüzü yeni bir dosyaya kaydedin ya da diskteki sürümü yeniden yükleyin.</value>
+  </data>
+  <data name="Save_WriteFailed" xml:space="preserve">
+    <value>Son değişikliğiniz kaydedilmedi: kasa dosyası yazılamadı. Değişiklikleriniz burada duruyor. Yeniden deneyin ya da yeni bir dosyaya kaydedin.</value>
+  </data>
+  <data name="Save_TryAgain" xml:space="preserve">
+    <value>Yeniden dene</value>
+  </data>
+  <data name="Save_SaveAs" xml:space="preserve">
+    <value>Farklı kaydet…</value>
+  </data>
+  <data name="Save_Reload" xml:space="preserve">
+    <value>Diskteki sürümü yeniden yükle</value>
+  </data>
+  <data name="Save_FileExists" xml:space="preserve">
+    <value>Bu adda bir dosya zaten var. Passman hiçbir dosyanın üzerine yazmaz; başka bir ad seçin.</value>
+  </data>
+  <data name="Save_SaveAsFailed" xml:space="preserve">
+    <value>Kasa oraya kaydedilemedi. Başka bir klasör seçin.</value>
+  </data>
+  <data name="Discard_Question" xml:space="preserve">
+    <value>Kaydedilmemiş değişiklikleriniz kaybolacak. Devam edilsin mi?</value>
+  </data>
+  <data name="Discard_Confirm" xml:space="preserve">
+    <value>Değişiklikleri at</value>
   </data>
 </root>

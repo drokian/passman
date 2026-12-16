@@ -17,11 +17,16 @@ internal sealed class AvaloniaFileDialogService(TopLevel owner) : IFileDialogSer
     };
 
     /// <inheritdoc />
-    public async Task<string?> PickNewVaultPathAsync()
+    public Task<string?> PickNewVaultPathAsync() => PickNewFileAsync(Strings.FileDialog_CreateTitle);
+
+    /// <inheritdoc />
+    public Task<string?> PickSaveAsPathAsync() => PickNewFileAsync(Strings.FileDialog_SaveAsTitle);
+
+    private async Task<string?> PickNewFileAsync(string title)
     {
         var file = await owner.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
-            Title = Strings.FileDialog_CreateTitle,
+            Title = title,
             SuggestedFileName = Strings.FileDialog_SuggestedName + "." + VaultExtension,
             DefaultExtension = VaultExtension,
             FileTypeChoices = [VaultFileType],

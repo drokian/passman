@@ -19,4 +19,7 @@ public interface INavigator
     /// <summary>Shows an unlocked vault. The page takes ownership of <paramref name="vault"/>.</summary>
     /// <param name="vault">The unlocked vault.</param>
     void ShowVault(UnlockedVault vault);
+
+    /// <summary>Closes the main window without asking again. Used after the user agreed to lose unsaved changes.</summary>
+    void CloseWindow();
 }

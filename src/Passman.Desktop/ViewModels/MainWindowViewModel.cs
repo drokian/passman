@@ -12,6 +12,7 @@ namespace Passman.Desktop.ViewModels;
 public sealed partial class MainWindowViewModel : ViewModelBase, INavigator, IDisposable
 {
     private readonly IFileDialogService _dialogs;
+    private bool _closeConfirmed;
 
     /// <summary>Starts on the welcome page.</summary>
     /// <param name="dialogs">The file dialogs.</param>
@@ -42,7 +43,24 @@ public sealed partial class MainWindowViewModel : ViewModelBase, INavigator, IDi
     public void ShowUnlockVault(string path) => Show(new UnlockVaultViewModel(this, path));
 
     /// <inheritdoc />
-    public void ShowVault(UnlockedVault vault) => Show(new VaultViewModel(this, vault));
+    public void ShowVault(UnlockedVault vault) => Show(new VaultViewModel(this, _dialogs, vault));
+
+    /// <inheritdoc />
+    public void CloseWindow()
+    {
+        _closeConfirmed = true;
+        CloseRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Raised when the window should close; the window then closes itself.</summary>
+    public event EventHandler? CloseRequested;
+
+    /// <summary>
+    /// Called when the user tries to close the window. Returns <see langword="false"/> if the
+    /// page first asks whether unsaved changes may be lost.
+    /// </summary>
+    /// <returns>Whether the window may close now.</returns>
+    public bool TryClose() => _closeConfirmed || CurrentPage is not VaultViewModel vault || vault.TryClose();
 
     /// <summary>Locks an open vault, for example when the app closes.</summary>
     public void Dispose() => (CurrentPage as IDisposable)?.Dispose();

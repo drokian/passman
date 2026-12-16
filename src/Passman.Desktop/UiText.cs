@@ -1,4 +1,5 @@
 using Passman.Core.FileFormat;
+using Passman.Core.Model;
 using Passman.Core.Passwords;
 using Passman.Desktop.Resources;
 
@@ -50,5 +51,23 @@ internal static class UiText
         VaultFormatError.UnsupportedVersion or VaultFormatError.UnsupportedSchemaVersion => Strings.Open_NewerVersion,
         VaultFormatError.FileTooLarge => Strings.Open_TooLarge,
         _ => Strings.Open_NotAVault,
+    };
+
+    /// <summary>The name of an entry kind.</summary>
+    public static string For(EntryKind kind) => kind switch
+    {
+        EntryKind.Login => Strings.Kind_Login,
+        EntryKind.ApiKey => Strings.Kind_ApiKey,
+        EntryKind.Note => Strings.Kind_Note,
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
+    };
+
+    /// <summary>The label of an entry's secret, which depends on its kind.</summary>
+    public static string SecretLabel(EntryKind kind) => kind switch
+    {
+        EntryKind.Login => Strings.Entry_Password,
+        EntryKind.ApiKey => Strings.Entry_ApiKey,
+        EntryKind.Note => Strings.Entry_NoteText,
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
     };
 }
