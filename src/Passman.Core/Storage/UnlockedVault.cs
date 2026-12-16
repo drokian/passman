@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using Passman.Core.Cryptography;
 using Passman.Core.FileFormat;
 using Passman.Core.Model;
+using Passman.Core.Passwords;
 
 namespace Passman.Core.Storage;
 
@@ -99,7 +100,10 @@ public sealed class UnlockedVault : IDisposable
     /// protection.
     /// </para>
     /// </remarks>
-    /// <exception cref="ArgumentException">The KDF parameters are below the minimum for a new vault, or a password is not valid Unicode.</exception>
+    /// <exception cref="ArgumentException">
+    /// The new password is weaker than <see cref="MasterPasswordPolicy.MinimumScore"/>, the KDF
+    /// parameters are below the minimum for a new vault, or a password is not valid Unicode.
+    /// </exception>
     /// <exception cref="VaultChangedOnDiskException">The file was changed or removed by someone else. Nothing was written; the old password and key stay in use.</exception>
     /// <exception cref="IOException">The file cannot be written. The vault on disk is unchanged.</exception>
     /// <exception cref="UnauthorizedAccessException">The file or folder is not writable. The vault on disk is unchanged.</exception>
@@ -112,6 +116,11 @@ public sealed class UnlockedVault : IDisposable
         if (_enforceMinimum && !kdf.MeetsMinimumForNewVault)
         {
             throw new ArgumentException("The KDF parameters are below the minimum for a new vault.", nameof(kdf));
+        }
+
+        if (_enforceMinimum)
+        {
+            VaultService.EnsureAcceptableMasterPassword(newPassword, nameof(newPassword));
         }
 
         if (!VerifyPassword(currentPassword))
