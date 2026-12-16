@@ -73,6 +73,9 @@ internal static class VaultFileWriter
 
         // The new file is in place: from here on nothing may throw, or a caller (such as a
         // master password change) would think the write failed when it did not.
+
+        // Make the rename itself durable on Linux and macOS; see DirectoryFlush. Best effort.
+        _ = DirectoryFlush.TryFlush(Path.GetDirectoryName(path) ?? string.Empty);
         if (!OperatingSystem.IsWindows())
         {
             // Already 0600 from creation; set again in case something changed it. Some file

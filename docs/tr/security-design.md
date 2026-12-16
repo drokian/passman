@@ -255,9 +255,11 @@ JSON şifrelenmeden önce sıfır baytlarla bir sonraki 4 KiB katına kadar (en 
 3. Diske yazıldığından emin ol (`FileStream.Flush(flushToDisk: true)`).
 4. Kasa dosyasını yeniden oku ve SHA-256 özetini, bu oturumun dosyayı açtığında ya da en son kaydettiğinde aklında tuttuğu özetle karşılaştır. Farklıysa ya da dosya yoksa **kaydı reddet** (`VaultChangedOnDiskException`): bu arada kasayı başka biri değiştirmiştir (aşağıya bakın).
 5. Önceki sürümü `vault.passman.bak` olarak sakla, sonra geçici dosyayı tek adımda asıl dosyanın yerine taşı (`File.Replace` / üzerine yazmalı `File.Move`).
-6. Linux ve macOS'ta, bir şey değiştirmiş olabileceğine karşı dosya iznini yeniden `0600` yap (`File.SetUnixFileMode`). Bu adım elden geldiğince yapılır: bazı dosya sistemlerinde (örneğin USB bellekteki FAT) Unix izinleri yoktur ve yeni dosya yerine geçtiği anda kayıt başarılı olmuştur.
+6. Linux ve macOS'ta **klasörü** de diske yazdır (klasör üzerinde `fsync`). Bir dosyayı yeniden adlandırmak dosyayı değil klasörü değiştirir; bu adım olmazsa kayıttan hemen sonraki bir elektrik kesintisi eski kasayı geri getirebilir. Hiçbir şey bozulmaz ama son kayıt kaybolur. .NET bu iş için bir klasörü açamadığından Passman C kütüphanesinin `open`, `fsync` ve `close` fonksiyonlarını doğrudan çağırır; bu, Passman'daki tek doğrudan sistem çağrısıdır. Windows'ta böyle bir adıma gerek yoktur (NTFS üst verisini günlükler).
+7. Linux ve macOS'ta, bir şey değiştirmiş olabileceğine karşı dosya iznini yeniden `0600` yap (`File.SetUnixFileMode`).
+8. Az önce yazılan baytların SHA-256 özetini aklında tut.
 
-7. Az önce yazılan baytların SHA-256 özetini aklında tut.
+6. ve 7. adımlar elden geldiğince yapılır: yeni dosya yerine geçtiği anda kayıt başarılı olmuştur, bu yüzden bu adımlardaki bir hata yok sayılır. Bazı dosya sistemlerinde (örneğin USB bellekteki FAT) Unix izinleri yoktur ya da klasör diske yazdırılamaz.
 
 Kaydetmek KDF'i çalıştırmaz: başlık ve sarılmış kasa anahtarı aynı kalır, yalnızca yük nonce'u ve şifreli metin değişir. Herhangi bir adım başarısız olursa geçici dosya silinir ve diskteki kasa değişmez.
 
