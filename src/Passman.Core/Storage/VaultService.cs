@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using Passman.Core.Cryptography;
 using Passman.Core.FileFormat;
 using Passman.Core.Model;
+using Passman.Core.Passwords;
 
 namespace Passman.Core.Storage;
 
@@ -19,7 +20,10 @@ public static class VaultService
     /// <param name="kdf">The key derivation function, or <see langword="null"/> for <see cref="KeyDerivationFunctions.Default"/>.</param>
     /// <returns>The new vault, unlocked.</returns>
     /// <exception cref="IOException">The file already exists or cannot be written.</exception>
-    /// <exception cref="ArgumentException">The KDF parameters are below the minimum for a new vault, or the password is not valid Unicode.</exception>
+    /// <exception cref="ArgumentException">
+    /// The master password is weaker than <see cref="MasterPasswordPolicy.MinimumScore"/>, the KDF
+    /// parameters are below the minimum for a new vault, or the password is not valid Unicode.
+    /// </exception>
     public static UnlockedVault Create(string path, string masterPassword, IKeyDerivationFunction? kdf = null) =>
         CreateCore(path, masterPassword, kdf ?? KeyDerivationFunctions.Default, enforceMinimum: true);
 
@@ -29,6 +33,10 @@ public static class VaultService
         ArgumentException.ThrowIfNullOrEmpty(path);
         ArgumentNullException.ThrowIfNull(masterPassword);
         ArgumentNullException.ThrowIfNull(kdf);
+        if (enforceMinimum)
+        {
+            EnsureAcceptableMasterPassword(masterPassword, nameof(masterPassword));
+        }
 
         var fullPath = Path.GetFullPath(path);
         if (File.Exists(fullPath))
@@ -117,6 +125,16 @@ public static class VaultService
             {
                 CryptographicOperations.ZeroMemory(json);
             }
+        }
+    }
+
+    /// <summary>Refuses a master password below <see cref="MasterPasswordPolicy.MinimumScore"/>.</summary>
+    /// <exception cref="ArgumentException">The password is too weak.</exception>
+    internal static void EnsureAcceptableMasterPassword(string masterPassword, string parameterName)
+    {
+        if (!MasterPasswordPolicy.IsAcceptable(masterPassword))
+        {
+            throw new ArgumentException("The master password is too weak for a vault.", parameterName);
         }
     }
 

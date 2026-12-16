@@ -268,11 +268,12 @@ Saving does not run the KDF: the header and the wrapped vault key stay the same,
 
 ### Changing the master password
 
-1. Check the current password by unwrapping the vault key with it, exactly as when opening.
-2. Generate a new vault key, salt and nonces, and wrap the new key with the KEK derived from the new password.
-3. Save as above, with the new header and key. If the file was changed by someone else, the change is refused (saving, step 4) and nothing else happens.
-4. Only after the file is written, switch to the new key in memory and zero the old one. If the save fails, the vault stays on the old password, both on disk and in memory.
-5. Delete `vault.passman.bak`, which the old password opens ([section 4](#4-two-keys-instead-of-one)). The next save creates a new backup. If the delete fails, the password change still counts as done.
+1. Refuse a new password below the master password minimum ([section 11](#the-master-password-minimum)). This is checked first, before any key is derived.
+2. Check the current password by unwrapping the vault key with it, exactly as when opening.
+3. Generate a new vault key, salt and nonces, and wrap the new key with the KEK derived from the new password.
+4. Save as above, with the new header and key. If the file was changed by someone else, the change is refused (saving, step 4) and nothing else happens.
+5. Only after the file is written, switch to the new key in memory and zero the old one. If the save fails, the vault stays on the old password, both on disk and in memory.
+6. Delete `vault.passman.bak`, which the old password opens ([section 4](#4-two-keys-instead-of-one)). The next save creates a new backup. If the delete fails, the password change still counts as done.
 
 Why so careful? If the power fails halfway through writing, you must be left with either the old vault or the new one, **never a half-written file**. A corrupted vault with no backup means losing every password in it.
 
@@ -372,6 +373,14 @@ The meter's number for a generated passphrase differs from the generator's exact
 
 Limits, stated honestly: one English word list (no names, no Turkish words), US keyboard rows only, and no extra cost for combining many patterns. A password built from a word that is not in either list, such as `Tr0ub4dour&3`, is therefore rated higher than a real attacker's dictionary would rate it.
 
+### The master password minimum
+
+Passman refuses to create a vault, or to change its master password, when the meter rates the new password below **fair**, that is, at fewer than an estimated 2⁴⁰ guesses. `MasterPasswordPolicy` holds the rule, and `Passman.Core` checks it itself, so no user interface or other caller can skip it.
+
+Why a hard rule instead of a warning? The master password is the one secret that protects everything else. Anyone who gets a copy of the vault file (a stolen laptop, a backup, a synced folder) can try passwords offline, as fast as their hardware allows, and Passman never finds out. The slow KDF makes each guess expensive, but it cannot save a password that is among the first guesses: `P@ssw0rd2026!` is rated very weak and falls in seconds whatever the KDF. Four random words from the EFF list (`correct horse battery staple`) pass; three do not.
+
+Like the KDF minimums ([section 3](#protecting-against-hostile-files)), the rule applies only when a password is **chosen**. An existing vault with a weaker password still opens, so a vault made by an older version, or with a password the meter later rates lower, is never locked out; changing its password is then the way to fix it.
+
 ## 12. Testing the cryptography
 
 Cryptographic code fails silently: wrong output still looks random. So every primitive is tested against published **known-answer test vectors** before it is trusted:
@@ -391,6 +400,7 @@ Additional required tests:
 - Two saves of the same data produce different nonces and different ciphertexts.
 - A Lab algorithm id is refused by `Passman.Core`.
 - An interrupted save leaves the previous vault intact.
+- A master password rated below fair is refused on create and on change, before any key is derived.
 - A save is refused if another session changed or removed the file since it was opened, and it changes nothing on disk or in memory.
 
 ## 13. Glossary

@@ -270,11 +270,12 @@ Kaydetmek KDF'i çalıştırmaz: başlık ve sarılmış kasa anahtarı aynı ka
 
 ### Ana parolayı değiştirmek
 
-1. Mevcut parolayı, açarken olduğu gibi, kasa anahtarını onunla açarak doğrula.
-2. Yeni bir kasa anahtarı, tuz ve nonce'lar üret; yeni anahtarı yeni paroladan türetilen KEK ile sar.
-3. Yeni başlık ve anahtarla yukarıdaki gibi kaydet. Dosya başka biri tarafından değiştirilmişse parola değişikliği reddedilir (kaydetme, 4. adım) ve başka hiçbir şey olmaz.
-4. Bellekteki anahtarı ancak dosya yazıldıktan sonra yenisiyle değiştir ve eskisini sıfırla. Kaydetme başarısız olursa kasa hem diskte hem bellekte eski parolada kalır.
-5. Eski parolanın açtığı `vault.passman.bak` dosyasını sil ([bölüm 4](#4-bir-yerine-iki-anahtar)). Sonraki kayıt yeni bir yedek oluşturur. Silme başarısız olsa da parola değişikliği tamamlanmış sayılır.
+1. Ana parola alt sınırının altındaki yeni bir parolayı reddet ([bölüm 11](#ana-parola-alt-sınırı)). Bu, herhangi bir anahtar türetilmeden önce, ilk iş olarak kontrol edilir.
+2. Mevcut parolayı, açarken olduğu gibi, kasa anahtarını onunla açarak doğrula.
+3. Yeni bir kasa anahtarı, tuz ve nonce'lar üret; yeni anahtarı yeni paroladan türetilen KEK ile sar.
+4. Yeni başlık ve anahtarla yukarıdaki gibi kaydet. Dosya başka biri tarafından değiştirilmişse parola değişikliği reddedilir (kaydetme, 4. adım) ve başka hiçbir şey olmaz.
+5. Bellekteki anahtarı ancak dosya yazıldıktan sonra yenisiyle değiştir ve eskisini sıfırla. Kaydetme başarısız olursa kasa hem diskte hem bellekte eski parolada kalır.
+6. Eski parolanın açtığı `vault.passman.bak` dosyasını sil ([bölüm 4](#4-bir-yerine-iki-anahtar)). Sonraki kayıt yeni bir yedek oluşturur. Silme başarısız olsa da parola değişikliği tamamlanmış sayılır.
 
 Neden bu kadar dikkat? Yazma ortasında elektrik kesilirse elinizde ya eski kasa ya da yeni kasa kalmalı, **asla yarım yazılmış bir dosya değil**. Yedeği olmayan bozuk bir kasa, içindeki tüm parolaları kaybetmek demektir.
 
@@ -374,6 +375,14 @@ Gerekçeler konumlarıyla birlikte kod olarak (eşleşen metin asla değil) ve y
 
 Açıkça söylenmesi gereken sınırlar: tek bir İngilizce kelime listesi (isim yok, Türkçe kelime yok), yalnızca ABD klavye sıraları ve birçok deseni birleştirmenin ek maliyeti yok. Bu yüzden iki listede de olmayan bir kelimeden kurulmuş bir parola, örneğin `Tr0ub4dour&3`, gerçek bir saldırganın sözlüğünün vereceğinden daha yüksek değerlendirilir.
 
+### Ana parola alt sınırı
+
+Ölçer yeni parolayı **orta** derecenin altında değerlendirirse, yani tahmini deneme sayısı 2⁴⁰'tan azsa, Passman kasa oluşturmayı ya da ana parolayı değiştirmeyi reddeder. Kural `MasterPasswordPolicy` içindedir ve `Passman.Core` onu kendisi kontrol eder; böylece hiçbir arayüz ya da başka bir çağıran onu atlayamaz.
+
+Neden uyarı değil de kesin bir kural? Ana parola, geri kalan her şeyi koruyan tek sırdır. Kasa dosyasının bir kopyasını ele geçiren herkes (çalınan bir dizüstü, bir yedek, eşitlenen bir klasör) parolaları çevrimdışı, donanımının izin verdiği hızda deneyebilir ve Passman bunu hiç öğrenmez. Yavaş KDF her denemeyi pahalı kılar, ama ilk denenecekler arasındaki bir parolayı kurtaramaz: `P@ssw0rd2026!` çok zayıf sayılır ve KDF ne olursa olsun saniyeler içinde düşer. EFF listesinden rastgele dört kelime (`correct horse battery staple`) geçer; üç kelime geçmez.
+
+KDF alt sınırları gibi ([bölüm 3](#kötü-niyetli-dosyalara-karşı-koruma)) bu kural da yalnızca parola **seçilirken** uygulanır. Daha zayıf parolalı mevcut bir kasa yine açılır; böylece eski bir sürümle ya da ölçerin sonradan daha düşük değerlendirdiği bir parolayla oluşturulmuş bir kasa asla kilitli kalmaz, düzeltmenin yolu parolasını değiştirmektir.
+
 ## 12. Kriptografiyi test etmek
 
 Kriptografik kod sessizce hata yapar: yanlış çıktı da rastgele görünür. Bu yüzden her yapı taşı, güvenilmeden önce yayımlanmış **bilinen cevap test vektörleriyle** (known-answer test vectors) test edilir:
@@ -393,6 +402,7 @@ Ayrıca zorunlu testler:
 - Aynı verinin iki kaydı farklı nonce'lar ve farklı şifreli metinler üretir.
 - Bir Lab algoritma kimliği `Passman.Core` tarafından reddedilir.
 - Yarıda kesilen bir kayıt, önceki kasayı sağlam bırakır.
+- Orta derecenin altında değerlendirilen bir ana parola, oluşturmada ve değiştirmede, herhangi bir anahtar türetilmeden önce reddedilir.
 - Dosya açıldıktan sonra başka bir oturum onu değiştirmiş ya da silmişse kayıt reddedilir ve ne diskte ne de bellekte bir şey değişir.
 
 ## 13. Sözlük

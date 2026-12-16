@@ -89,6 +89,15 @@ public sealed class VaultServiceTests : IDisposable
     }
 
     [Fact]
+    public void Create_RefusesAWeakMasterPassword()
+    {
+        var ex = Assert.Throws<ArgumentException>(() => VaultService.Create(VaultPath, "new master password"));
+
+        Assert.Equal("masterPassword", ex.ParamName);
+        Assert.False(File.Exists(VaultPath));
+    }
+
+    [Fact]
     public void Create_NeverOverwritesAnExistingFile()
     {
         File.WriteAllText(VaultPath, "precious");
@@ -320,6 +329,21 @@ public sealed class VaultServiceTests : IDisposable
 
         Assert.Throws<ArgumentException>(() => vault.ChangeMasterPassword(Password, NewPassword, FastKdf));
         Assert.Equal(before, File.ReadAllBytes(VaultPath));
+    }
+
+    [Fact]
+    public void ChangeMasterPassword_OnAVaultOpenedNormally_RefusesAWeakNewPassword()
+    {
+        CreateFast(VaultPath).Dispose();
+        using var vault = OpenOrFail();
+        var before = File.ReadAllBytes(VaultPath);
+
+        // Refused before the KDF runs: even the current password is not checked.
+        var ex = Assert.Throws<ArgumentException>(() => vault.ChangeMasterPassword(Password, "password", Pbkdf2Sha256Kdf.Default));
+
+        Assert.Equal("newPassword", ex.ParamName);
+        Assert.Equal(before, File.ReadAllBytes(VaultPath));
+        OpenOrFail(Password).Dispose();
     }
 
     [Fact]
