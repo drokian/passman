@@ -46,10 +46,10 @@ public static class VaultService
                 : VaultHeader.CreateWithoutMinimum(kdf, password, vaultKey);
             var content = new Vault { CreatedUtc = TruncateToSeconds(DateTime.UtcNow) };
 
-            VaultFileWriter.Write(fullPath, header, vaultKey, content, replaceExisting: false);
+            var fileHash = VaultFileWriter.Write(fullPath, header, vaultKey, content, expectedFileHash: null);
 
             // The UnlockedVault now owns vaultKey; it is zeroed on Lock.
-            return new UnlockedVault(fullPath, header, vaultKey, content, enforceMinimum);
+            return new UnlockedVault(fullPath, header, vaultKey, content, fileHash, enforceMinimum);
         }
         catch
         {
@@ -86,7 +86,8 @@ public static class VaultService
         ArgumentNullException.ThrowIfNull(masterPassword);
 
         var fullPath = Path.GetFullPath(path);
-        var file = VaultFile.Parse(ReadVaultBytes(fullPath));
+        var bytes = VaultFileWriter.ReadVaultBytes(fullPath);
+        var file = VaultFile.Parse(bytes);
 
         var vaultKey = CryptoSizes.AllocateKeyBuffer();
         var password = PasswordEncoding.GetBytes(masterPassword);
@@ -101,7 +102,7 @@ public static class VaultService
             }
 
             var content = VaultPayload.Deserialize(json!);
-            vault = new UnlockedVault(fullPath, file.Header, vaultKey, content, enforceMinimum: true);
+            vault = new UnlockedVault(fullPath, file.Header, vaultKey, content, VaultFileWriter.HashFile(bytes), enforceMinimum: true);
             return true;
         }
         catch
@@ -117,23 +118,6 @@ public static class VaultService
                 CryptographicOperations.ZeroMemory(json);
             }
         }
-    }
-
-    /// <summary>
-    /// Reads the file after checking its size, so a hostile file cannot make Passman read
-    /// gigabytes into memory.
-    /// </summary>
-    private static byte[] ReadVaultBytes(string path)
-    {
-        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-        if (stream.Length > VaultFile.MaximumFileSize)
-        {
-            throw new VaultFormatException(VaultFormatError.FileTooLarge);
-        }
-
-        var bytes = new byte[stream.Length];
-        stream.ReadExactly(bytes);
-        return bytes;
     }
 
     /// <summary>The payload stores dates to the second (ISO 8601 with <c>Z</c>).</summary>

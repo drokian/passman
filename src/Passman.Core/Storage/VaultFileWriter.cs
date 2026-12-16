@@ -26,11 +26,14 @@ internal static class VaultFileWriter
     /// <param name="header">The header with the wrapped vault key.</param>
     /// <param name="vaultKey">The vault key that <paramref name="header"/> wraps.</param>
     /// <param name="content">The vault content.</param>
-    /// <param name="replaceExisting">
-    /// <see langword="true"/> to replace the existing file and keep it as <c>.bak</c>;
-    /// <see langword="false"/> to create a new file and fail if one exists.
+    /// <param name="expectedFileHash">
+    /// <see langword="null"/> to create a new file and fail if one exists. Otherwise the
+    /// SHA-256 of the file as this session last read or wrote it: the existing file is replaced
+    /// and kept as <c>.bak</c>, but only if it still has this hash.
     /// </param>
-    public static void Write(string path, VaultHeader header, ReadOnlySpan<byte> vaultKey, Vault content, bool replaceExisting)
+    /// <returns>The SHA-256 of the bytes written, to pass as <paramref name="expectedFileHash"/> next time.</returns>
+    /// <exception cref="VaultChangedOnDiskException">The file on disk no longer has <paramref name="expectedFileHash"/>, or is gone. Nothing was written.</exception>
+    public static byte[] Write(string path, VaultHeader header, ReadOnlySpan<byte> vaultKey, Vault content, byte[]? expectedFileHash)
     {
         var json = VaultPayload.Serialize(content);
         byte[] file;
@@ -48,8 +51,12 @@ internal static class VaultFileWriter
         {
             WriteTemporaryFile(temporaryPath, file);
 
-            if (replaceExisting)
+            if (expectedFileHash is not null)
             {
+                // Checked as late as possible, right before the replace, to keep the window in
+                // which another writer could slip in as short as possible (milliseconds).
+                EnsureUnchanged(path, expectedFileHash);
+
                 // One step: the old file becomes .bak and the new one takes its name.
                 File.Replace(temporaryPath, path, path + BackupExtension);
             }
@@ -78,6 +85,53 @@ internal static class VaultFileWriter
             {
                 // Best effort only; the save has already succeeded.
             }
+        }
+
+        return SHA256.HashData(file);
+    }
+
+    /// <summary>The SHA-256 that identifies one version of a vault file.</summary>
+    /// <remarks>
+    /// A hash of the whole file, not its modification time: timestamps can be coarse (2 seconds
+    /// on FAT) or copied by sync tools, while every save writes a new random nonce, so two saves
+    /// never produce the same bytes.
+    /// </remarks>
+    public static byte[] HashFile(ReadOnlySpan<byte> file) => SHA256.HashData(file);
+
+    /// <summary>
+    /// Reads a whole vault file, refusing one larger than <see cref="VaultFile.MaximumFileSize"/>
+    /// before allocating memory for it.
+    /// </summary>
+    /// <exception cref="VaultFormatException">The file is larger than the limit (<see cref="VaultFormatError.FileTooLarge"/>).</exception>
+    public static byte[] ReadVaultBytes(string path)
+    {
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+        if (stream.Length > VaultFile.MaximumFileSize)
+        {
+            throw new VaultFormatException(VaultFormatError.FileTooLarge);
+        }
+
+        var bytes = new byte[stream.Length];
+        stream.ReadExactly(bytes);
+        return bytes;
+    }
+
+    private static void EnsureUnchanged(string path, byte[] expectedFileHash)
+    {
+        byte[] current;
+        try
+        {
+            current = ReadVaultBytes(path);
+        }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException or VaultFormatException)
+        {
+            // Removed, moved away or replaced with something that is not this vault.
+            throw new VaultChangedOnDiskException("The vault file was removed or replaced since it was opened. Nothing was saved.", ex);
+        }
+
+        if (!CryptographicOperations.FixedTimeEquals(HashFile(current), expectedFileHash))
+        {
+            throw new VaultChangedOnDiskException();
         }
     }
 
