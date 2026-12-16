@@ -359,6 +359,138 @@ public sealed class VaultEditingTests : IDisposable
         Assert.Equal(EntryItemViewModel.Mask, page.SelectedEntry.SecretDisplay);
     }
 
+    // ----- Search -----
+
+    // Two projects with two entries each; one title appears in both.
+    private VaultViewModel PageWithTwoProjects()
+    {
+        var page = Page(CreateVault());
+        AddProject(page, "web");
+        AddEntry(page, "Database");
+        AddEntry(page, "SMTP");
+        AddProject(page, "api");
+        AddEntry(page, "Database");
+        AddEntry(page, "Stripe key", secret: "smtp-looking-secret");
+        return page;
+    }
+
+    [Fact]
+    public void Search_ListsMatchesFromAllProjectsWithTheirProjectNames()
+    {
+        var page = PageWithTwoProjects();
+
+        page.SearchText = "data";
+
+        Assert.True(page.IsSearching);
+        Assert.Equal("Search results", page.EntriesHeading);
+        Assert.Equal([("Database", "api"), ("Database", "web")], page.Entries.Select(e => (e.Title, e.ProjectName)));
+        Assert.All(page.Entries, e => Assert.True(e.ShowProjectName));
+        Assert.False(page.NewEntryCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public void Search_DoesNotLookAtSecrets()
+    {
+        var page = PageWithTwoProjects();
+
+        page.SearchText = "smtp";
+
+        Assert.Equal(["SMTP"], page.Entries.Select(e => e.Title));
+
+        page.SearchText = "looking";
+
+        Assert.Empty(page.Entries);
+        Assert.True(page.ShowNoMatches);
+        Assert.False(page.ShowNoEntries);
+    }
+
+    [Fact]
+    public void Search_Cleared_ShowsTheSelectedProjectAgain()
+    {
+        var page = PageWithTwoProjects();
+        Assert.Equal("api", page.SelectedProject!.Name);
+
+        page.SearchText = "smtp";
+        page.SearchText = string.Empty;
+
+        Assert.False(page.IsSearching);
+        Assert.Equal("Entries", page.EntriesHeading);
+        Assert.Equal(["Database", "Stripe key"], page.Entries.Select(e => e.Title));
+        Assert.All(page.Entries, e => Assert.False(e.ShowProjectName));
+    }
+
+    [Fact]
+    public void Search_SelectsNoProjectSoTheProjectButtonsWait()
+    {
+        var page = PageWithTwoProjects();
+
+        page.SearchText = "data";
+
+        Assert.Null(page.SelectedProject);
+        Assert.False(page.EditProjectCommand.CanExecute(null));
+        Assert.False(page.DeleteProjectCommand.CanExecute(null));
+        Assert.False(page.ShowSelectProject);
+        Assert.Equal(2, page.Entries.Count);
+    }
+
+    [Fact]
+    public void Search_NewProjectWhileSearching_IsShownWhenTheSearchEnds()
+    {
+        var page = PageWithTwoProjects();
+        page.SearchText = "data";
+
+        AddProject(page, "new one");
+
+        Assert.True(page.IsSearching);
+        Assert.Null(page.SelectedProject);
+        page.SearchText = string.Empty;
+        Assert.Equal("new one", page.SelectedProject!.Name);
+    }
+
+    [Fact]
+    public void Search_ChoosingAProjectEndsIt()
+    {
+        var page = PageWithTwoProjects();
+        page.SearchText = "smtp";
+
+        page.SelectedProject = page.Projects.Single(p => p.Name == "web");
+
+        Assert.Equal(string.Empty, page.SearchText);
+        Assert.Equal(["Database", "SMTP"], page.Entries.Select(e => e.Title));
+    }
+
+    [Fact]
+    public void Search_EditingAResult_ChangesItInItsOwnProject()
+    {
+        var page = PageWithTwoProjects();
+        page.SearchText = "smtp";
+        page.SelectedEntry = page.Entries.Single();
+
+        page.EditEntryCommand.Execute(null);
+        page.EntryEditor!.Title = "SMTP relay";
+        page.EntryEditor.SaveCommand.Execute(null);
+
+        Assert.Equal("SMTP relay", page.SelectedEntry!.Title);
+        var web = Open().Content.Projects.Single(p => p.Name == "web");
+        Assert.Contains(web.Entries, e => e.Title == "SMTP relay");
+        Assert.Equal(2, web.Entries.Count);
+    }
+
+    [Fact]
+    public void Search_DeletingAResult_RemovesItFromItsOwnProject()
+    {
+        var page = PageWithTwoProjects();
+        page.SearchText = "smtp";
+        page.SelectedEntry = page.Entries.Single();
+
+        page.DeleteEntryCommand.Execute(null);
+        page.ConfirmDeleteEntryCommand.Execute(null);
+
+        Assert.Empty(page.Entries);
+        Assert.Equal("Entries: 1", page.Projects.Single(p => p.Name == "web").EntryCountText);
+        Assert.Single(Open().Content.Projects.Single(p => p.Name == "web").Entries);
+    }
+
     // ----- Refused and failed saves -----
 
     // Another session saves first, so this page's next save is refused.

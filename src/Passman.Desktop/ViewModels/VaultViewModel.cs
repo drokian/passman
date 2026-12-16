@@ -32,6 +32,16 @@ public sealed partial class VaultViewModel : ViewModelBase, IDisposable
     private readonly UnlockedVault _vault;
     private PendingDiscard _pendingDiscard;
 
+    // The project that holds the entry in the open entry form.
+    private Project? _editingProject;
+
+    // Set while the project list is rebuilt, so re-selecting a project does not end a search.
+    private bool _refreshingProjects;
+
+    // The project that was selected when a search started, selected again when it ends.
+    private Project? _projectBeforeSearch;
+    private bool _wasSearching;
+
     /// <summary>Shows <paramref name="vault"/>; this page owns it and locks it when it goes away.</summary>
     /// <param name="navigator">Switches pages.</param>
     /// <param name="dialogs">The file dialogs, for "Save as".</param>
@@ -79,6 +89,19 @@ public sealed partial class VaultViewModel : ViewModelBase, IDisposable
 
     /// <summary>The entries of the selected project, sorted by title.</summary>
     public ObservableCollection<EntryItemViewModel> Entries { get; } = [];
+
+    /// <summary>
+    /// The search text. While it is not blank, the entry list shows matching entries from all
+    /// projects instead of the selected project's entries (see <see cref="EntrySearch"/>).
+    /// </summary>
+    [ObservableProperty]
+    private string _searchText = string.Empty;
+
+    /// <summary>Whether a search is active.</summary>
+    public bool IsSearching => !string.IsNullOrWhiteSpace(SearchText);
+
+    /// <summary>The heading of the entry list.</summary>
+    public string EntriesHeading => IsSearching ? Strings.Vault_SearchResults : Strings.Vault_Entries;
 
     /// <summary>The selected project.</summary>
     [ObservableProperty]
@@ -138,10 +161,13 @@ public sealed partial class VaultViewModel : ViewModelBase, IDisposable
     public bool HasProjects => Projects.Count > 0;
 
     /// <summary>Whether to say that a project must be selected first.</summary>
-    public bool ShowSelectProject => HasProjects && SelectedProject is null;
+    public bool ShowSelectProject => HasProjects && SelectedProject is null && !IsSearching;
 
     /// <summary>Whether to say that the selected project has no entries.</summary>
-    public bool ShowNoEntries => SelectedProject is not null && Entries.Count == 0;
+    public bool ShowNoEntries => !IsSearching && SelectedProject is not null && Entries.Count == 0;
+
+    /// <summary>Whether to say that nothing matches the search.</summary>
+    public bool ShowNoMatches => IsSearching && Entries.Count == 0;
 
     /// <summary>Whether the details of the selected entry are shown.</summary>
     public bool ShowEntryDetails => EntryEditor is null && SelectedEntry is not null;
@@ -182,9 +208,41 @@ public sealed partial class VaultViewModel : ViewModelBase, IDisposable
     /// <summary>Zeroes the vault key and forgets the decrypted content.</summary>
     public void Dispose() => _vault.Lock();
 
+    partial void OnSearchTextChanged(string value)
+    {
+        var keepEntry = SelectedEntry?.Model;
+        if (IsSearching && !_wasSearching)
+        {
+            // Results come from all projects: no project is selected while searching, so the
+            // project buttons cannot act on a project the results are not limited to.
+            _projectBeforeSearch = SelectedProject?.Model;
+            SelectProjectQuietly(null);
+        }
+        else if (!IsSearching && _wasSearching && SelectedProject is null)
+        {
+            SelectProjectQuietly(_projectBeforeSearch);
+        }
+
+        _wasSearching = IsSearching;
+        RefreshEntries(select: keepEntry);
+        OnPropertyChanged(nameof(IsSearching));
+        OnPropertyChanged(nameof(EntriesHeading));
+        OnPropertyChanged(nameof(ShowSelectProject));
+        RefreshCommands();
+    }
+
     partial void OnSelectedProjectChanged(ProjectItemViewModel? value)
     {
-        RefreshEntries(select: null);
+        if (IsSearching && value is not null && !_refreshingProjects)
+        {
+            // Choosing a project ends the search and shows that project's entries.
+            SearchText = string.Empty;
+        }
+        else
+        {
+            RefreshEntries(select: null);
+        }
+
         OnPropertyChanged(nameof(ShowSelectProject));
         OnPropertyChanged(nameof(ProjectDeleteQuestion));
         RefreshCommands();
@@ -267,10 +325,18 @@ public sealed partial class VaultViewModel : ViewModelBase, IDisposable
     // ----- Entries -----
 
     [RelayCommand(CanExecute = nameof(CanAddEntry))]
-    private void NewEntry() => EntryEditor = new EntryEditorViewModel(null, SaveEntry, CloseForms);
+    private void NewEntry()
+    {
+        _editingProject = SelectedProject!.Model;
+        EntryEditor = new EntryEditorViewModel(null, SaveEntry, CloseForms);
+    }
 
     [RelayCommand(CanExecute = nameof(CanChangeEntry))]
-    private void EditEntry() => EntryEditor = new EntryEditorViewModel(SelectedEntry!.Model, SaveEntry, CloseForms);
+    private void EditEntry()
+    {
+        _editingProject = SelectedEntry!.Project;
+        EntryEditor = new EntryEditorViewModel(SelectedEntry.Model, SaveEntry, CloseForms);
+    }
 
     [RelayCommand(CanExecute = nameof(CanChangeEntry))]
     private void DeleteEntry() => IsConfirmingEntryDelete = true;
@@ -278,11 +344,11 @@ public sealed partial class VaultViewModel : ViewModelBase, IDisposable
     [RelayCommand]
     private void ConfirmDeleteEntry()
     {
-        if (SelectedProject is { } project && SelectedEntry is { } entry)
+        if (SelectedEntry is { } entry)
         {
-            project.Model.Entries.Remove(entry.Model);
+            entry.Project.Entries.Remove(entry.Model);
             TrySave();
-            project.Refresh();
+            RefreshProjectItem(entry.Project);
             RefreshEntries(select: null);
         }
 
@@ -298,7 +364,7 @@ public sealed partial class VaultViewModel : ViewModelBase, IDisposable
 
     private void SaveEntry(EntryEditorViewModel editor)
     {
-        var project = SelectedProject;
+        var project = _editingProject;
         if (project is null)
         {
             return;
@@ -309,7 +375,7 @@ public sealed partial class VaultViewModel : ViewModelBase, IDisposable
         if (entry is null)
         {
             entry = editor.CreateEntry(now);
-            project.Model.Entries.Add(entry);
+            project.Entries.Add(entry);
         }
         else
         {
@@ -318,7 +384,7 @@ public sealed partial class VaultViewModel : ViewModelBase, IDisposable
 
         TrySave();
         EntryEditor = null;
-        project.Refresh();
+        RefreshProjectItem(project);
         RefreshEntries(select: entry);
     }
 
@@ -438,7 +504,7 @@ public sealed partial class VaultViewModel : ViewModelBase, IDisposable
 
     private bool CanChangeProject() => IsIdle && SelectedProject is not null;
 
-    private bool CanAddEntry() => IsIdle && SelectedProject is not null;
+    private bool CanAddEntry() => IsIdle && SelectedProject is not null && !IsSearching;
 
     private bool CanChangeEntry() => IsIdle && SelectedEntry is not null;
 
@@ -476,9 +542,17 @@ public sealed partial class VaultViewModel : ViewModelBase, IDisposable
             Projects.Add(new ProjectItemViewModel(project));
         }
 
+        if (IsSearching)
+        {
+            // Stays unselected until the search ends; then this project is shown.
+            _projectBeforeSearch = select;
+            select = null;
+        }
+
         // Set to null first, so the entry list is rebuilt even if the same project is selected again.
-        SelectedProject = null;
-        SelectedProject = Projects.FirstOrDefault(p => ReferenceEquals(p.Model, select));
+        SelectProjectQuietly(null);
+        SelectProjectQuietly(select);
+
         OnPropertyChanged(nameof(HasProjects));
         OnPropertyChanged(nameof(ShowSelectProject));
     }
@@ -487,18 +561,48 @@ public sealed partial class VaultViewModel : ViewModelBase, IDisposable
     {
         var comparer = StringComparer.Create(CultureInfo.CurrentCulture, ignoreCase: true);
         Entries.Clear();
-        if (SelectedProject is { } project)
+        if (IsSearching)
         {
-            foreach (var entry in project.Model.Entries.OrderBy(e => e.Title, comparer))
+            var matches =
+                from project in _vault.Content.Projects
+                from entry in project.Entries
+                where EntrySearch.Matches(project, entry, SearchText)
+                select new EntryItemViewModel(entry, project, showProjectName: true);
+            foreach (var match in matches.OrderBy(m => m.Title, comparer).ThenBy(m => m.ProjectName, comparer))
             {
-                Entries.Add(new EntryItemViewModel(entry));
+                Entries.Add(match);
+            }
+        }
+        else if (SelectedProject is { } selected)
+        {
+            foreach (var entry in selected.Model.Entries.OrderBy(e => e.Title, comparer))
+            {
+                Entries.Add(new EntryItemViewModel(entry, selected.Model, showProjectName: false));
             }
         }
 
         SelectedEntry = Entries.FirstOrDefault(e => ReferenceEquals(e.Model, select));
         OnPropertyChanged(nameof(ShowNoEntries));
+        OnPropertyChanged(nameof(ShowNoMatches));
         OnPropertyChanged(nameof(ShowSelectEntry));
     }
+
+    // Selects a project without ending a search.
+    private void SelectProjectQuietly(Project? project)
+    {
+        _refreshingProjects = true;
+        try
+        {
+            SelectedProject = Projects.FirstOrDefault(p => ReferenceEquals(p.Model, project));
+        }
+        finally
+        {
+            _refreshingProjects = false;
+        }
+    }
+
+    private void RefreshProjectItem(Project project) =>
+        Projects.FirstOrDefault(p => ReferenceEquals(p.Model, project))?.Refresh();
 
     /// <summary>The payload stores dates to the second, in UTC.</summary>
     private static DateTime NowUtc()
