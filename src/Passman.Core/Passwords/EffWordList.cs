@@ -31,9 +31,13 @@ internal static class EffWordList
     internal const string ResourceName = "Passman.Core.Passwords.eff_large_wordlist.txt";
 
     private static readonly Lazy<string[]> LazyWords = new(Load);
+    private static readonly Lazy<HashSet<string>> LazyWordSet = new(() => new HashSet<string>(LazyWords.Value, StringComparer.Ordinal));
 
     /// <summary>The words in list order.</summary>
     public static IReadOnlyList<string> Words => LazyWords.Value;
+
+    /// <summary>The words as a set, for the strength estimator's dictionary lookups.</summary>
+    public static HashSet<string> WordSet => LazyWordSet.Value;
 
     /// <summary>The embedded file exactly as stored, for the integrity test.</summary>
     internal static byte[] ReadResourceBytes()

@@ -2,7 +2,7 @@
 
 [English](../security-design.md) | **Türkçe**
 
-> **Durum:** İncelemeye açık taslak (format sürümü 1). Anahtar türetme fonksiyonları (bölüm 3), AES-256-GCM (bölüm 5), iki anahtar yapısı (bölüm 4), ikili dosya formatı ve yük (bölüm 6) açma ve kaydetme (bölüm 7) ile parola üretici (bölüm 11) `Passman.Core` içinde (`Passman.Core.Cryptography`, `Passman.Core.FileFormat`, `Passman.Core.Model`, `Passman.Core.Storage`, `Passman.Core.Passwords`) kodlandı; geri kalanı henüz kodlanmadı. Bu belgedeki değişiklikler de kod gibi pull request ile yapılır.
+> **Durum:** İncelemeye açık taslak (format sürümü 1). Anahtar türetme fonksiyonları (bölüm 3), AES-256-GCM (bölüm 5), iki anahtar yapısı (bölüm 4), ikili dosya formatı ve yük (bölüm 6) açma ve kaydetme (bölüm 7) ile parola üretici ve güç ölçer (bölüm 11) `Passman.Core` içinde (`Passman.Core.Cryptography`, `Passman.Core.FileFormat`, `Passman.Core.Model`, `Passman.Core.Storage`, `Passman.Core.Passwords`) kodlandı; geri kalanı henüz kodlanmadı. Bu belgedeki değişiklikler de kod gibi pull request ile yapılır.
 
 Bu belge Passman'ın gizli bilgilerinizi nasıl koruduğunu ve her kararın *neden* alındığını anlatır. Bir ders gibi yazıldı: kriptografi bilgisi olmadan okuyup bir parola yöneticisinin nasıl çalıştığını anlayabilmelisiniz.
 
@@ -341,6 +341,28 @@ Bir parola *N* olasılık arasından tamamen rastgele seçildiyse log₂(*N*) bi
 
 Entropi formülleri yalnızca *rastgele üretilmiş* parolalar için geçerlidir. İnsanların seçtiği parolalar uzunluklarının düşündürdüğünden çok daha zayıftır (`P@ssw0rd2026!` 13 karakterdir ama her saldırganın sözlüğünde vardır). Bu yüzden güç ölçer ayrıca yaygın parolalara, sözlük kelimelerine, klavye desenlerine (`qwerty`), tekrar eden ve ardışık karakterlere, yıllara ve tarihlere, yaygın harf değişimlerine (`a` yerine `@`) bakar. Parolanın yalnızca zayıf *olduğunu* değil, *neden* zayıf olduğunu da açıklar.
 
+Nasıl tahmin eder (`PasswordStrengthEstimator`, zxcvbn'in fikrini daha küçük bir biçimde izler):
+
+1. Parolanın, saldırganın tek parça olarak tahmin edeceği her bölümünü bulur ve ona bir maliyet verir; maliyet, gereken tahmin sayısının log₂'sidir: yaygın bir parola, en yaygın 10.000 parolalık listedeki (zxcvbn'den, bkz. `THIRD-PARTY-NOTICES.md`) sırasının log₂'si kadar; EFF listesinden bir kelime log₂ 7.776 ≈ 12,9 bit; bir yıl (1900–2099) log₂ 200 ≈ 7,6 bit; bir tarih yaklaşık 16 bit; ardışık karakterler, tekrarlar ve klavye sıraları birkaç bit tutar. Bir kelimedeki büyük harfler alışılmış kalıplarda (ilk harf, son harf, tümü büyük) bir bit, harf yerine kullanılan her benzer sembol (`a` yerine `@`, `o` yerine `0`, `i` ya da `l` yerine `1`) bir bit ekler.
+2. Kelimeler arasındaki ayırıcı az tutar: boşluk bir bit, `-`, `_`, `.` veya `,` log₂ 5 bit. `correcthorsebatterystaple` yerine `correct horse battery staple` yazmak saldırgan için neredeyse hiçbir şey değiştirmez, bu yüzden dereceyi yükseltmemelidir. Geri kalan her karakter, parolanın kullandığı alfabenin log₂'si kadar tutar (örneğin harf ve rakam için 62).
+3. Parolanın tamamını örtmenin en ucuz yolu tahmindir, çünkü saldırgan en kolay yolu seçer. Bu sayede içinde rastlantıyla `abc` geçen rastgele bir parola yalnızca bu rastlantının kazandırdığı birkaç biti kaybeder.
+
+Sonuç entropi olarak değil, tahmini deneme sayısının log₂'si olarak bildirilir ve beş basamakta derecelendirilir. Eşikler, hızlı bir özet fonksiyonuyla korunan bir dosyaya çevrimdışı saldırıyı varsayar; bu, Passman dışında saklanan parolalar için en kötü durumdur:
+
+| Derece | Tahmini deneme sayısı |
+|---|---|
+| Çok zayıf | 2²⁰'den az (yaklaşık bir milyon) |
+| Zayıf | 2⁴⁰'tan az (yaklaşık bir trilyon) |
+| Orta | 2⁶⁰'tan az |
+| Güçlü | 2⁸⁰'den az |
+| Çok güçlü | 2⁸⁰ veya daha fazla |
+
+Gerekçeler konumlarıyla birlikte kod olarak (eşleşen metin asla değil) ve yalnızca derece "güçlü"nün altındayken döndürülür; böylece güçlü bir üretilmiş parolada zararsız ayrıntılar için uyarı gösterilmez. Desen araması yalnızca ilk 100 karakterde yapılır, bu sayede ölçer her tuş vuruşunda çalışabilir.
+
+Ölçerin üretilmiş bir parola cümlesi için verdiği sayı, üreticinin hesapladığı kesin entropiden farklıdır (bölüm 11, "Üretici"): ölçer cümlenin üretildiğini bilmez, bu yüzden her kelimeyi içinde geçtiği en ucuz listeye göre fiyatlandırır ve bazı EFF kelimeleri aynı zamanda yaygın paroladır.
+
+Açıkça söylenmesi gereken sınırlar: tek bir İngilizce kelime listesi (isim yok, Türkçe kelime yok), yalnızca ABD klavye sıraları ve birçok deseni birleştirmenin ek maliyeti yok. Bu yüzden iki listede de olmayan bir kelimeden kurulmuş bir parola, örneğin `Tr0ub4dour&3`, gerçek bir saldırganın sözlüğünün vereceğinden daha yüksek değerlendirilir.
+
 ## 12. Kriptografiyi test etmek
 
 Kriptografik kod sessizce hata yapar: yanlış çıktı da rastgele görünür. Bu yüzden her yapı taşı, güvenilmeden önce yayımlanmış **bilinen cevap test vektörleriyle** (known-answer test vectors) test edilir:
@@ -386,3 +408,4 @@ Ayrıca zorunlu testler:
 - .NET kriptografi modeli — <https://learn.microsoft.com/dotnet/standard/security/cryptography-model>
 - `SecureString` neden kullanılmamalı — <https://github.com/dotnet/platform-compat/blob/master/docs/DE0001.md>
 - EFF zarla üretilen parola cümleleri ve kelime listeleri — <https://www.eff.org/dice>
+- Wheeler, *zxcvbn: Low-Budget Password Strength Estimation*, USENIX Security 2016 — <https://www.usenix.org/conference/usenixsecurity16/technical-sessions/presentation/wheeler>

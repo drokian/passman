@@ -2,7 +2,7 @@
 
 **English** | [Türkçe](tr/security-design.md)
 
-> **Status:** Draft for review (format version 1). The key derivation functions (section 3), AES-256-GCM (section 5), the two keys (section 4), the binary file format and the payload (section 6), opening and saving (section 7) and the password generator (section 11) are implemented in `Passman.Core` (`Passman.Core.Cryptography`, `Passman.Core.FileFormat`, `Passman.Core.Model`, `Passman.Core.Storage`, `Passman.Core.Passwords`); the rest is not implemented yet. Changes to this document are made through pull requests, like code.
+> **Status:** Draft for review (format version 1). The key derivation functions (section 3), AES-256-GCM (section 5), the two keys (section 4), the binary file format and the payload (section 6), opening and saving (section 7) and the password generator and strength meter (section 11) are implemented in `Passman.Core` (`Passman.Core.Cryptography`, `Passman.Core.FileFormat`, `Passman.Core.Model`, `Passman.Core.Storage`, `Passman.Core.Passwords`); the rest is not implemented yet. Changes to this document are made through pull requests, like code.
 
 This document explains how Passman protects your secrets and *why* each decision was made. It is written as a lesson: you should be able to read it without prior cryptography knowledge and come away understanding how a password manager works.
 
@@ -339,6 +339,28 @@ If a password is chosen uniformly at random from *N* possibilities, it has log�
 
 Entropy formulas only apply to *randomly generated* passwords. Human-chosen passwords are far weaker than their length suggests (`P@ssw0rd2026!` is 13 characters but appears in every attacker's dictionary). The strength meter therefore also looks for common passwords, dictionary words, keyboard patterns (`qwerty`), repeated and sequential characters, years and dates, and common substitutions (`@` for `a`). It explains *why* a password is weak, not only *that* it is.
 
+How it estimates (`PasswordStrengthEstimator`, following the idea of zxcvbn in a smaller form):
+
+1. Find every part of the password an attacker would guess as a unit and give it a cost, log₂ of the guesses needed: a common password costs log₂ of its rank in a list of the 10,000 most common passwords (from zxcvbn, see `THIRD-PARTY-NOTICES.md`); a word from the EFF list costs log₂ 7,776 ≈ 12.9 bits; a year (1900–2099) log₂ 200 ≈ 7.6 bits; a date about 16 bits; sequences, repetitions and keyboard rows a few bits. Capital letters in a word add one bit for the usual patterns (first letter, last letter, all capitals), and each look-alike symbol (`@` for `a`, `0` for `o`, `1` for `i` or `l`) adds one bit.
+2. A separator between words costs little: one bit for a space, log₂ 5 for `-`, `_`, `.` or `,`. Typing `correct horse battery staple` instead of `correcthorsebatterystaple` changes almost nothing for an attacker, so it must not raise the score. Any other character costs log₂ of the alphabet the password uses (for example 62 for letters and digits).
+3. The cheapest way to cover the whole password is the estimate, because an attacker takes the easiest path. This also means that a random password that happens to contain `abc` loses only the few bits the accident saves.
+
+The result is reported as log₂ of the estimated guesses, not as entropy, and rated in five steps. The thresholds assume an offline attack on a file protected by a fast hash, the worst case for passwords stored outside Passman:
+
+| Score | Estimated guesses |
+|---|---|
+| Very weak | fewer than 2²⁰ (about a million) |
+| Weak | fewer than 2⁴⁰ (about a trillion) |
+| Fair | fewer than 2⁶⁰ |
+| Strong | fewer than 2⁸⁰ |
+| Very strong | 2⁸⁰ or more |
+
+Reasons are returned as codes with positions (never the matched text) and only when the score is below "strong", so a strong generated password is not shown warnings about harmless details. Only the first 100 characters are searched for patterns, so the meter can run on every keystroke.
+
+The meter's number for a generated passphrase differs from the generator's exact entropy (section 11, "The generator"): the meter does not know the phrase was generated, so it prices each word by the cheapest list it appears in, and some EFF words are also common passwords.
+
+Limits, stated honestly: one English word list (no names, no Turkish words), US keyboard rows only, and no extra cost for combining many patterns. A password built from a word that is not in either list, such as `Tr0ub4dour&3`, is therefore rated higher than a real attacker's dictionary would rate it.
+
 ## 12. Testing the cryptography
 
 Cryptographic code fails silently: wrong output still looks random. So every primitive is tested against published **known-answer test vectors** before it is trusted:
@@ -384,3 +406,4 @@ Additional required tests:
 - .NET cryptography model — <https://learn.microsoft.com/dotnet/standard/security/cryptography-model>
 - Why `SecureString` should not be used — <https://github.com/dotnet/platform-compat/blob/master/docs/DE0001.md>
 - EFF dice-generated passphrases and word lists — <https://www.eff.org/dice>
+- Wheeler, *zxcvbn: Low-Budget Password Strength Estimation*, USENIX Security 2016 — <https://www.usenix.org/conference/usenixsecurity16/technical-sessions/presentation/wheeler>
