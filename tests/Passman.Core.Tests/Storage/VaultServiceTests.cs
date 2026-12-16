@@ -508,6 +508,102 @@ public sealed class VaultServiceTests : IDisposable
         Assert.Single(reopened.Content.Projects);
     }
 
+    [Fact]
+    public void SaveAs_AfterARefusedSave_KeepsBothVersions()
+    {
+        using var first = CreateFast(VaultPath);
+        using var second = OpenOrFail();
+        first.Content.Projects.Add(SampleProject());
+        first.Save();
+        var afterFirst = File.ReadAllBytes(VaultPath);
+
+        second.Content.Projects.Add(SampleProject());
+        second.Content.Projects.Add(SampleProject());
+        Assert.Throws<VaultChangedOnDiskException>(second.Save);
+        var copyPath = _dir.File("copy.passman");
+        second.SaveAs(copyPath);
+
+        Assert.Equal(copyPath, second.Path);
+        Assert.Equal(afterFirst, File.ReadAllBytes(VaultPath));
+        Assert.False(File.Exists(copyPath + ".tmp"));
+        Assert.False(File.Exists(copyPath + ".bak"));
+        Assert.True(VaultService.TryOpen(copyPath, Password, out var copy));
+        using (copy)
+        {
+            Assert.Equal(2, copy!.Content.Projects.Count);
+        }
+    }
+
+    [Fact]
+    public void SaveAs_ThenSave_WritesTheNewFileOnly()
+    {
+        using var vault = CreateFast(VaultPath);
+        var original = File.ReadAllBytes(VaultPath);
+        var copyPath = _dir.File("copy.passman");
+        vault.SaveAs(copyPath);
+
+        vault.Content.Projects.Add(SampleProject());
+        vault.Save();
+
+        Assert.Equal(original, File.ReadAllBytes(VaultPath));
+        Assert.True(File.Exists(copyPath + ".bak"));
+        Assert.True(VaultService.TryOpen(copyPath, Password, out var copy));
+        using (copy)
+        {
+            Assert.Single(copy!.Content.Projects);
+        }
+    }
+
+    [Fact]
+    public void SaveAs_UsesTheSamePasswordAndANewPayloadNonce()
+    {
+        using var vault = CreateFast(VaultPath);
+        var copyPath = _dir.File("copy.passman");
+
+        vault.SaveAs(copyPath);
+
+        var original = File.ReadAllBytes(VaultPath);
+        var copy = File.ReadAllBytes(copyPath);
+        Assert.Equal(original.AsSpan(0, PayloadNonceOffset).ToArray(), copy.AsSpan(0, PayloadNonceOffset).ToArray());
+        Assert.NotEqual(original.AsSpan(PayloadNonceOffset, 12).ToArray(), copy.AsSpan(PayloadNonceOffset, 12).ToArray());
+        Assert.False(VaultService.TryOpen(copyPath, NewPassword, out _));
+    }
+
+    [Fact]
+    public void SaveAs_ToAnExistingFile_IsRefusedAndChangesNothing()
+    {
+        using var vault = CreateFast(VaultPath);
+        var otherPath = _dir.File("other.passman");
+        File.WriteAllText(otherPath, "not mine");
+
+        Assert.Throws<IOException>(() => vault.SaveAs(otherPath));
+        Assert.Throws<IOException>(() => vault.SaveAs(VaultPath));
+
+        Assert.Equal("not mine", File.ReadAllText(otherPath));
+        Assert.Equal(VaultPath, vault.Path);
+        vault.Save();
+    }
+
+    [Fact]
+    public void SaveAs_IntoAMissingFolder_FailsAndKeepsThePath()
+    {
+        using var vault = CreateFast(VaultPath);
+
+        AssertWriteFailed(() => vault.SaveAs(_dir.File(Path.Combine("missing", "copy.passman"))));
+
+        Assert.Equal(VaultPath, vault.Path);
+        vault.Save();
+    }
+
+    [Fact]
+    public void SaveAs_WhenLocked_Throws()
+    {
+        var vault = CreateFast(VaultPath);
+        vault.Lock();
+
+        Assert.Throws<ObjectDisposedException>(() => vault.SaveAs(_dir.File("copy.passman")));
+    }
+
     // Opening reads the file and remembers its hash: a different path from Create, which hashes what it wrote.
     private UnlockedVault OpenAfterCreate()
     {
