@@ -246,22 +246,31 @@ JSON şifrelenmeden önce sıfır baytlarla bir sonraki 4 KiB katına kadar (en 
 3. Kasa anahtarını AES-GCM ile aç. **Etiket kontrolü başarısız olursa ya parola yanlıştır ya da dosya değiştirilmiştir.** Passman ikisi için de tek bir mesaj gösterir ("Ana parola yanlış veya dosya hasarlı"), çünkü aradaki farkı gerçekten bilemez. Ardından KEK'i sıfırlar.
 4. Yükü kasa anahtarıyla çöz, dolguyu kaldır ve JSON'u ayrıştır. Yükün etiket kontrolü başarısız olursa 3. adımdaki mesajın aynısı gösterilir.
 5. KEK'i sıfırla. Kasa anahtarını yalnızca kasa açık olduğu sürece bellekte tut.
+6. Kaydederken başkalarının yaptığı değişiklikleri fark edebilmek için dosya baytlarının SHA-256 özetini aklında tut (aşağıya bakın).
 
 ### Kaydetmek
 
 1. JSON'u üret, doldur ve kasa anahtarı ile **yeni** bir yük nonce'u kullanarak şifrele.
 2. Yeni dosyanın tamamını **aynı klasördeki** geçici bir dosyaya yaz (örneğin `vault.passman.tmp`). Linux ve macOS'ta bu dosya `0600` izniyle oluşturulur (`FileStreamOptions.UnixCreateMode`), böylece bir an bile başkaları tarafından okunamaz. Bir çökmeden kalmış `.tmp` dosyası önce silinir.
 3. Diske yazıldığından emin ol (`FileStream.Flush(flushToDisk: true)`).
-4. Önceki sürümü `vault.passman.bak` olarak sakla, sonra geçici dosyayı tek adımda asıl dosyanın yerine taşı (`File.Replace` / üzerine yazmalı `File.Move`).
-5. Linux ve macOS'ta, bir şey değiştirmiş olabileceğine karşı dosya iznini yeniden `0600` yap (`File.SetUnixFileMode`). Bu adım elden geldiğince yapılır: bazı dosya sistemlerinde (örneğin USB bellekteki FAT) Unix izinleri yoktur ve yeni dosya yerine geçtiği anda kayıt başarılı olmuştur.
+4. Kasa dosyasını yeniden oku ve SHA-256 özetini, bu oturumun dosyayı açtığında ya da en son kaydettiğinde aklında tuttuğu özetle karşılaştır. Farklıysa ya da dosya yoksa **kaydı reddet** (`VaultChangedOnDiskException`): bu arada kasayı başka biri değiştirmiştir (aşağıya bakın).
+5. Önceki sürümü `vault.passman.bak` olarak sakla, sonra geçici dosyayı tek adımda asıl dosyanın yerine taşı (`File.Replace` / üzerine yazmalı `File.Move`).
+6. Linux ve macOS'ta, bir şey değiştirmiş olabileceğine karşı dosya iznini yeniden `0600` yap (`File.SetUnixFileMode`). Bu adım elden geldiğince yapılır: bazı dosya sistemlerinde (örneğin USB bellekteki FAT) Unix izinleri yoktur ve yeni dosya yerine geçtiği anda kayıt başarılı olmuştur.
+
+7. Az önce yazılan baytların SHA-256 özetini aklında tut.
 
 Kaydetmek KDF'i çalıştırmaz: başlık ve sarılmış kasa anahtarı aynı kalır, yalnızca yük nonce'u ve şifreli metin değişir. Herhangi bir adım başarısız olursa geçici dosya silinir ve diskteki kasa değişmez.
+
+**4. adım neden var?** Aynı kasa iki yerde açıksa (Passman'ın iki kopyası ya da dosyayı değiştiren Dropbox gibi bir eşitleme aracı), aksi halde son kaydeden kazanır ve diğerinin değişikliklerini sessizce siler. Reddedilen bir kayıt görünür, kaybolan bir değişiklik görünmez. Hiçbir şey kendiliğinden birleştirilmez: reddedilen oturum kaydedilmemiş değişikliklerini bellekte tutar, ne yapılacağına kullanıcı karar verir.
+
+- Karşılaştırılan, dosyanın değiştirilme zamanı değil içeriğidir. Zaman damgaları kaba olabilir (FAT'te 2 saniye) ya da eşitleme araçlarınca kopyalanabilir; oysa her kayıt yeni ve rastgele bir nonce yazar, dolayısıyla iki kayıt asla aynı baytları üretmez.
+- Açıkça söylenmesi gereken bir sınır: kontrol etmek ve yerine koymak tek değil iki adımdır. Aynı birkaç milisaniye içinde yapılan iki kayıttan biri yine kaybolabilir. Bir kilit dosyası bu boşluğu kapatırdı, ama bir çökmeden geride kalan kilit kasanın açılmasını engellerdi; bu yüzden Passman kilit dosyası kullanmaz. Önceki sürüm yine `.bak` olarak saklanır.
 
 ### Ana parolayı değiştirmek
 
 1. Mevcut parolayı, açarken olduğu gibi, kasa anahtarını onunla açarak doğrula.
 2. Yeni bir kasa anahtarı, tuz ve nonce'lar üret; yeni anahtarı yeni paroladan türetilen KEK ile sar.
-3. Yeni başlık ve anahtarla yukarıdaki gibi kaydet.
+3. Yeni başlık ve anahtarla yukarıdaki gibi kaydet. Dosya başka biri tarafından değiştirilmişse parola değişikliği reddedilir (kaydetme, 4. adım) ve başka hiçbir şey olmaz.
 4. Bellekteki anahtarı ancak dosya yazıldıktan sonra yenisiyle değiştir ve eskisini sıfırla. Kaydetme başarısız olursa kasa hem diskte hem bellekte eski parolada kalır.
 5. Eski parolanın açtığı `vault.passman.bak` dosyasını sil ([bölüm 4](#4-bir-yerine-iki-anahtar)). Sonraki kayıt yeni bir yedek oluşturur. Silme başarısız olsa da parola değişikliği tamamlanmış sayılır.
 
@@ -382,6 +391,7 @@ Ayrıca zorunlu testler:
 - Aynı verinin iki kaydı farklı nonce'lar ve farklı şifreli metinler üretir.
 - Bir Lab algoritma kimliği `Passman.Core` tarafından reddedilir.
 - Yarıda kesilen bir kayıt, önceki kasayı sağlam bırakır.
+- Dosya açıldıktan sonra başka bir oturum onu değiştirmiş ya da silmişse kayıt reddedilir ve ne diskte ne de bellekte bir şey değişir.
 
 ## 13. Sözlük
 

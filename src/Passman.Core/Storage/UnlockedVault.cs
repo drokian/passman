@@ -25,12 +25,17 @@ public sealed class UnlockedVault : IDisposable
     private byte[] _vaultKey;
     private Vault? _content;
 
-    internal UnlockedVault(string path, VaultHeader header, byte[] vaultKey, Vault content, bool enforceMinimum)
+    // SHA-256 of the file as this session last read or wrote it. A save is refused if the file
+    // on disk no longer matches, so another program's changes are never silently overwritten.
+    private byte[] _fileHash;
+
+    internal UnlockedVault(string path, VaultHeader header, byte[] vaultKey, Vault content, byte[] fileHash, bool enforceMinimum)
     {
         Path = path;
         _header = header;
         _vaultKey = vaultKey;
         _content = content;
+        _fileHash = fileHash;
         _enforceMinimum = enforceMinimum;
     }
 
@@ -50,13 +55,21 @@ public sealed class UnlockedVault : IDisposable
     /// Encrypts <see cref="Content"/> with the vault key and a new nonce and replaces the file
     /// atomically. The previous version is kept as <c>.bak</c> next to the vault.
     /// </summary>
-    /// <remarks>Saving does not run the KDF: the header and its wrapped vault key do not change.</remarks>
+    /// <remarks>
+    /// <para>Saving does not run the KDF: the header and its wrapped vault key do not change.</para>
+    /// <para>
+    /// Before replacing the file, Passman checks that it is still the version this session
+    /// opened or last saved. If another program (a second copy of Passman, a sync tool) changed
+    /// it in the meantime, the save is refused instead of silently discarding those changes.
+    /// </para>
+    /// </remarks>
+    /// <exception cref="VaultChangedOnDiskException">The file was changed or removed by someone else. Nothing was written; this session is unchanged.</exception>
     /// <exception cref="IOException">The file cannot be written. The vault on disk is unchanged.</exception>
     /// <exception cref="UnauthorizedAccessException">The file or folder is not writable. The vault on disk is unchanged.</exception>
     public void Save()
     {
         var content = Content;
-        VaultFileWriter.Write(Path, _header, _vaultKey, content, replaceExisting: true);
+        _fileHash = VaultFileWriter.Write(Path, _header, _vaultKey, content, _fileHash);
     }
 
     /// <summary>
@@ -87,6 +100,7 @@ public sealed class UnlockedVault : IDisposable
     /// </para>
     /// </remarks>
     /// <exception cref="ArgumentException">The KDF parameters are below the minimum for a new vault, or a password is not valid Unicode.</exception>
+    /// <exception cref="VaultChangedOnDiskException">The file was changed or removed by someone else. Nothing was written; the old password and key stay in use.</exception>
     /// <exception cref="IOException">The file cannot be written. The vault on disk is unchanged.</exception>
     /// <exception cref="UnauthorizedAccessException">The file or folder is not writable. The vault on disk is unchanged.</exception>
     public bool ChangeMasterPassword(string currentPassword, string newPassword, IKeyDerivationFunction? kdf = null)
@@ -113,12 +127,13 @@ public sealed class UnlockedVault : IDisposable
             var newHeader = _enforceMinimum
                 ? VaultHeader.Create(kdf, password, newKey)
                 : VaultHeader.CreateWithoutMinimum(kdf, password, newKey);
-            VaultFileWriter.Write(Path, newHeader, newKey, content, replaceExisting: true);
+            var fileHash = VaultFileWriter.Write(Path, newHeader, newKey, content, _fileHash);
 
             // Committed: the file on disk now uses the new key.
             CryptographicOperations.ZeroMemory(_vaultKey);
             _vaultKey = newKey;
             _header = newHeader;
+            _fileHash = fileHash;
         }
         catch
         {

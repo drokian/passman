@@ -356,4 +356,138 @@ public sealed class VaultServiceTests : IDisposable
         Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(VaultPath));
         Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(VaultPath + ".bak"));
     }
+
+    [Fact]
+    public void Save_AfterAnotherSessionSaved_IsRefusedAndChangesNothing()
+    {
+        using var first = CreateFast(VaultPath);
+        using var second = OpenOrFail();
+
+        first.Content.Projects.Add(SampleProject());
+        first.Save();
+        var afterFirst = File.ReadAllBytes(VaultPath);
+        var backup = File.ReadAllBytes(VaultPath + ".bak");
+
+        second.Content.Projects.Add(SampleProject());
+        second.Content.Projects.Add(SampleProject());
+        Assert.Throws<VaultChangedOnDiskException>(second.Save);
+
+        Assert.Equal(afterFirst, File.ReadAllBytes(VaultPath));
+        Assert.Equal(backup, File.ReadAllBytes(VaultPath + ".bak"));
+        Assert.False(File.Exists(VaultPath + ".tmp"));
+
+        // The refused session is still open with its own changes, and the file holds the first session's.
+        Assert.False(second.IsLocked);
+        Assert.Equal(2, second.Content.Projects.Count);
+        using var reopened = OpenOrFail();
+        Assert.Single(reopened.Content.Projects);
+    }
+
+    [Fact]
+    public void Save_IsRefusedAgainAfterARefusal()
+    {
+        using var first = CreateFast(VaultPath);
+        using var second = OpenOrFail();
+        first.Save();
+
+        Assert.Throws<VaultChangedOnDiskException>(second.Save);
+        Assert.Throws<VaultChangedOnDiskException>(second.Save);
+    }
+
+    [Fact]
+    public void Save_SeveralTimesInARow_Succeeds()
+    {
+        using var vault = OpenAfterCreate();
+
+        vault.Save();
+        vault.Content.Projects.Add(SampleProject());
+        vault.Save();
+        vault.Save();
+
+        using var reopened = OpenOrFail();
+        Assert.Single(reopened.Content.Projects);
+    }
+
+    [Fact]
+    public void Save_AfterTheFileWasDeleted_IsRefused()
+    {
+        using var vault = CreateFast(VaultPath);
+        File.Delete(VaultPath);
+
+        var ex = Assert.Throws<VaultChangedOnDiskException>(vault.Save);
+
+        Assert.IsType<FileNotFoundException>(ex.InnerException);
+        Assert.False(File.Exists(VaultPath));
+        Assert.False(File.Exists(VaultPath + ".tmp"));
+    }
+
+    [Fact]
+    public void Save_AfterTheFileWasReplacedWithSomethingTooLarge_IsRefused()
+    {
+        using var vault = CreateFast(VaultPath);
+        using (var stream = new FileStream(VaultPath, FileMode.Truncate))
+        {
+            stream.SetLength(VaultFile.MaximumFileSize + 1L);
+        }
+
+        var ex = Assert.Throws<VaultChangedOnDiskException>(vault.Save);
+
+        Assert.IsType<VaultFormatException>(ex.InnerException);
+    }
+
+    [Fact]
+    public void Save_FileRewrittenWithTheSameBytes_IsNotAChange()
+    {
+        using var vault = CreateFast(VaultPath);
+        var bytes = File.ReadAllBytes(VaultPath);
+
+        // Same content, new modification time: what a copy or a sync tool might do. The check
+        // compares the file's contents, not its timestamp.
+        File.Delete(VaultPath);
+        File.WriteAllBytes(VaultPath, bytes);
+        File.SetLastWriteTimeUtc(VaultPath, DateTime.UtcNow.AddHours(1));
+
+        vault.Save();
+        OpenOrFail().Dispose();
+    }
+
+    [Fact]
+    public void ChangeMasterPassword_AfterAnotherSessionSaved_IsRefusedAndKeepsTheOldPassword()
+    {
+        // The created session changes the password: only it may keep the fast test KDF.
+        using var changer = CreateFast(VaultPath);
+        using var other = OpenOrFail();
+        other.Content.Projects.Add(SampleProject());
+        other.Save();
+        var afterOther = File.ReadAllBytes(VaultPath);
+        var key = changer.VaultKeyForTests.ToArray();
+
+        Assert.Throws<VaultChangedOnDiskException>(() => changer.ChangeMasterPassword(Password, NewPassword));
+
+        Assert.Equal(afterOther, File.ReadAllBytes(VaultPath));
+        Assert.Equal(key, changer.VaultKeyForTests.ToArray());
+        Assert.True(File.Exists(VaultPath + ".bak"));
+        OpenOrFail(Password).Dispose();
+        Assert.False(VaultService.TryOpen(VaultPath, NewPassword, out _));
+    }
+
+    [Fact]
+    public void ChangeMasterPassword_ThenSave_UsesTheNewFileVersion()
+    {
+        using var vault = CreateFast(VaultPath);
+
+        Assert.True(vault.ChangeMasterPassword(Password, NewPassword));
+        vault.Content.Projects.Add(SampleProject());
+        vault.Save();
+
+        using var reopened = OpenOrFail(NewPassword);
+        Assert.Single(reopened.Content.Projects);
+    }
+
+    // Opening reads the file and remembers its hash: a different path from Create, which hashes what it wrote.
+    private UnlockedVault OpenAfterCreate()
+    {
+        CreateFast(VaultPath).Dispose();
+        return OpenOrFail();
+    }
 }

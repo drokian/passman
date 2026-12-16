@@ -244,22 +244,31 @@ Before encryption the JSON is padded with zero bytes up to the next multiple of 
 3. Unwrap the vault key with AES-GCM. **If the tag check fails, the password is wrong or the file was modified.** Passman shows one message for both ("Wrong master password or damaged file"), because it genuinely cannot tell the difference, and zeroes the KEK.
 4. Decrypt the payload with the vault key, remove the padding and parse the JSON. If the payload tag check fails, the same message as in step 3 is shown.
 5. Zero the KEK. Keep the vault key in memory only while the vault is unlocked.
+6. Remember the SHA-256 of the file's bytes, to detect changes by others when saving (below).
 
 ### Saving
 
 1. Serialize the JSON, pad it and encrypt it with the vault key and a **new** payload nonce.
 2. Write the complete new file to a temporary file **in the same folder** (for example `vault.passman.tmp`). On Linux and macOS it is created with mode `0600` (`FileStreamOptions.UnixCreateMode`), so it is never readable by others, not even for a moment. A `.tmp` left behind by a crash is deleted first.
 3. Flush it to disk (`FileStream.Flush(flushToDisk: true)`).
-4. Keep the previous version as `vault.passman.bak`, then move the temporary file over the original in one step (`File.Replace` / `File.Move` with overwrite).
-5. On Linux and macOS, set the file mode to `0600` again (`File.SetUnixFileMode`), in case something changed it. This step is best-effort: some file systems (for example FAT on a USB stick) have no Unix modes, and once the new file is in place the save has succeeded.
+4. Read the vault file again and compare its SHA-256 with the one remembered when it was opened or last saved by this session. If it differs, or the file is gone, **refuse the save** (`VaultChangedOnDiskException`): someone else changed the vault in the meantime (see below).
+5. Keep the previous version as `vault.passman.bak`, then move the temporary file over the original in one step (`File.Replace` / `File.Move` with overwrite).
+6. On Linux and macOS, set the file mode to `0600` again (`File.SetUnixFileMode`), in case something changed it. This step is best-effort: some file systems (for example FAT on a USB stick) have no Unix modes, and once the new file is in place the save has succeeded.
+
+7. Remember the SHA-256 of the bytes just written.
 
 Saving does not run the KDF: the header and the wrapped vault key stay the same, only the payload nonce and ciphertext change. If any step fails, the temporary file is removed and the vault on disk is unchanged.
+
+**Why step 4?** If the same vault is open twice (two copies of Passman, or a sync tool such as Dropbox replacing the file), the last save would otherwise win and silently erase the other one's changes. A refused save is visible, a lost change is not. Nothing is merged automatically: the session that was refused keeps its unsaved changes in memory, and the user decides what to do.
+
+- The check compares the file's contents, not its modification time. Timestamps can be coarse (2 seconds on FAT) or copied by sync tools, while every save writes a new random nonce, so two saves never produce the same bytes.
+- An honest limit: checking and replacing are two steps, not one. Two saves that happen within the same few milliseconds can still lose one of them. A lock file would close that gap, but a lock left behind by a crash would keep the vault from opening, so Passman does not use one. The previous version is still kept as `.bak`.
 
 ### Changing the master password
 
 1. Check the current password by unwrapping the vault key with it, exactly as when opening.
 2. Generate a new vault key, salt and nonces, and wrap the new key with the KEK derived from the new password.
-3. Save as above, with the new header and key.
+3. Save as above, with the new header and key. If the file was changed by someone else, the change is refused (saving, step 4) and nothing else happens.
 4. Only after the file is written, switch to the new key in memory and zero the old one. If the save fails, the vault stays on the old password, both on disk and in memory.
 5. Delete `vault.passman.bak`, which the old password opens ([section 4](#4-two-keys-instead-of-one)). The next save creates a new backup. If the delete fails, the password change still counts as done.
 
@@ -380,6 +389,7 @@ Additional required tests:
 - Two saves of the same data produce different nonces and different ciphertexts.
 - A Lab algorithm id is refused by `Passman.Core`.
 - An interrupted save leaves the previous vault intact.
+- A save is refused if another session changed or removed the file since it was opened, and it changes nothing on disk or in memory.
 
 ## 13. Glossary
 
