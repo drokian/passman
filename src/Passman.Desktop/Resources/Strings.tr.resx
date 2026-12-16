@@ -15,16 +15,154 @@
   <data name="MainWindow_Title" xml:space="preserve">
     <value>Passman</value>
   </data>
+  <data name="About_Version" xml:space="preserve">
+    <value>Sürüm {0}</value>
+  </data>
+  <data name="Common_File" xml:space="preserve">
+    <value>Dosya</value>
+  </data>
+  <data name="Common_Cancel" xml:space="preserve">
+    <value>İptal</value>
+  </data>
   <data name="Welcome_Heading" xml:space="preserve">
     <value>Passman'a hoş geldiniz</value>
   </data>
-  <data name="Welcome_NoVault" xml:space="preserve">
-    <value>Henüz açık bir kasa yok.</value>
+  <data name="Welcome_Intro" xml:space="preserve">
+    <value>Projelerinizin parolalarını ve API anahtarlarını bu bilgisayardaki tek bir şifreli dosyada saklayın.</value>
+  </data>
+  <data name="Welcome_CreateVault" xml:space="preserve">
+    <value>Yeni kasa oluştur</value>
+  </data>
+  <data name="Welcome_OpenVault" xml:space="preserve">
+    <value>Kasa aç</value>
   </data>
   <data name="Welcome_Offline" xml:space="preserve">
     <value>Passman tamamen çevrimdışı çalışır: kasanız bu bilgisayardan hiç çıkmaz.</value>
   </data>
-  <data name="About_Version" xml:space="preserve">
-    <value>Sürüm {0}</value>
+  <data name="FileDialog_VaultFileType" xml:space="preserve">
+    <value>Passman kasası</value>
+  </data>
+  <data name="FileDialog_CreateTitle" xml:space="preserve">
+    <value>Yeni kasa oluştur</value>
+  </data>
+  <data name="FileDialog_OpenTitle" xml:space="preserve">
+    <value>Kasa aç</value>
+  </data>
+  <data name="Create_Heading" xml:space="preserve">
+    <value>Yeni kasa oluştur</value>
+  </data>
+  <data name="Create_Password" xml:space="preserve">
+    <value>Ana parola</value>
+  </data>
+  <data name="Create_Confirmation" xml:space="preserve">
+    <value>Ana parolayı tekrar girin</value>
+  </data>
+  <data name="Create_Mismatch" xml:space="preserve">
+    <value>Parolalar aynı değil.</value>
+  </data>
+  <data name="Create_TooWeak" xml:space="preserve">
+    <value>Bu parola bir kasayı korumak için fazla zayıf. En az “Orta” derece almalı.</value>
+  </data>
+  <data name="Create_Hint" xml:space="preserve">
+    <value>İpucu: rastgele seçilmiş dört veya daha fazla kelime, hatırlaması kolay ve güçlü bir parola olur. Passman unutulan bir ana parolayı kurtaramaz; kimse kurtaramaz.</value>
+  </data>
+  <data name="Create_Button" xml:space="preserve">
+    <value>Kasayı oluştur</value>
+  </data>
+  <data name="Create_Busy" xml:space="preserve">
+    <value>Kasa oluşturuluyor…</value>
+  </data>
+  <data name="Create_FileExists" xml:space="preserve">
+    <value>Bu adda bir dosya zaten var. Passman hiçbir dosyanın üzerine yazmaz: başka bir ad seçin.</value>
+  </data>
+  <data name="Create_WriteFailed" xml:space="preserve">
+    <value>Kasa oraya kaydedilemedi. Klasörün var olduğunu ve oraya yazma izniniz olduğunu kontrol edin.</value>
+  </data>
+  <data name="Strength_Label" xml:space="preserve">
+    <value>Güç:</value>
+  </data>
+  <data name="Strength_VeryWeak" xml:space="preserve">
+    <value>Çok zayıf</value>
+  </data>
+  <data name="Strength_Weak" xml:space="preserve">
+    <value>Zayıf</value>
+  </data>
+  <data name="Strength_Fair" xml:space="preserve">
+    <value>Orta</value>
+  </data>
+  <data name="Strength_Strong" xml:space="preserve">
+    <value>Güçlü</value>
+  </data>
+  <data name="Strength_VeryStrong" xml:space="preserve">
+    <value>Çok güçlü</value>
+  </data>
+  <data name="Reason_CommonPassword" xml:space="preserve">
+    <value>En yaygın parolalardan biri.</value>
+  </data>
+  <data name="Reason_ContainsCommonPassword" xml:space="preserve">
+    <value>İçinde yaygın bir parola var.</value>
+  </data>
+  <data name="Reason_ContainsDictionaryWord" xml:space="preserve">
+    <value>İçinde sözlükte bulunan bir kelime var. Rastgele birkaç kelime iyidir; tek kelime yetmez.</value>
+  </data>
+  <data name="Reason_PredictableSubstitution" xml:space="preserve">
+    <value>Harfleri benzer sembollerle değiştirmek (a yerine @, o yerine 0) saldırganları kandırmaz.</value>
+  </data>
+  <data name="Reason_KeyboardPattern" xml:space="preserve">
+    <value>İçinde “qwerty” gibi bir klavye deseni var.</value>
+  </data>
+  <data name="Reason_Sequence" xml:space="preserve">
+    <value>İçinde “abc” veya “123” gibi bir dizi var.</value>
+  </data>
+  <data name="Reason_Repetition" xml:space="preserve">
+    <value>İçinde tekrar eden karakterler veya parçalar var.</value>
+  </data>
+  <data name="Reason_Year" xml:space="preserve">
+    <value>İçinde bir yıl var. Yıllar kolay tahmin edilir.</value>
+  </data>
+  <data name="Reason_Date" xml:space="preserve">
+    <value>İçinde bir tarih var. Tarihler kolay tahmin edilir.</value>
+  </data>
+  <data name="Reason_TooShort" xml:space="preserve">
+    <value>Çok kısa.</value>
+  </data>
+  <data name="Open_Heading" xml:space="preserve">
+    <value>Kasanın kilidini aç</value>
+  </data>
+  <data name="Open_Password" xml:space="preserve">
+    <value>Ana parola</value>
+  </data>
+  <data name="Open_Button" xml:space="preserve">
+    <value>Kilidi aç</value>
+  </data>
+  <data name="Open_Busy" xml:space="preserve">
+    <value>Kilit açılıyor…</value>
+  </data>
+  <data name="Open_WrongPasswordOrDamaged" xml:space="preserve">
+    <value>Ana parola yanlış ya da dosya bozuk.</value>
+  </data>
+  <data name="Open_NewerVersion" xml:space="preserve">
+    <value>Bu kasa Passman'ın daha yeni bir sürümüyle kaydedilmiş. Açmak için Passman'ı güncelleyin.</value>
+  </data>
+  <data name="Open_NotAVault" xml:space="preserve">
+    <value>Bu dosya bir Passman kasası değil ya da bozuk.</value>
+  </data>
+  <data name="Open_TooLarge" xml:space="preserve">
+    <value>Bu dosya bir Passman kasası olamayacak kadar büyük.</value>
+  </data>
+  <data name="Open_ReadFailed" xml:space="preserve">
+    <value>Dosya okunamadı. Var olduğunu ve açma izniniz olduğunu kontrol edin.</value>
+  </data>
+  <data name="Vault_Heading" xml:space="preserve">
+    <value>Kasanın kilidi açık</value>
+  </data>
+  <data name="Vault_ProjectCount" xml:space="preserve">
+    <value>Projeler: {0}</value>
+  </data>
+  <data name="Vault_NotYet" xml:space="preserve">
+    <value>Projeler ve kayıtlar henüz düzenlenemiyor; bu, sonraki sürümde gelecek.</value>
+  </data>
+  <data name="Vault_Lock" xml:space="preserve">
+    <value>Kilitle</value>
   </data>
 </root>

@@ -1,0 +1,22 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Passman.Desktop.ViewModels"
+             xmlns:res="using:Passman.Desktop.Resources"
+             x:Class="Passman.Desktop.Views.UnlockVaultView"
+             x:DataType="vm:UnlockVaultViewModel">
+  <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10" Width="440">
+    <TextBlock Text="{x:Static res:Strings.Open_Heading}" FontSize="24" FontWeight="SemiBold" />
+    <TextBlock Text="{x:Static res:Strings.Common_File}" FontWeight="SemiBold" />
+    <TextBlock Text="{Binding Path}" TextWrapping="Wrap" Opacity="0.75" />
+
+    <TextBlock Text="{x:Static res:Strings.Open_Password}" FontWeight="SemiBold" Margin="0,8,0,0" />
+    <TextBox x:Name="PasswordBox" Text="{Binding Password}" PasswordChar="●" IsEnabled="{Binding !UnlockCommand.IsRunning}" />
+    <TextBlock Text="{Binding ErrorMessage}" IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}" TextWrapping="Wrap" Foreground="#C42B1C" />
+
+    <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,8,0,0">
+      <Button Content="{x:Static res:Strings.Open_Button}" Command="{Binding UnlockCommand}" Classes="accent" IsDefault="True" />
+      <Button Content="{x:Static res:Strings.Common_Cancel}" Command="{Binding CancelCommand}" IsCancel="True" />
+      <TextBlock Text="{x:Static res:Strings.Open_Busy}" IsVisible="{Binding UnlockCommand.IsRunning}" VerticalAlignment="Center" />
+    </StackPanel>
+  </StackPanel>
+</UserControl>

@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Passman.Desktop.Services;
 using Passman.Desktop.ViewModels;
 using Passman.Desktop.Views;
 
@@ -17,7 +18,13 @@ public partial class App : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            desktop.MainWindow = new MainWindow { DataContext = new MainWindowViewModel() };
+            var window = new MainWindow();
+            var viewModel = new MainWindowViewModel(new AvaloniaFileDialogService(window));
+            window.DataContext = viewModel;
+            desktop.MainWindow = window;
+
+            // Lock an open vault when the app closes: the key is zeroed, not left to the OS.
+            desktop.Exit += (_, _) => viewModel.Dispose();
         }
 
         base.OnFrameworkInitializationCompleted();
