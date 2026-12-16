@@ -42,14 +42,19 @@ public sealed class Argon2idKdf : IKeyDerivationFunction
     /// <summary>Minimum parallelism for a new vault.</summary>
     public const int MinimumParallelism = 1;
 
-    /// <summary>Hostile-file limit: at most 4 GiB of memory.</summary>
-    public const int MaximumMemoryKiB = 4 * 1024 * 1024;
+    // The hostile-file limits below decide how much work a crafted vault file can force
+    // before the password is checked. The worst case (1 GiB, 10 passes, 1 lane) takes about
+    // 10 seconds on a modern desktop and under a minute on a slow laptop, and it fits in the
+    // RAM of an ordinary computer. They still leave room for settings 16 times stronger than the default.
 
-    /// <summary>Hostile-file limit: at most 100 iterations.</summary>
-    public const int MaximumIterations = 100;
+    /// <summary>Hostile-file limit: at most 1 GiB of memory.</summary>
+    public const int MaximumMemoryKiB = 1024 * 1024;
 
-    /// <summary>Hostile-file limit: at most 64 lanes.</summary>
-    public const int MaximumParallelism = 64;
+    /// <summary>Hostile-file limit: at most 10 iterations.</summary>
+    public const int MaximumIterations = 10;
+
+    /// <summary>Hostile-file limit: at most 16 lanes.</summary>
+    public const int MaximumParallelism = 16;
 
     /// <summary>Length of the parameter block in the vault header.</summary>
     public const int ParameterBlockLength = 12;

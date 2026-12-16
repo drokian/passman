@@ -58,14 +58,14 @@ public class Pbkdf2Sha256KdfTests
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
-    [InlineData(100_000_001)]
+    [InlineData(10_000_001)]
     public void Constructor_RejectsValuesOutsideHostileFileLimits(int iterations) =>
         Assert.Throws<ArgumentOutOfRangeException>(() => new Pbkdf2Sha256Kdf(iterations));
 
     [Theory]
     [InlineData(599_999, false)]
     [InlineData(600_000, true)]
-    [InlineData(100_000_000, true)]
+    [InlineData(10_000_000, true)]
     public void MeetsMinimumForNewVault_FollowsOwaspRecommendation(int iterations, bool expected) =>
         Assert.Equal(expected, new Pbkdf2Sha256Kdf(iterations).MeetsMinimumForNewVault);
 
@@ -82,7 +82,7 @@ public class Pbkdf2Sha256KdfTests
 
     [Theory]
     [InlineData(0u)]
-    [InlineData(100_000_001u)]
+    [InlineData(10_000_001u)]
     [InlineData(uint.MaxValue)]
     public void ReadParameters_RejectsHostileValues(uint iterations)
     {

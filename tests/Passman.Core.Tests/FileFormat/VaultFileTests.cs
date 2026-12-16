@@ -223,7 +223,7 @@ public class VaultFileTests
         { 9, 255, VaultFormatError.KdfNotAllowed },
         { 9, 1, VaultFormatError.InvalidKdfParameters }, // Argon2id id with a 4-byte PBKDF2 parameter block
         { 10, 5, VaultFormatError.InvalidKdfParameters }, // P = 5 for PBKDF2
-        { 15, 0xFF, VaultFormatError.InvalidKdfParameters }, // iterations above 100,000,000
+        { 15, 0xFF, VaultFormatError.InvalidKdfParameters }, // iterations above 10,000,000
         { 16, 15, VaultFormatError.InvalidSaltLength },
         { 16, 32, VaultFormatError.InvalidSaltLength },
     };
