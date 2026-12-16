@@ -1,8 +1,10 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/Passman.Core/Passman.Core.csproj" />
+    <Project Path="src/Passman.Desktop/Passman.Desktop.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Passman.Core.Tests/Passman.Core.Tests.csproj" />
+    <Project Path="tests/Passman.Desktop.Tests/Passman.Desktop.Tests.csproj" />
   </Folder>
 </Solution>

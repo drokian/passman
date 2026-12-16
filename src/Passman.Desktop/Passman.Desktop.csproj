@@ -1,0 +1,46 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Description>Passman desktop app (Avalonia) for Windows, macOS and Linux.</Description>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>Passman</AssemblyName>
+    <RootNamespace>Passman.Desktop</RootNamespace>
+    <!-- English text is in Strings.resx itself, so English needs no satellite assembly. -->
+    <NeutralLanguage>en</NeutralLanguage>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="Avalonia.Themes.Fluent" />
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <!-- Avalonia brings this package, which sends anonymous usage data to Avalonia on every build.
+         Passman never talks to the network, not even while it is being built, so its build
+         targets are excluded here. Projects that reference this one exclude them too, and
+         DesktopGuardTests checks that no project imports them. CI also sets
+         AVALONIA_TELEMETRY_OPTOUT=1 as a second line of defence. -->
+    <PackageReference Include="Avalonia.BuildServices" ExcludeAssets="all" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- UI text lives here (English) and in Strings.tr.resx (Turkish). A strongly typed
+         Strings class is generated at build time, so XAML and code never hard-code text. -->
+    <EmbeddedResource Update="Resources\Strings.resx"
+                      StronglyTypedLanguage="CSharp"
+                      StronglyTypedClassName="Strings"
+                      StronglyTypedNamespace="Passman.Desktop.Resources"
+                      StronglyTypedFileName="$(IntermediateOutputPath)Strings.Designer.cs"
+                      PublicClass="true" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Passman.Core\Passman.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Passman.Desktop.Tests" />
+  </ItemGroup>
+
+</Project>
