@@ -9,6 +9,11 @@ on:
 permissions:
   contents: read
 
+# Second line of defence against Avalonia's build-time telemetry, which the projects already
+# exclude (ExcludeAssets="all" on Avalonia.BuildServices). Builds must not talk to anyone.
+env:
+  AVALONIA_TELEMETRY_OPTOUT: "1"
+
 jobs:
   build:
     name: Build and test (${{ matrix.os }})
