@@ -253,9 +253,11 @@ Before encryption the JSON is padded with zero bytes up to the next multiple of 
 3. Flush it to disk (`FileStream.Flush(flushToDisk: true)`).
 4. Read the vault file again and compare its SHA-256 with the one remembered when it was opened or last saved by this session. If it differs, or the file is gone, **refuse the save** (`VaultChangedOnDiskException`): someone else changed the vault in the meantime (see below).
 5. Keep the previous version as `vault.passman.bak`, then move the temporary file over the original in one step (`File.Replace` / `File.Move` with overwrite).
-6. On Linux and macOS, set the file mode to `0600` again (`File.SetUnixFileMode`), in case something changed it. This step is best-effort: some file systems (for example FAT on a USB stick) have no Unix modes, and once the new file is in place the save has succeeded.
+6. On Linux and macOS, flush the **folder** to disk too (`fsync` on the folder). Renaming a file changes the folder, not the file, so without this a power failure right after the save could bring back the old vault: nothing would be corrupted, but the last save would be lost. .NET cannot open a folder for this, so Passman calls the C library's `open`, `fsync` and `close` directly; this is the only native call in Passman. Windows needs no such step (NTFS journals its metadata).
+7. On Linux and macOS, set the file mode to `0600` again (`File.SetUnixFileMode`), in case something changed it.
+8. Remember the SHA-256 of the bytes just written.
 
-7. Remember the SHA-256 of the bytes just written.
+Steps 6 and 7 are best-effort: once the new file is in place the save has succeeded, so a failure there is ignored. Some file systems (for example FAT on a USB stick) have no Unix modes or cannot flush a folder.
 
 Saving does not run the KDF: the header and the wrapped vault key stay the same, only the payload nonce and ciphertext change. If any step fails, the temporary file is removed and the vault on disk is unchanged.
 
