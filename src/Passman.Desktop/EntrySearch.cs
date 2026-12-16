@@ -7,8 +7,8 @@ namespace Passman.Desktop;
 /// <remarks>
 /// <para>
 /// Searched: the project name, and the entry's title, user name, URL, notes, custom field names
-/// and the values of custom fields that are not secret. <b>Not searched: the secret itself and
-/// secret field values.</b> Otherwise typing guesses into the search box would reveal, one
+/// and the values of custom fields that are not secret. <b>Not searched: the secret (password, API key,
+/// or the text of a Note entry) and secret field values.</b> Otherwise typing guesses into the search box would reveal, one
 /// match at a time, what a hidden password contains, to anyone at the screen.
 /// </para>
 /// <para>

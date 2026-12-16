@@ -420,6 +420,34 @@ public sealed class VaultEditingTests : IDisposable
     }
 
     [Fact]
+    public void Search_SelectsNoProjectSoTheProjectButtonsWait()
+    {
+        var page = PageWithTwoProjects();
+
+        page.SearchText = "data";
+
+        Assert.Null(page.SelectedProject);
+        Assert.False(page.EditProjectCommand.CanExecute(null));
+        Assert.False(page.DeleteProjectCommand.CanExecute(null));
+        Assert.False(page.ShowSelectProject);
+        Assert.Equal(2, page.Entries.Count);
+    }
+
+    [Fact]
+    public void Search_NewProjectWhileSearching_IsShownWhenTheSearchEnds()
+    {
+        var page = PageWithTwoProjects();
+        page.SearchText = "data";
+
+        AddProject(page, "new one");
+
+        Assert.True(page.IsSearching);
+        Assert.Null(page.SelectedProject);
+        page.SearchText = string.Empty;
+        Assert.Equal("new one", page.SelectedProject!.Name);
+    }
+
+    [Fact]
     public void Search_ChoosingAProjectEndsIt()
     {
         var page = PageWithTwoProjects();

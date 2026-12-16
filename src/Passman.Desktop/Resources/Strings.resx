@@ -304,6 +304,6 @@
     <value>Search results</value>
   </data>
   <data name="Vault_NoMatches" xml:space="preserve">
-    <value>No entries match. Passwords, API keys, note texts and secret fields are not searched.</value>
+    <value>No entries match. Passwords, API keys, the text of Note entries and secret fields are not searched.</value>
   </data>
 </root>

@@ -304,6 +304,6 @@
     <value>Arama sonuçları</value>
   </data>
   <data name="Vault_NoMatches" xml:space="preserve">
-    <value>Eşleşen kayıt yok. Parolalarda, API anahtarlarında, not metinlerinde ve gizli alanlarda arama yapılmaz.</value>
+    <value>Eşleşen kayıt yok. Parolalarda, API anahtarlarında, Not türündeki kayıtların metninde ve gizli alanlarda arama yapılmaz.</value>
   </data>
 </root>

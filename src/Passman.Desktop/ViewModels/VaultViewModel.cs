@@ -38,6 +38,10 @@ public sealed partial class VaultViewModel : ViewModelBase, IDisposable
     // Set while the project list is rebuilt, so re-selecting a project does not end a search.
     private bool _refreshingProjects;
 
+    // The project that was selected when a search started, selected again when it ends.
+    private Project? _projectBeforeSearch;
+    private bool _wasSearching;
+
     /// <summary>Shows <paramref name="vault"/>; this page owns it and locks it when it goes away.</summary>
     /// <param name="navigator">Switches pages.</param>
     /// <param name="dialogs">The file dialogs, for "Save as".</param>
@@ -206,7 +210,21 @@ public sealed partial class VaultViewModel : ViewModelBase, IDisposable
 
     partial void OnSearchTextChanged(string value)
     {
-        RefreshEntries(select: SelectedEntry?.Model);
+        var keepEntry = SelectedEntry?.Model;
+        if (IsSearching && !_wasSearching)
+        {
+            // Results come from all projects: no project is selected while searching, so the
+            // project buttons cannot act on a project the results are not limited to.
+            _projectBeforeSearch = SelectedProject?.Model;
+            SelectProjectQuietly(null);
+        }
+        else if (!IsSearching && _wasSearching && SelectedProject is null)
+        {
+            SelectProjectQuietly(_projectBeforeSearch);
+        }
+
+        _wasSearching = IsSearching;
+        RefreshEntries(select: keepEntry);
         OnPropertyChanged(nameof(IsSearching));
         OnPropertyChanged(nameof(EntriesHeading));
         OnPropertyChanged(nameof(ShowSelectProject));
@@ -524,17 +542,16 @@ public sealed partial class VaultViewModel : ViewModelBase, IDisposable
             Projects.Add(new ProjectItemViewModel(project));
         }
 
+        if (IsSearching)
+        {
+            // Stays unselected until the search ends; then this project is shown.
+            _projectBeforeSearch = select;
+            select = null;
+        }
+
         // Set to null first, so the entry list is rebuilt even if the same project is selected again.
-        _refreshingProjects = true;
-        try
-        {
-            SelectedProject = null;
-            SelectedProject = Projects.FirstOrDefault(p => ReferenceEquals(p.Model, select));
-        }
-        finally
-        {
-            _refreshingProjects = false;
-        }
+        SelectProjectQuietly(null);
+        SelectProjectQuietly(select);
 
         OnPropertyChanged(nameof(HasProjects));
         OnPropertyChanged(nameof(ShowSelectProject));
@@ -568,6 +585,20 @@ public sealed partial class VaultViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(ShowNoEntries));
         OnPropertyChanged(nameof(ShowNoMatches));
         OnPropertyChanged(nameof(ShowSelectEntry));
+    }
+
+    // Selects a project without ending a search.
+    private void SelectProjectQuietly(Project? project)
+    {
+        _refreshingProjects = true;
+        try
+        {
+            SelectedProject = Projects.FirstOrDefault(p => ReferenceEquals(p.Model, project));
+        }
+        finally
+        {
+            _refreshingProjects = false;
+        }
     }
 
     private void RefreshProjectItem(Project project) =>
