@@ -60,6 +60,12 @@ public sealed partial class CreateVaultViewModel : ViewModelBase
     [ObservableProperty]
     private string? _errorMessage;
 
+    /// <summary>Whether the vault is being created. Set before any waiting starts, so Cancel is off at once.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(CreateCommand))]
+    [NotifyCanExecuteChangedFor(nameof(CancelCommand))]
+    private bool _isBusy;
+
     /// <summary>Why the password is weak, as advice. Empty when it is strong.</summary>
     public ObservableCollection<string> Reasons { get; } = [];
 
@@ -93,12 +99,16 @@ public sealed partial class CreateVaultViewModel : ViewModelBase
         }
     }
 
-    private bool CanCreate() => IsStrongEnough && Password == Confirmation;
+    private bool CanCreate() => !IsBusy && IsStrongEnough && Password == Confirmation;
+
+    // Cancelling while the vault is being created would leave a vault the user thinks they cancelled.
+    private bool CanCancel() => !IsBusy;
 
     [RelayCommand(CanExecute = nameof(CanCreate))]
     private async Task CreateAsync()
     {
         ErrorMessage = null;
+        IsBusy = true;
         var password = Password;
         try
         {
@@ -106,6 +116,11 @@ public sealed partial class CreateVaultViewModel : ViewModelBase
             var vault = await Task.Run(() => VaultService.Create(Path, password));
             ClearPasswords();
             _navigator.ShowVault(vault);
+        }
+        catch (ArgumentException)
+        {
+            // Text that is not valid Unicode (for example a pasted lone surrogate) cannot be encoded.
+            ErrorMessage = Strings.Common_InvalidPassword;
         }
         catch (IOException) when (File.Exists(Path))
         {
@@ -115,9 +130,13 @@ public sealed partial class CreateVaultViewModel : ViewModelBase
         {
             ErrorMessage = Strings.Create_WriteFailed;
         }
+        finally
+        {
+            IsBusy = false;
+        }
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanCancel))]
     private void Cancel()
     {
         ClearPasswords();

@@ -21,6 +21,9 @@
   <data name="Common_File" xml:space="preserve">
     <value>Dosya</value>
   </data>
+  <data name="Common_InvalidPassword" xml:space="preserve">
+    <value>Bu parolada kullanılamayan karakterler var. Alışılmadık karakterleri silip tekrar deneyin.</value>
+  </data>
   <data name="Common_Cancel" xml:space="preserve">
     <value>İptal</value>
   </data>
@@ -41,6 +44,9 @@
   </data>
   <data name="FileDialog_VaultFileType" xml:space="preserve">
     <value>Passman kasası</value>
+  </data>
+  <data name="FileDialog_SuggestedName" xml:space="preserve">
+    <value>kasa</value>
   </data>
   <data name="FileDialog_CreateTitle" xml:space="preserve">
     <value>Yeni kasa oluştur</value>
@@ -160,7 +166,7 @@
     <value>Projeler: {0}</value>
   </data>
   <data name="Vault_NotYet" xml:space="preserve">
-    <value>Projeler ve kayıtlar henüz düzenlenemiyor; bu, sonraki sürümde gelecek.</value>
+    <value>Projeler ve kayıtlar henüz düzenlenemiyor.</value>
   </data>
   <data name="Vault_Lock" xml:space="preserve">
     <value>Kilitle</value>

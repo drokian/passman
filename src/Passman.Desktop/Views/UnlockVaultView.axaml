@@ -10,13 +10,13 @@
     <TextBlock Text="{Binding Path}" TextWrapping="Wrap" Opacity="0.75" />
 
     <TextBlock Text="{x:Static res:Strings.Open_Password}" FontWeight="SemiBold" Margin="0,8,0,0" />
-    <TextBox x:Name="PasswordBox" Text="{Binding Password}" PasswordChar="●" IsEnabled="{Binding !UnlockCommand.IsRunning}" />
-    <TextBlock Text="{Binding ErrorMessage}" IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}" TextWrapping="Wrap" Foreground="#C42B1C" />
+    <TextBox Text="{Binding Password}" PasswordChar="●" IsEnabled="{Binding !IsBusy}" />
+    <TextBlock Text="{Binding ErrorMessage}" IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}" TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}" />
 
     <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,8,0,0">
       <Button Content="{x:Static res:Strings.Open_Button}" Command="{Binding UnlockCommand}" Classes="accent" IsDefault="True" />
       <Button Content="{x:Static res:Strings.Common_Cancel}" Command="{Binding CancelCommand}" IsCancel="True" />
-      <TextBlock Text="{x:Static res:Strings.Open_Busy}" IsVisible="{Binding UnlockCommand.IsRunning}" VerticalAlignment="Center" />
+      <TextBlock Text="{x:Static res:Strings.Open_Busy}" IsVisible="{Binding IsBusy}" VerticalAlignment="Center" />
     </StackPanel>
   </StackPanel>
 </UserControl>

@@ -22,7 +22,7 @@ internal sealed class AvaloniaFileDialogService(TopLevel owner) : IFileDialogSer
         var file = await owner.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
             Title = Strings.FileDialog_CreateTitle,
-            SuggestedFileName = "vault." + VaultExtension,
+            SuggestedFileName = Strings.FileDialog_SuggestedName + "." + VaultExtension,
             DefaultExtension = VaultExtension,
             FileTypeChoices = [VaultFileType],
             ShowOverwritePrompt = false, // Passman never overwrites a file; it says so instead.

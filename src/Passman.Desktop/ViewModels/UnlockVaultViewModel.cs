@@ -23,12 +23,22 @@ public sealed partial class UnlockVaultViewModel(INavigator navigator, string pa
     [ObservableProperty]
     private string? _errorMessage;
 
-    private bool CanUnlock() => Password.Length > 0;
+    /// <summary>Whether the vault is being unlocked. Set before any waiting starts, so Cancel is off at once.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(UnlockCommand))]
+    [NotifyCanExecuteChangedFor(nameof(CancelCommand))]
+    private bool _isBusy;
+
+    private bool CanUnlock() => !IsBusy && Password.Length > 0;
+
+    // Cancelling while the key is derived would still unlock the vault a moment later.
+    private bool CanCancel() => !IsBusy;
 
     [RelayCommand(CanExecute = nameof(CanUnlock))]
     private async Task UnlockAsync()
     {
         ErrorMessage = null;
+        IsBusy = true;
         var password = Password;
 
         // Cleared at once: whatever happens next, the typed password should not stay on screen.
@@ -50,13 +60,22 @@ public sealed partial class UnlockVaultViewModel(INavigator navigator, string pa
         {
             ErrorMessage = UiText.For(ex.Error);
         }
+        catch (ArgumentException)
+        {
+            // Text that is not valid Unicode (for example a pasted lone surrogate) cannot be encoded.
+            ErrorMessage = Strings.Common_InvalidPassword;
+        }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             ErrorMessage = Strings.Open_ReadFailed;
         }
+        finally
+        {
+            IsBusy = false;
+        }
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanCancel))]
     private void Cancel()
     {
         Password = string.Empty;

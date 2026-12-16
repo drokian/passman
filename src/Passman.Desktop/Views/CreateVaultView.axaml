@@ -10,7 +10,7 @@
     <TextBlock Text="{Binding Path}" TextWrapping="Wrap" Opacity="0.75" />
 
     <TextBlock Text="{x:Static res:Strings.Create_Password}" FontWeight="SemiBold" Margin="0,8,0,0" />
-    <TextBox Text="{Binding Password}" PasswordChar="●" RevealPassword="False" IsEnabled="{Binding !CreateCommand.IsRunning}" />
+    <TextBox Text="{Binding Password}" PasswordChar="●" IsEnabled="{Binding !IsBusy}" />
     <ProgressBar Minimum="0" Maximum="4" Value="{Binding StrengthLevel}" Height="6" />
     <StackPanel Orientation="Horizontal" Spacing="6">
       <TextBlock Text="{x:Static res:Strings.Strength_Label}" />
@@ -23,19 +23,19 @@
         </DataTemplate>
       </ItemsControl.ItemTemplate>
     </ItemsControl>
-    <TextBlock Text="{x:Static res:Strings.Create_TooWeak}" IsVisible="{Binding ShowTooWeak}" TextWrapping="Wrap" Foreground="#C42B1C" />
+    <TextBlock Text="{x:Static res:Strings.Create_TooWeak}" IsVisible="{Binding ShowTooWeak}" TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}" />
 
     <TextBlock Text="{x:Static res:Strings.Create_Confirmation}" FontWeight="SemiBold" Margin="0,8,0,0" />
-    <TextBox Text="{Binding Confirmation}" PasswordChar="●" IsEnabled="{Binding !CreateCommand.IsRunning}" />
-    <TextBlock Text="{x:Static res:Strings.Create_Mismatch}" IsVisible="{Binding PasswordsDiffer}" Foreground="#C42B1C" />
+    <TextBox Text="{Binding Confirmation}" PasswordChar="●" IsEnabled="{Binding !IsBusy}" />
+    <TextBlock Text="{x:Static res:Strings.Create_Mismatch}" IsVisible="{Binding PasswordsDiffer}" Foreground="{DynamicResource ErrorBrush}" />
 
     <TextBlock Text="{x:Static res:Strings.Create_Hint}" TextWrapping="Wrap" Opacity="0.75" Margin="0,8,0,0" />
-    <TextBlock Text="{Binding ErrorMessage}" IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}" TextWrapping="Wrap" Foreground="#C42B1C" />
+    <TextBlock Text="{Binding ErrorMessage}" IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}" TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}" />
 
     <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,8,0,0">
       <Button Content="{x:Static res:Strings.Create_Button}" Command="{Binding CreateCommand}" Classes="accent" IsDefault="True" />
       <Button Content="{x:Static res:Strings.Common_Cancel}" Command="{Binding CancelCommand}" IsCancel="True" />
-      <TextBlock Text="{x:Static res:Strings.Create_Busy}" IsVisible="{Binding CreateCommand.IsRunning}" VerticalAlignment="Center" />
+      <TextBlock Text="{x:Static res:Strings.Create_Busy}" IsVisible="{Binding IsBusy}" VerticalAlignment="Center" />
     </StackPanel>
   </StackPanel>
 </UserControl>

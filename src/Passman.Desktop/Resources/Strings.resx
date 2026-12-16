@@ -21,6 +21,9 @@
   <data name="Common_File" xml:space="preserve">
     <value>File</value>
   </data>
+  <data name="Common_InvalidPassword" xml:space="preserve">
+    <value>This password contains characters that cannot be used. Remove any unusual characters and try again.</value>
+  </data>
   <data name="Common_Cancel" xml:space="preserve">
     <value>Cancel</value>
   </data>
@@ -41,6 +44,9 @@
   </data>
   <data name="FileDialog_VaultFileType" xml:space="preserve">
     <value>Passman vault</value>
+  </data>
+  <data name="FileDialog_SuggestedName" xml:space="preserve">
+    <value>vault</value>
   </data>
   <data name="FileDialog_CreateTitle" xml:space="preserve">
     <value>Create a new vault</value>
@@ -160,7 +166,7 @@
     <value>Projects: {0}</value>
   </data>
   <data name="Vault_NotYet" xml:space="preserve">
-    <value>Projects and entries cannot be edited yet; that comes in the next version.</value>
+    <value>Editing projects and entries is not available yet.</value>
   </data>
   <data name="Vault_Lock" xml:space="preserve">
     <value>Lock</value>

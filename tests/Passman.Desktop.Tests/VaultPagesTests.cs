@@ -162,6 +162,61 @@ public sealed class VaultPagesTests : IDisposable
     }
 
     [Fact]
+    public async Task Create_WhileBusy_CannotBeCancelled()
+    {
+        var page = new CreateVaultViewModel(_navigator, VaultPath) { Password = StrongPassword, Confirmation = StrongPassword };
+
+        var creating = page.CreateCommand.ExecuteAsync(null);
+
+        // Escape and the Cancel button both go through this command.
+        Assert.True(page.IsBusy);
+        Assert.False(page.CancelCommand.CanExecute(null));
+        await creating;
+        Assert.False(page.IsBusy);
+    }
+
+    [Fact]
+    public async Task Create_PasswordThatIsNotValidUnicode_ShowsAnErrorInsteadOfCrashing()
+    {
+        // A lone surrogate, as pasted text can contain. Built at run time: xUnit data is stored as UTF-8.
+        var password = StrongPassword + " " + new string('\uD800', 1);
+        var page = new CreateVaultViewModel(_navigator, VaultPath) { Password = password, Confirmation = password };
+
+        await page.CreateCommand.ExecuteAsync(null);
+
+        Assert.Null(_navigator.Last);
+        Assert.False(File.Exists(VaultPath));
+        Assert.StartsWith("This password contains characters that cannot be used.", page.ErrorMessage, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Unlock_WhileBusy_CannotBeCancelled()
+    {
+        VaultService.Create(VaultPath, StrongPassword).Dispose();
+        var page = new UnlockVaultViewModel(_navigator, VaultPath) { Password = StrongPassword };
+
+        var unlocking = page.UnlockCommand.ExecuteAsync(null);
+
+        Assert.True(page.IsBusy);
+        Assert.False(page.CancelCommand.CanExecute(null));
+        await unlocking;
+        Assert.False(page.IsBusy);
+        Assert.True(page.CancelCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task Unlock_PasswordThatIsNotValidUnicode_ShowsAnErrorInsteadOfCrashing()
+    {
+        VaultService.Create(VaultPath, StrongPassword).Dispose();
+        var page = new UnlockVaultViewModel(_navigator, VaultPath) { Password = new string('\uDC00', 1) };
+
+        await page.UnlockCommand.ExecuteAsync(null);
+
+        Assert.Null(_navigator.Last);
+        Assert.StartsWith("This password contains characters that cannot be used.", page.ErrorMessage, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Unlock_RightPassword_ShowsTheVault()
     {
         VaultService.Create(VaultPath, StrongPassword).Dispose();
