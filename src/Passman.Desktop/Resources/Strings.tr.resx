@@ -324,4 +324,39 @@
   <data name="AutoLock_Waiting" xml:space="preserve">
     <value>Son değişikliğiniz kaydedilmediği için Passman {0} dakikalık hareketsizlikten sonra kendini kilitlemedi. Değişikliği yukarıdaki seçeneklerden biriyle kaydedin ya da kasayı kilitleyip değişiklikten vazgeçin.</value>
   </data>
+  <data name="Vault_Settings" xml:space="preserve">
+    <value>Ayarlar</value>
+  </data>
+  <data name="Settings_Heading" xml:space="preserve">
+    <value>Ayarlar</value>
+  </data>
+  <data name="Settings_Scope" xml:space="preserve">
+    <value>Dil bu bilgisayarda saklanır ve bütün kasalar için geçerlidir. Süreler bu kasanın içinde saklanır.</value>
+  </data>
+  <data name="Settings_Language" xml:space="preserve">
+    <value>Dil</value>
+  </data>
+  <data name="Settings_AutoLock" xml:space="preserve">
+    <value>Bu kadar dakika hareketsiz kalınca kasayı kilitle</value>
+  </data>
+  <data name="Settings_ClipboardClear" xml:space="preserve">
+    <value>Kopyalanan değeri bu kadar saniye sonra panodan temizle</value>
+  </data>
+  <data name="Settings_Range" xml:space="preserve">
+    <value>{0} ile {1} arası.</value>
+  </data>
+  <data name="Settings_OutOfRange" xml:space="preserve">
+    <value>{0} ile {1} arasında bir tam sayı girin.</value>
+  </data>
+  <data name="Language_NotRemembered" xml:space="preserve">
+    <value>Dil değişti ama Passman bu seçimi bu bilgisayara kaydedemedi; bir sonraki açılışta başka bir dille başlayabilir.</value>
+  </data>
+  <data name="Language_English" xml:space="preserve">
+    <value>English</value>
+    <comment>The language's own name: the same in every language.</comment>
+  </data>
+  <data name="Language_Turkish" xml:space="preserve">
+    <value>Türkçe</value>
+    <comment>The language's own name: the same in every language.</comment>
+  </data>
 </root>

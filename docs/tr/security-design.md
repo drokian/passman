@@ -233,6 +233,7 @@ Okuyucu şunları reddetmelidir: 256 MiB'tan büyük bir dosya (dosya belleğe o
 - Okuyucu **bilinmeyen özellikleri** reddeder. Aksi hâlde eski bir Passman, yenisinin yazdığı bir kasayı açar ve bir sonraki kayıtta tanımadığı alanları sessizce silerdi.
 - Okuyucu, aynı nesnede iki kez geçen bir özelliği reddeder; böylece hangi değerin geçerli olduğu hiçbir zaman belirsiz kalmaz.
 - Okuyucu, değer gereken yerde `null`'ı ve eksik zorunlu değerleri de reddeder (`createdUtc`; projenin `id` ve `name` alanları; kaydın `id`, `kind`, `title`, `createdUtc` ve `modifiedUtc` alanları; özel alanın `name` alanı). Diğer özellikler yazılmayabilir; o zaman varsayılan değerlerini alırlar (boş metin, boş liste, varsayılan ayarlar).
+- `settings.autoLockMinutes` 1 ile 60, `settings.clipboardClearSeconds` 5 ile 300 arasında olmalıdır. Aralık dışındaki bir değer reddedilmez, çünkü tek bir ayar yüzünden gizli bilgilerinize erişiminiz kesilmemelidir: uygulama onun yerine varsayılanı (5 dakika, 30 saniye) kullanır. Ayarlar ekranı yalnızca aralık içindeki değerleri yazar.
 - JSON, işi bitince sıfırlanan pinned tamponlara yazılır ([bölüm 9](#9-bellekte-panoda-ve-ekranda-gizli-bilgiler)).
 
 JSON şifrelenmeden önce sıfır baytlarla bir sonraki 4 KiB katına kadar (en az bir 4 KiB'lık blok) doldurulur (padding). Böylece dosya boyutu yalnızca kabaca ne kadar veri sakladığınızı gösterir. Şifre çözüldükten sonra dolgu, sondaki sıfır baytlar atılarak kaldırılır; JSON metni hiçbir zaman sıfır baytla bitmediği için bu belirsizlik yaratmaz. Yük sıkıştırılmaz: gizli bilgileri şifrelemeden önce sıkıştırmak onlar hakkında bilgi sızdırabilir.
@@ -340,6 +341,10 @@ Dürüst bir sınırlama: .NET `string` nesneleri silinemez ve arayüzdeki metin
   - Hareketsiz geçen süre iki saatle ölçülür ve kasa, ikisinden biri süre dolduğunu söylediği anda kilitlenir: bilgisayarın saati geri alınsa bile kasayı açık tutmayan monoton bir saat ve bilgisayar uykudayken de ilerleyen duvar saati. Böylece uykudan önce açık bırakılan kasa, uyandıktan kısa süre sonra kilitlenir. Süre dolduktan sonra gelen girdi etkinlik sayılmaz; kasayı kilitler ve kendisi yok sayılır.
   - Değişiklikler kaydedilemediyse kasa kendini kilitlemez: onları kaybetmeye onay verecek kimse yoktur. Sayfa neden açık kaldığını söyler.
 - Passman gizli bilgileri asla loglara, hata raporlarına veya geçici dosyalara yazmaz ve "son görüntülenenler" geçmişi tutmaz.
+
+### Kasanın dışında saklananlar
+
+Kilitlenme ve pano süreleri şifreli kasanın içinde saklanır; böylece kimse düz bir dosyayı düzenleyerek onları zayıflatamaz. Arayüz dilinin ise kasa açılmadan önce bilinmesi gerekir; bu yüzden kasanın dışında tutulan tek ayar odur: işletim sisteminin uygulama ayarları klasöründeki küçük bir JSON dosyası (Windows'ta `%APPDATA%\Passman\preferences.json`). Dosyada yalnızca dil bulunur: hiçbir gizli bilgi, hatta kasanın yolu bile yoktur; yani kasanızın nerede olduğunu kimseye söylemez. Dosya yoksa veya bozuksa Passman İngilizce açılır.
 
 ## 10. Neden ağ erişimi yok?
 
