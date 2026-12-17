@@ -146,3 +146,29 @@ internal sealed class ManualDelay
         }
     }
 }
+
+/// <summary>Clocks that move only when the test says so; the two clocks can move separately.</summary>
+internal sealed class FakeTime : TimeProvider
+{
+    private DateTimeOffset _utcNow = new(2026, 12, 17, 9, 0, 0, TimeSpan.Zero);
+    private long _timestamp;
+
+    public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+
+    public override DateTimeOffset GetUtcNow() => _utcNow;
+
+    public override long GetTimestamp() => _timestamp;
+
+    /// <summary>Time passes normally: both clocks move.</summary>
+    public void Advance(TimeSpan by)
+    {
+        _utcNow += by;
+        _timestamp += by.Ticks;
+    }
+
+    /// <summary>The computer sleeps: on some systems only the wall clock moves.</summary>
+    public void Sleep(TimeSpan by) => _utcNow += by;
+
+    /// <summary>Someone sets the computer's clock; the monotonic clock is not affected.</summary>
+    public void SetWallClock(TimeSpan by) => _utcNow += by;
+}

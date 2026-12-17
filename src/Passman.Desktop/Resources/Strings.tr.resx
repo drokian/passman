@@ -321,4 +321,7 @@
   <data name="Clipboard_Note" xml:space="preserve">
     <value>Pano geçmişinden, bulut panosundan ve pano yöneticilerinden bu değeri atlamaları istenir, ancak bazıları yine de kendi kopyasını saklayabilir.</value>
   </data>
+  <data name="AutoLock_Waiting" xml:space="preserve">
+    <value>Son değişikliğiniz kaydedilmediği için Passman {0} dakikalık hareketsizlikten sonra kendini kilitlemedi. Değişikliği yukarıdaki seçeneklerden biriyle kaydedin ya da kilitleyip vazgeçin.</value>
+  </data>
 </root>

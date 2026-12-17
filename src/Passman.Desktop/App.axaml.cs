@@ -1,6 +1,9 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
+using Avalonia.Threading;
 using Passman.Desktop.Services;
 using Passman.Desktop.ViewModels;
 using Passman.Desktop.Views;
@@ -44,6 +47,24 @@ public partial class App : Application
                 }
             };
             viewModel.CloseRequested += (_, _) => window.Close();
+
+            // Automatic lock: keyboard and mouse input in the window counts as activity. The
+            // tunnel route with handledEventsToo sees every input, even what a control handles.
+            void Active(object? sender, RoutedEventArgs e) => viewModel.RecordActivity();
+            const RoutingStrategies AllInput = RoutingStrategies.Tunnel;
+            window.AddHandler(InputElement.KeyDownEvent, Active, AllInput, handledEventsToo: true);
+            window.AddHandler(InputElement.PointerPressedEvent, Active, AllInput, handledEventsToo: true);
+            window.AddHandler(InputElement.PointerMovedEvent, Active, AllInput, handledEventsToo: true);
+            window.AddHandler(InputElement.PointerWheelChangedEvent, Active, AllInput, handledEventsToo: true);
+
+            // Checked every few seconds, so the vault locks at most that much later than set.
+            DispatcherTimer.Run(
+                () =>
+                {
+                    viewModel.CheckIdle();
+                    return true;
+                },
+                TimeSpan.FromSeconds(5));
 
             // Lock an open vault when the app closes: the key is zeroed, not left to the OS.
             desktop.Exit += (_, _) => viewModel.Dispose();

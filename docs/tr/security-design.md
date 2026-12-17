@@ -336,6 +336,9 @@ Dürüst bir sınırlama: .NET `string` nesneleri silinemez ve arayüzdeki metin
 - Gizli bilgiler varsayılan olarak maskelenir; birini göstermek bilinçli bir eylemdir. Maske sabit uzunluktadır, bu yüzden bir gizli bilginin ne kadar uzun olduğunu göstermez.
 - Arama, gizli bilgilerin içine asla bakmaz (parolalar, API anahtarları, Not türündeki kayıtların metni, gizli özel alanlar). Aksi halde kilidi açık bir ekranın başındaki herkes, arama kutusuna tahminler yazıp hangi kayıtların eşleştiğine bakarak gizli bir parolanın içeriğini öğrenebilirdi.
 - Kasa 5 dakika işlem yapılmazsa (ayarlanabilir) otomatik kilitlenir; bilgisayar kilitlendiğinde veya uykuya geçtiğinde de kilitlenebilir.
+  - Passman penceresindeki klavye ve fare girdileri etkinlik sayılır. Kilitlenme, Kilitle düğmesinde olduğu gibi panodaki kopyalanmış değeri de temizler ve açık formu kapatır.
+  - Hareketsiz geçen süre iki saatle ölçülür ve kasa, ikisinden biri süre dolduğunu söylediği anda kilitlenir: bilgisayarın saati geri alınsa bile kasayı açık tutmayan monoton bir saat ve bilgisayar uykudayken de ilerleyen duvar saati. Böylece uykudan önce açık bırakılan kasa, uyandıktan kısa süre sonra kilitlenir.
+  - Değişiklikler kaydedilemediyse kasa kendini kilitlemez: onları kaybetmeye onay verecek kimse yoktur. Sayfa neden açık kaldığını söyler.
 - Passman gizli bilgileri asla loglara, hata raporlarına veya geçici dosyalara yazmaz ve "son görüntülenenler" geçmişi tutmaz.
 
 ## 10. Neden ağ erişimi yok?

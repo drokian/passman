@@ -334,6 +334,9 @@ An honest limitation: .NET `string` objects cannot be erased, and UI text boxes 
 - Secrets are masked by default; revealing one is a deliberate action. The mask has a fixed length, so it does not show how long a secret is.
 - Search never looks inside secrets (passwords, API keys, the text of Note entries, secret custom fields). Otherwise anyone at an unlocked screen could find out what a hidden password contains by typing guesses into the search box and watching which entries match.
 - The vault auto-locks after 5 minutes of inactivity (configurable) and can lock when the computer locks or sleeps.
+  - Keyboard and mouse input in the Passman window counts as activity. Locking also clears a copied value from the clipboard and drops an open form, as the Lock button does.
+  - Idle time is measured with two clocks, and the vault locks as soon as either says the time is up: a monotonic clock, so setting the computer's clock back does not keep the vault open, and the wall clock, which keeps running while the computer sleeps, so a vault left open before sleeping locks soon after waking up.
+  - If changes could not be saved, the vault does not lock itself: nobody is there to agree to losing them. The page says why it stayed open.
 - Passman never writes secrets to logs, crash reports or temporary files, and keeps no "recently viewed" history.
 
 ## 10. Why there is no network access

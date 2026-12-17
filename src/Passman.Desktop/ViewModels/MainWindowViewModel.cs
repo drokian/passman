@@ -13,15 +13,18 @@ public sealed partial class MainWindowViewModel : ViewModelBase, INavigator, IDi
 {
     private readonly IFileDialogService _dialogs;
     private readonly ClipboardGuard _clipboard;
+    private readonly IdleTracker _idle;
     private bool _closeConfirmed;
 
     /// <summary>Starts on the welcome page.</summary>
     /// <param name="dialogs">The file dialogs.</param>
     /// <param name="clipboard">Copies values from the vault and clears them again.</param>
-    public MainWindowViewModel(IFileDialogService dialogs, ClipboardGuard clipboard)
+    /// <param name="time">The clocks for the automatic lock; tests pass their own. Default: the system clocks.</param>
+    public MainWindowViewModel(IFileDialogService dialogs, ClipboardGuard clipboard, TimeProvider? time = null)
     {
         _dialogs = dialogs;
         _clipboard = clipboard;
+        _idle = new IdleTracker(time ?? TimeProvider.System);
         _currentPage = new WelcomeViewModel(this, dialogs);
     }
 
@@ -46,7 +49,26 @@ public sealed partial class MainWindowViewModel : ViewModelBase, INavigator, IDi
     public void ShowUnlockVault(string path) => Show(new UnlockVaultViewModel(this, path));
 
     /// <inheritdoc />
-    public void ShowVault(UnlockedVault vault) => Show(new VaultViewModel(this, _dialogs, _clipboard, vault));
+    public void ShowVault(UnlockedVault vault)
+    {
+        _idle.RecordActivity(); // the idle time starts when the vault opens
+        Show(new VaultViewModel(this, _dialogs, _clipboard, vault));
+    }
+
+    /// <summary>Called on keyboard and mouse input in the window: the user is active.</summary>
+    public void RecordActivity() => _idle.RecordActivity();
+
+    /// <summary>
+    /// Called regularly by a timer. Locks an open vault once the user has been inactive for its
+    /// <see cref="VaultViewModel.AutoLockAfter"/>.
+    /// </summary>
+    public void CheckIdle()
+    {
+        if (CurrentPage is VaultViewModel { IsLocked: false } vault && _idle.IsIdleFor(vault.AutoLockAfter))
+        {
+            vault.AutoLock();
+        }
+    }
 
     /// <inheritdoc />
     public void CloseWindow()
