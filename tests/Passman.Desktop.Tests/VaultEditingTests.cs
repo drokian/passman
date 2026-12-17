@@ -1,5 +1,6 @@
 using Passman.Core.Model;
 using Passman.Core.Storage;
+using Passman.Desktop.Services;
 using Passman.Desktop.ViewModels;
 
 namespace Passman.Desktop.Tests;
@@ -44,7 +45,7 @@ public sealed class VaultEditingTests : IDisposable
     }
 
     private VaultViewModel Page(UnlockedVault vault, string? saveAsPath = null) =>
-        new(_navigator, new FakeFileDialogs(saveAsPath: saveAsPath), vault);
+        new(_navigator, new FakeFileDialogs(saveAsPath: saveAsPath), new ClipboardGuard(new FakeClipboard()), vault);
 
     private static void AddProject(VaultViewModel page, string name)
     {
@@ -648,7 +649,7 @@ public sealed class VaultEditingTests : IDisposable
     [Fact]
     public void MainWindow_TryClose_AsksTheVaultPageUntilTheUserConfirms()
     {
-        using var window = new MainWindowViewModel(new FakeFileDialogs());
+        using var window = new MainWindowViewModel(new FakeFileDialogs(), new ClipboardGuard(new FakeClipboard()));
         var closeRequests = 0;
         window.CloseRequested += (_, _) => closeRequests++;
         var vault = CreateVault();

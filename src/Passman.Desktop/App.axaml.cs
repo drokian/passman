@@ -19,12 +19,30 @@ public partial class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             var window = new MainWindow();
-            var viewModel = new MainWindowViewModel(new AvaloniaFileDialogService(window));
+            var clipboard = new ClipboardGuard(new AvaloniaClipboardService(window));
+            var viewModel = new MainWindowViewModel(new AvaloniaFileDialogService(window), clipboard);
             window.DataContext = viewModel;
             desktop.MainWindow = window;
 
-            // Closing with unsaved changes asks first; the page shows the question.
-            window.Closing += (_, e) => e.Cancel = !viewModel.TryClose();
+            window.Closing += async (_, e) =>
+            {
+                // Closing with unsaved changes asks first; the page shows the question.
+                if (!viewModel.TryClose())
+                {
+                    e.Cancel = true;
+                    return;
+                }
+
+                // A copied value is removed before the window goes. The clipboard is used
+                // asynchronously, so the first close is cancelled and repeated once it is done;
+                // waiting synchronously here could deadlock the UI thread.
+                if (viewModel.HoldsClipboardCopy)
+                {
+                    e.Cancel = true;
+                    await viewModel.ClearClipboardAsync();
+                    window.Close();
+                }
+            };
             viewModel.CloseRequested += (_, _) => window.Close();
 
             // Lock an open vault when the app closes: the key is zeroed, not left to the OS.

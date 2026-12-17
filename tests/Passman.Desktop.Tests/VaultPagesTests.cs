@@ -1,5 +1,6 @@
 using Passman.Core.Passwords;
 using Passman.Core.Storage;
+using Passman.Desktop.Services;
 using Passman.Desktop.ViewModels;
 
 namespace Passman.Desktop.Tests;
@@ -268,7 +269,7 @@ public sealed class VaultPagesTests : IDisposable
     public void Vault_Lock_LocksAndAsksForThePasswordAgain()
     {
         var vault = VaultService.Create(VaultPath, StrongPassword);
-        var page = new VaultViewModel(_navigator, new FakeFileDialogs(), vault);
+        var page = new VaultViewModel(_navigator, new FakeFileDialogs(), new ClipboardGuard(new FakeClipboard()), vault);
         Assert.Empty(page.Projects);
 
         page.LockCommand.Execute(null);
@@ -280,7 +281,7 @@ public sealed class VaultPagesTests : IDisposable
     [Fact]
     public void MainWindow_LeavingTheVaultPage_LocksTheVault()
     {
-        var window = new MainWindowViewModel(new FakeFileDialogs());
+        var window = new MainWindowViewModel(new FakeFileDialogs(), new ClipboardGuard(new FakeClipboard()));
         var vault = VaultService.Create(VaultPath, StrongPassword);
 
         window.ShowVault(vault);
@@ -295,7 +296,7 @@ public sealed class VaultPagesTests : IDisposable
     [Fact]
     public void MainWindow_Dispose_LocksAnOpenVault()
     {
-        var window = new MainWindowViewModel(new FakeFileDialogs());
+        var window = new MainWindowViewModel(new FakeFileDialogs(), new ClipboardGuard(new FakeClipboard()));
         var vault = VaultService.Create(VaultPath, StrongPassword);
         window.ShowVault(vault);
 

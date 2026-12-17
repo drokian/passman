@@ -62,7 +62,7 @@
               <Button Content="{x:Static res:Strings.Common_Cancel}" Command="{Binding CancelDeleteCommand}" Classes="accent" />
             </StackPanel>
           </StackPanel>
-          <ContentControl Content="{Binding ProjectEditor}">
+          <ContentControl Content="{Binding ProjectEditor}" IsVisible="{Binding ProjectEditor, Converter={x:Static ObjectConverters.IsNotNull}}">
             <ContentControl.ContentTemplate>
               <DataTemplate x:DataType="vm:ProjectEditorViewModel">
                 <StackPanel Spacing="6">
@@ -127,14 +127,26 @@
                   <TextBlock Text="{Binding KindText}" Opacity="0.7" Margin="0,0,0,8" />
 
                   <TextBlock Text="{x:Static res:Strings.Entry_Username}" FontWeight="SemiBold" IsVisible="{Binding HasUsername}" />
-                  <SelectableTextBlock Text="{Binding Username}" IsVisible="{Binding HasUsername}" TextWrapping="Wrap" Margin="0,0,0,8" />
+                  <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding HasUsername}" Margin="0,0,0,8">
+                    <SelectableTextBlock Text="{Binding Username}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                    <Button Grid.Column="1" Content="{x:Static res:Strings.Common_Copy}" Margin="8,0,0,0"
+                            Command="{Binding $parent[UserControl].((vm:VaultViewModel)DataContext).CopyUsernameCommand}" />
+                  </Grid>
 
                   <TextBlock Text="{Binding SecretLabel}" FontWeight="SemiBold" IsVisible="{Binding HasSecret}" />
-                  <SelectableTextBlock Text="{Binding SecretDisplay}" IsVisible="{Binding HasSecret}" TextWrapping="Wrap" />
+                  <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding HasSecret}">
+                    <SelectableTextBlock Text="{Binding SecretDisplay}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                    <Button Grid.Column="1" Content="{x:Static res:Strings.Common_Copy}" Margin="8,0,0,0" VerticalAlignment="Top"
+                            Command="{Binding $parent[UserControl].((vm:VaultViewModel)DataContext).CopySecretCommand}" />
+                  </Grid>
                   <CheckBox Content="{x:Static res:Strings.Common_Show}" IsChecked="{Binding IsSecretRevealed}" IsVisible="{Binding HasSecret}" Margin="0,0,0,8" />
 
                   <TextBlock Text="{x:Static res:Strings.Entry_Url}" FontWeight="SemiBold" IsVisible="{Binding HasUrl}" />
-                  <SelectableTextBlock Text="{Binding Url}" IsVisible="{Binding HasUrl}" TextWrapping="Wrap" Margin="0,0,0,8" />
+                  <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding HasUrl}" Margin="0,0,0,8">
+                    <SelectableTextBlock Text="{Binding Url}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                    <Button Grid.Column="1" Content="{x:Static res:Strings.Common_Copy}" Margin="8,0,0,0"
+                            Command="{Binding $parent[UserControl].((vm:VaultViewModel)DataContext).CopyUrlCommand}" />
+                  </Grid>
 
                   <TextBlock Text="{x:Static res:Strings.Entry_Notes}" FontWeight="SemiBold" IsVisible="{Binding HasNotes}" />
                   <SelectableTextBlock Text="{Binding Notes}" IsVisible="{Binding HasNotes}" TextWrapping="Wrap" Margin="0,0,0,8" />
@@ -158,6 +170,12 @@
           <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding ShowEntryDetails}">
             <Button Content="{x:Static res:Strings.Common_Edit}" Command="{Binding EditEntryCommand}" Classes="accent" />
             <Button Content="{x:Static res:Strings.Common_Delete}" Command="{Binding DeleteEntryCommand}" />
+          </StackPanel>
+
+          <!-- What happened to the last copied value -->
+          <StackPanel Spacing="4" IsVisible="{Binding HasClipboardMessage}" Margin="0,4,0,0">
+            <TextBlock Text="{Binding ClipboardMessage}" TextWrapping="Wrap" />
+            <TextBlock Text="{x:Static res:Strings.Clipboard_Note}" IsVisible="{Binding ShowClipboardNote}" TextWrapping="Wrap" FontSize="12" Opacity="0.7" />
           </StackPanel>
           <StackPanel IsVisible="{Binding IsConfirmingEntryDelete}" Spacing="8">
             <TextBlock Text="{Binding EntryDeleteQuestion}" TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}" />

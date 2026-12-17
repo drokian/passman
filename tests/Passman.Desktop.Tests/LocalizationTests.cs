@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Resources;
 using System.Text.RegularExpressions;
 using Passman.Desktop.Resources;
+using Passman.Desktop.Services;
 using Passman.Desktop.ViewModels;
 
 namespace Passman.Desktop.Tests;
@@ -51,7 +52,7 @@ public sealed partial class LocalizationTests : IDisposable
     {
         UiLanguage.Apply(UiLanguage.Turkish);
         Assert.Equal("Kasa aç", Strings.Welcome_OpenVault);
-        Assert.Equal("Sürüm " + Core.PassmanInfo.Version, new MainWindowViewModel(new FakeFileDialogs()).VersionText);
+        Assert.Equal("Sürüm " + Core.PassmanInfo.Version, new MainWindowViewModel(new FakeFileDialogs(), new ClipboardGuard(new FakeClipboard())).VersionText);
 
         UiLanguage.Apply(UiLanguage.English);
         Assert.Equal("Open a vault", Strings.Welcome_OpenVault);

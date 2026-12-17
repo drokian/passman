@@ -55,3 +55,94 @@ internal sealed class TempFolder : IDisposable
         }
     }
 }
+
+/// <summary>
+/// A clipboard in memory. It remembers whether its text came from Passman, like the exact-item
+/// check of the real clipboard, and can be told to fail like a clipboard another program holds open.
+/// </summary>
+internal sealed class FakeClipboard : IClipboardService
+{
+    private bool _holdsLastCopy;
+
+    public string? Text { get; private set; }
+
+    /// <summary>Whether every call throws, as when another program holds the clipboard open.</summary>
+    public bool Fail { get; set; }
+
+    /// <summary>Whether the platform cannot tell who put the data there.</summary>
+    public bool CannotTellOwner { get; set; }
+
+    public int ClearCount { get; private set; }
+
+    public Task SetConfidentialTextAsync(string text)
+    {
+        ThrowIfFailing();
+        (Text, _holdsLastCopy) = (text, true);
+        return Task.CompletedTask;
+    }
+
+    /// <summary>When set, the ownership check waits for it, like a clipboard that is slow to open.</summary>
+    public TaskCompletionSource? OwnerCheckGate { get; set; }
+
+    public async Task<bool> HoldsLastCopyAsync()
+    {
+        ThrowIfFailing();
+        if (OwnerCheckGate is { } gate)
+        {
+            await gate.Task;
+        }
+
+        return _holdsLastCopy && !CannotTellOwner;
+    }
+
+    public Task<string?> TryGetTextAsync()
+    {
+        ThrowIfFailing();
+        return Task.FromResult(Text);
+    }
+
+    public Task ClearAsync()
+    {
+        ThrowIfFailing();
+        (Text, _holdsLastCopy) = (null, false);
+        ClearCount++;
+        return Task.CompletedTask;
+    }
+
+    /// <summary>The user copies something in another program.</summary>
+    public void CopyFromAnotherProgram(string text) => (Text, _holdsLastCopy) = (text, false);
+
+    private void ThrowIfFailing()
+    {
+        if (Fail)
+        {
+            throw new TimeoutException("Timeout opening clipboard.");
+        }
+    }
+}
+
+/// <summary>A delay that ends only when the test says so.</summary>
+internal sealed class ManualDelay
+{
+    private readonly List<(TimeSpan After, TaskCompletionSource Done)> _waits = [];
+
+    /// <summary>The delays asked for, in order.</summary>
+    public IReadOnlyList<TimeSpan> Requested => [.. _waits.Select(w => w.After)];
+
+    public Task Wait(TimeSpan after, CancellationToken cancellation)
+    {
+        var done = new TaskCompletionSource();
+        cancellation.Register(() => done.TrySetCanceled(cancellation));
+        _waits.Add((after, done));
+        return done.Task;
+    }
+
+    /// <summary>Ends every delay that has not been cancelled.</summary>
+    public void Elapse()
+    {
+        foreach (var wait in _waits)
+        {
+            wait.Done.TrySetResult();
+        }
+    }
+}
