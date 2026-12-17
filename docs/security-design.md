@@ -231,6 +231,7 @@ Rules for schema version 1:
 - A reader refuses **unknown properties**. Otherwise an older Passman would open a vault written by a newer one and silently drop the fields it does not know the next time it saves.
 - A reader refuses a property that appears twice in the same object, so there is never a question of which value counts.
 - A reader also refuses `null` where a value is required, and missing required values (`createdUtc`; a project's `id` and `name`; an entry's `id`, `kind`, `title`, `createdUtc` and `modifiedUtc`; a field's `name`). Other properties may be left out and get their defaults (empty text, empty lists, the default settings).
+- `settings.autoLockMinutes` must be from 1 to 60 and `settings.clipboardClearSeconds` from 5 to 300. A value outside its range is not refused, because one setting must not lock you out of your secrets: the app uses the default (5 minutes, 30 seconds) instead. Settings only writes values inside the ranges.
 - The JSON is written into pinned buffers that are zeroed when they are no longer needed ([section 9](#9-secrets-in-memory-on-the-clipboard-and-on-screen)).
 
 Before encryption the JSON is padded with zero bytes up to the next multiple of 4 KiB (at least one block of 4 KiB), so the file size reveals only roughly how much you store. After decryption the padding is removed by dropping the trailing zero bytes; this is unambiguous because JSON text never ends with a zero byte. The payload is not compressed: compressing secrets before encryption can leak information about them.
@@ -338,6 +339,10 @@ An honest limitation: .NET `string` objects cannot be erased, and UI text boxes 
   - Idle time is measured with two clocks, and the vault locks as soon as either says the time is up: a monotonic clock, so setting the computer's clock back does not keep the vault open, and the wall clock, which keeps running while the computer sleeps, so a vault left open before sleeping locks soon after waking up. Input that arrives after the time has run out locks the vault instead of counting as activity, and is ignored.
   - If changes could not be saved, the vault does not lock itself: nobody is there to agree to losing them. The page says why it stayed open.
 - Passman never writes secrets to logs, crash reports or temporary files, and keeps no "recently viewed" history.
+
+### What is stored outside the vault
+
+The lock and clipboard times are stored inside the encrypted vault, so nobody can weaken them by editing a plain file. The user interface language has to be known before a vault is unlocked, so it is the only setting kept outside: in a small JSON file in the operating system's folder for application settings (`%APPDATA%\Passman\preferences.json` on Windows). The file holds only the language: no secret, and not even the path of a vault, so it does not tell anyone where your vault is. If the file is missing or damaged, Passman starts in English.
 
 ## 10. Why there is no network access
 

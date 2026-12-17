@@ -1,3 +1,4 @@
+using System.Globalization;
 using Passman.Core.Storage;
 using Passman.Desktop.Services;
 using Passman.Desktop.ViewModels;
@@ -32,6 +33,18 @@ internal sealed class FakeNavigator : INavigator, IDisposable
     public void ShowVault(UnlockedVault vault) => (Last, Vault) = ("vault", vault);
 
     public void CloseWindow() => Last = "close";
+
+    /// <summary>The language a page switched to; the real UI language is left alone.</summary>
+    public CultureInfo? Language { get; private set; }
+
+    /// <summary>What <see cref="ChangeLanguage"/> answers: whether the choice was remembered.</summary>
+    public bool CanRememberLanguage { get; set; } = true;
+
+    public bool ChangeLanguage(CultureInfo language)
+    {
+        Language = language;
+        return CanRememberLanguage;
+    }
 
     public void Dispose() => Vault?.Dispose();
 }

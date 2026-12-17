@@ -1,8 +1,9 @@
+using System.Globalization;
 using Passman.Core.Storage;
 
 namespace Passman.Desktop.ViewModels;
 
-/// <summary>Switches the page shown in the main window.</summary>
+/// <summary>The main window as its pages see it: switches pages and the user interface language.</summary>
 public interface INavigator
 {
     /// <summary>Shows the start page.</summary>
@@ -19,6 +20,14 @@ public interface INavigator
     /// <summary>Shows an unlocked vault. The page takes ownership of <paramref name="vault"/>.</summary>
     /// <param name="vault">The unlocked vault.</param>
     void ShowVault(UnlockedVault vault);
+
+    /// <summary>
+    /// Switches the user interface to <paramref name="language"/> at once, redraws the window in
+    /// it and remembers it for the next start.
+    /// </summary>
+    /// <param name="language">One of <see cref="UiLanguage.Supported"/>.</param>
+    /// <returns>Whether the choice could be remembered; the language changes either way.</returns>
+    bool ChangeLanguage(CultureInfo language);
 
     /// <summary>Closes the main window without asking again. Used after the user agreed to lose unsaved changes.</summary>
     void CloseWindow();
