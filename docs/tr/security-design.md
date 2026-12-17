@@ -323,7 +323,7 @@ Dürüst bir sınırlama: .NET `string` nesneleri silinemez ve arayüzdeki metin
 
 - Kasadan kopyalanan her değer (kullanıcı adı, gizli bilgi, URL) aynı şekilde ele alınır. Kullanıcı adı bile saldırgana yardım eder; her şey için tek kural da anlaşılması daha kolaydır.
 - Kopyalanan değer 30 saniye sonra (ayarlanabilir) panodan temizlenir. Bunu **yalnızca pano hâlâ Passman'ın kopyasını içeriyorsa** yapar; böylece sizin başka bir şey kopyaladıysanız onu silmez. "Passman'ın kopyası", Passman'ın panoya koyduğu öğenin kendisi ya da aynı metin demektir. İkinci kontrol, panonun kime ait olduğunu söyleyemeyen platformlar içindir; başka yerden kopyalanmış aynı değeri silmenin zararı yoktur. Passman metni karşılaştırmak için değerin ikinci bir kopyasını değil, SHA-256 özetini tutar.
-- Kasa kilitlenince veya uygulama kapanınca da pano temizlenir. Kapanırken pencere, pano kontrol edilene kadar bekler.
+- Kasa kilitlenince veya uygulama kapanınca da pano temizlenir. Pencereyi kapattığınızda pencere, pano kontrol edilene kadar bekler; uygulamayı işletim sistemi sonlandırırsa (örneğin oturum kapatılırken) temizleme yalnızca başlatılır.
 - Kopyalanan değerler, pano geçmişinden ve pano yöneticilerinden onları atlamalarını isteyen işaretler taşır:
   - Windows: `ExcludeClipboardContentFromMonitorProcessing` ile 0 değerli `CanIncludeInClipboardHistory` ve `CanUploadToCloudClipboard`. Bunlar değeri pano geçmişinin (Win+V) ve bulut panosunun dışında tutar.
   - macOS: `org.nspasteboard.ConcealedType` ([nspasteboard.org](http://nspasteboard.org/)); pek çok pano yöneticisi buna uyar.

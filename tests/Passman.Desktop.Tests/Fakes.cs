@@ -81,10 +81,18 @@ internal sealed class FakeClipboard : IClipboardService
         return Task.CompletedTask;
     }
 
-    public Task<bool> HoldsLastCopyAsync()
+    /// <summary>When set, the ownership check waits for it, like a clipboard that is slow to open.</summary>
+    public TaskCompletionSource? OwnerCheckGate { get; set; }
+
+    public async Task<bool> HoldsLastCopyAsync()
     {
         ThrowIfFailing();
-        return Task.FromResult(_holdsLastCopy && !CannotTellOwner);
+        if (OwnerCheckGate is { } gate)
+        {
+            await gate.Task;
+        }
+
+        return _holdsLastCopy && !CannotTellOwner;
     }
 
     public Task<string?> TryGetTextAsync()

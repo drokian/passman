@@ -92,6 +92,26 @@ public sealed class ClipboardGuardTests
     }
 
     [Fact]
+    public async Task Clear_ThatWaitsForTheClipboard_KeepsACopyMadeMeanwhile()
+    {
+        await _guard.CopyAsync("first", ThirtySeconds);
+        var reported = false;
+        _guard.Cleared += (_, _) => reported = true;
+        var gate = new TaskCompletionSource();
+        _clipboard.OwnerCheckGate = gate;
+
+        var clearing = _guard.ClearAsync(); // waits at the ownership check
+        _clipboard.OwnerCheckGate = null;
+        await _guard.CopyAsync("second", ThirtySeconds);
+        gate.SetResult();
+        await clearing.WaitAsync(TimeSpan.FromSeconds(10));
+
+        Assert.Equal("second", _clipboard.Text);
+        Assert.True(_guard.HoldsCopy);
+        Assert.False(reported);
+    }
+
+    [Fact]
     public async Task ClearNow_RemovesTheCopyAndStopsTheTimer()
     {
         await _guard.CopyAsync("s3cr3t", ThirtySeconds);

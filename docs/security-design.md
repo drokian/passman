@@ -321,7 +321,7 @@ An honest limitation: .NET `string` objects cannot be erased, and UI text boxes 
 
 - Every value copied from the vault (user name, secret, URL) is treated the same way. Even a user name helps an attacker, and one rule for everything is easier to understand.
 - A copied value is cleared from the clipboard after 30 seconds (configurable), **only if the clipboard still holds Passman's copy**, so it never deletes something else you copied. "Passman's copy" means the exact clipboard item Passman put there, or the same text. The second test covers platforms that cannot tell who owns the clipboard; clearing an equal value copied elsewhere does no harm. To compare text, Passman keeps a SHA-256 hash of the copied value rather than a second copy of it.
-- The clipboard is also cleared when the vault locks or the app exits. On exit, the window waits until the clipboard has been checked.
+- The clipboard is also cleared when the vault locks or the app exits. When you close the window, it waits until the clipboard has been checked; if the operating system ends the app (for example on sign-out), the clear is only started.
 - Copied values carry markers that ask clipboard history and clipboard managers to skip them:
   - Windows: `ExcludeClipboardContentFromMonitorProcessing`, plus `CanIncludeInClipboardHistory` and `CanUploadToCloudClipboard` set to 0, which keep the value out of clipboard history (Win+V) and the cloud clipboard.
   - macOS: `org.nspasteboard.ConcealedType` ([nspasteboard.org](http://nspasteboard.org/)), honoured by many clipboard managers.

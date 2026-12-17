@@ -34,6 +34,10 @@ public sealed class ClipboardGuard
     private byte[]? _copiedHash;
     private CancellationTokenSource? _pendingClear;
 
+    // Counts copies. A clear that waits for the clipboard while the user copies again must not
+    // remove the new copy, so it gives up when the count has changed in the meantime.
+    private int _generation;
+
     /// <summary>Creates the guard.</summary>
     /// <param name="clipboard">The clipboard.</param>
     /// <param name="delay">Waits before the automatic clear; tests replace it. Default: <see cref="Task.Delay(TimeSpan, CancellationToken)"/>.</param>
@@ -72,6 +76,7 @@ public sealed class ClipboardGuard
 
         CancelPendingClear();
         Forget();
+        _generation++;
         _copiedHash = Hash(value);
         var pending = new CancellationTokenSource();
         _pendingClear = pending;
@@ -94,10 +99,11 @@ public sealed class ClipboardGuard
         }
 
         _copiedHash = null;
+        var generation = _generation;
         var removed = false;
         try
         {
-            if (await IsStillOursAsync(hash))
+            if (await IsStillOursAsync(hash) && generation == _generation)
             {
                 await _clipboard.ClearAsync();
                 removed = true;
@@ -112,7 +118,10 @@ public sealed class ClipboardGuard
             CryptographicOperations.ZeroMemory(hash);
         }
 
-        Cleared?.Invoke(this, removed);
+        if (generation == _generation)
+        {
+            Cleared?.Invoke(this, removed);
+        }
     }
 
     private async Task ClearLaterAsync(TimeSpan after, CancellationToken cancellation)
