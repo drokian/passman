@@ -530,14 +530,20 @@ public sealed partial class VaultViewModel : ViewModelBase, IDisposable
     private void OpenSettings() => SettingsEditor = new SettingsEditorViewModel(_vault.Content.Settings, SaveSettings, CloseForms);
 
     /// <summary>
-    /// Saves the times into the vault, which is written at once like every other change, and
+    /// Saves changed times into the vault, which is written at once like every other change, and
     /// switches the language if another one was chosen. The language is not part of the vault:
-    /// the main window remembers it on this computer.
+    /// the main window remembers it on this computer. So changing only the language does not
+    /// write the vault file.
     /// </summary>
     private void SaveSettings(SettingsEditorViewModel editor)
     {
-        editor.ApplyTo(_vault.Content.Settings);
-        TrySave();
+        var settings = _vault.Content.Settings;
+        if (editor.AutoLockMinutes != settings.AutoLockMinutes || editor.ClipboardClearSeconds != settings.ClipboardClearSeconds)
+        {
+            editor.ApplyTo(settings);
+            TrySave();
+        }
+
         SettingsEditor = null;
         OnPropertyChanged(nameof(AutoLockAfter));
         OnPropertyChanged(nameof(AutoLockWaitingText));

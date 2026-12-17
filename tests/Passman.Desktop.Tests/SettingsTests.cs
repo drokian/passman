@@ -221,6 +221,35 @@ public sealed class SettingsTests : IDisposable
     }
 
     [Fact]
+    public void Save_OnlyAnotherLanguage_DoesNotWriteTheVault()
+    {
+        var page = Page(CreateVault());
+
+        // Every save encrypts with fresh nonces, so unchanged bytes mean nothing was written.
+        var before = File.ReadAllBytes(VaultPath);
+        page.OpenSettingsCommand.Execute(null);
+        page.SettingsEditor!.SelectedLanguage = page.SettingsEditor.Languages[1];
+        page.SettingsEditor.SaveCommand.Execute(null);
+
+        Assert.Equal(before, File.ReadAllBytes(VaultPath));
+        Assert.False(page.HasUnsavedChanges);
+        Assert.Equal(UiLanguage.Turkish, _navigator.Language);
+    }
+
+    [Fact]
+    public void Save_StoredValueOutsideTheRange_IsReplacedByTheValueShown()
+    {
+        var vault = CreateVault();
+        vault.Content.Settings.AutoLockMinutes = 0;
+        var page = Page(vault);
+
+        page.OpenSettingsCommand.Execute(null);
+        page.SettingsEditor!.SaveCommand.Execute(null);
+
+        Assert.Equal(VaultSettings.DefaultAutoLockMinutes, ReadSettingsFromDisk().AutoLockMinutes);
+    }
+
+    [Fact]
     public void Save_TheSameLanguage_DoesNotSwitch()
     {
         var page = Page(CreateVault());
