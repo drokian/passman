@@ -26,6 +26,7 @@
         </WrapPanel>
         <TextBlock Text="{Binding SaveAsError}" IsVisible="{Binding SaveAsError, Converter={x:Static ObjectConverters.IsNotNull}}"
                    TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}" />
+        <TextBlock Text="{Binding AutoLockWaitingText}" IsVisible="{Binding IsAutoLockWaiting}" TextWrapping="Wrap" FontWeight="SemiBold" />
       </StackPanel>
     </Border>
 

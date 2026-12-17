@@ -321,4 +321,7 @@
   <data name="Clipboard_Note" xml:space="preserve">
     <value>Clipboard history, cloud clipboard and clipboard managers are asked to skip this value, but some may still keep their own copy.</value>
   </data>
+  <data name="AutoLock_Waiting" xml:space="preserve">
+    <value>Passman did not lock itself after {0} minutes without activity, because your last change is not saved. Save it with one of the options above, or lock and discard it.</value>
+  </data>
 </root>

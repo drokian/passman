@@ -13,15 +13,18 @@ public sealed partial class MainWindowViewModel : ViewModelBase, INavigator, IDi
 {
     private readonly IFileDialogService _dialogs;
     private readonly ClipboardGuard _clipboard;
+    private readonly IdleTracker _idle;
     private bool _closeConfirmed;
 
     /// <summary>Starts on the welcome page.</summary>
     /// <param name="dialogs">The file dialogs.</param>
     /// <param name="clipboard">Copies values from the vault and clears them again.</param>
-    public MainWindowViewModel(IFileDialogService dialogs, ClipboardGuard clipboard)
+    /// <param name="time">The clocks for the automatic lock; tests pass their own. Default: the system clocks.</param>
+    public MainWindowViewModel(IFileDialogService dialogs, ClipboardGuard clipboard, TimeProvider? time = null)
     {
         _dialogs = dialogs;
         _clipboard = clipboard;
+        _idle = new IdleTracker(time ?? TimeProvider.System);
         _currentPage = new WelcomeViewModel(this, dialogs);
     }
 
@@ -46,7 +49,47 @@ public sealed partial class MainWindowViewModel : ViewModelBase, INavigator, IDi
     public void ShowUnlockVault(string path) => Show(new UnlockVaultViewModel(this, path));
 
     /// <inheritdoc />
-    public void ShowVault(UnlockedVault vault) => Show(new VaultViewModel(this, _dialogs, _clipboard, vault));
+    public void ShowVault(UnlockedVault vault)
+    {
+        _idle.RecordActivity(); // the idle time starts when the vault opens
+        Show(new VaultViewModel(this, _dialogs, _clipboard, vault));
+    }
+
+    /// <summary>
+    /// Called on keyboard and mouse input in the window. If the idle time ran out before this
+    /// input (for example while the computer slept, between two timer checks), the vault is
+    /// locked first: the first touch after waking must not keep it open.
+    /// </summary>
+    /// <returns>
+    /// Whether this input locked the vault. The window then ignores the input, so it cannot act
+    /// on the page that was just locked.
+    /// </returns>
+    public bool RecordActivity()
+    {
+        if (CheckIdle())
+        {
+            return true;
+        }
+
+        _idle.RecordActivity();
+        return false;
+    }
+
+    /// <summary>
+    /// Called regularly by a timer. Locks an open vault once the user has been inactive for its
+    /// <see cref="VaultViewModel.AutoLockAfter"/>.
+    /// </summary>
+    /// <returns>Whether the vault was locked now.</returns>
+    public bool CheckIdle()
+    {
+        if (CurrentPage is VaultViewModel { IsLocked: false } vault && _idle.IsIdleFor(vault.AutoLockAfter))
+        {
+            vault.AutoLock();
+            return vault.IsLocked;
+        }
+
+        return false;
+    }
 
     /// <inheritdoc />
     public void CloseWindow()

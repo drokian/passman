@@ -158,6 +158,26 @@ public sealed partial class VaultViewModel : ViewModelBase, IDisposable
     /// <summary>Whether <see cref="ClipboardMessage"/> is shown.</summary>
     public bool HasClipboardMessage => ClipboardMessage is not null;
 
+    /// <summary>
+    /// Whether the automatic lock is due but waits, because locking now would lose changes that
+    /// could not be saved. Nobody is there to answer a question, so the page says so instead.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(AutoLockWaitingText))]
+    private bool _isAutoLockWaiting;
+
+    /// <summary>
+    /// How long the user may be inactive before the vault locks itself. Nothing checks the
+    /// stored setting yet, so a value that is not positive falls back to the default instead of
+    /// locking at once or never.
+    /// </summary>
+    public TimeSpan AutoLockAfter => TimeSpan.FromMinutes(
+        _vault.Content.Settings.AutoLockMinutes is > 0 and var minutes ? minutes : VaultSettings.DefaultAutoLockMinutes);
+
+    /// <summary>Why the automatic lock waits, in words.</summary>
+    public string AutoLockWaitingText => string.Format(
+        CultureInfo.CurrentCulture, CompositeFormat.Parse(Strings.AutoLock_Waiting), (int)AutoLockAfter.TotalMinutes);
+
     /// <summary>Whether the vault in memory has changes that are not in the file.</summary>
     public bool HasUnsavedChanges => LastSaveProblem != SaveProblem.None;
 
@@ -303,6 +323,11 @@ public sealed partial class VaultViewModel : ViewModelBase, IDisposable
 
     partial void OnLastSaveProblemChanged(SaveProblem value)
     {
+        if (value == SaveProblem.None)
+        {
+            IsAutoLockWaiting = false; // the next idle check locks as usual
+        }
+
         OnPropertyChanged(nameof(HasUnsavedChanges));
         OnPropertyChanged(nameof(SaveProblemText));
         OnPropertyChanged(nameof(CanRetrySave));
@@ -508,6 +533,27 @@ public sealed partial class VaultViewModel : ViewModelBase, IDisposable
         if (HasUnsavedChanges)
         {
             AskToDiscard(PendingDiscard.Lock);
+            return;
+        }
+
+        LockAndUnlockAgain();
+    }
+
+    /// <summary>
+    /// Locks because the user has been inactive for <see cref="AutoLockAfter"/>. An open form or
+    /// question is dropped, as with Lock. If changes could not be saved, the vault stays open
+    /// and the page says why: locking would lose them without anyone having agreed.
+    /// </summary>
+    public void AutoLock()
+    {
+        if (IsLocked)
+        {
+            return;
+        }
+
+        if (HasUnsavedChanges)
+        {
+            IsAutoLockWaiting = true;
             return;
         }
 
