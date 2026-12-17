@@ -55,19 +55,40 @@ public sealed partial class MainWindowViewModel : ViewModelBase, INavigator, IDi
         Show(new VaultViewModel(this, _dialogs, _clipboard, vault));
     }
 
-    /// <summary>Called on keyboard and mouse input in the window: the user is active.</summary>
-    public void RecordActivity() => _idle.RecordActivity();
+    /// <summary>
+    /// Called on keyboard and mouse input in the window. If the idle time ran out before this
+    /// input (for example while the computer slept, between two timer checks), the vault is
+    /// locked first: the first touch after waking must not keep it open.
+    /// </summary>
+    /// <returns>
+    /// Whether this input locked the vault. The window then ignores the input, so it cannot act
+    /// on the page that was just locked.
+    /// </returns>
+    public bool RecordActivity()
+    {
+        if (CheckIdle())
+        {
+            return true;
+        }
+
+        _idle.RecordActivity();
+        return false;
+    }
 
     /// <summary>
     /// Called regularly by a timer. Locks an open vault once the user has been inactive for its
     /// <see cref="VaultViewModel.AutoLockAfter"/>.
     /// </summary>
-    public void CheckIdle()
+    /// <returns>Whether the vault was locked now.</returns>
+    public bool CheckIdle()
     {
         if (CurrentPage is VaultViewModel { IsLocked: false } vault && _idle.IsIdleFor(vault.AutoLockAfter))
         {
             vault.AutoLock();
+            return vault.IsLocked;
         }
+
+        return false;
     }
 
     /// <inheritdoc />

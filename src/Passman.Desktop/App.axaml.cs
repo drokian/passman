@@ -50,7 +50,17 @@ public partial class App : Application
 
             // Automatic lock: keyboard and mouse input in the window counts as activity. The
             // tunnel route with handledEventsToo sees every input, even what a control handles.
-            void Active(object? sender, RoutedEventArgs e) => viewModel.RecordActivity();
+            // Input that locks the vault (the first touch after the idle time ran out) is marked
+            // handled, so controls of the locked page never act on it: their own handlers skip
+            // handled events.
+            void Active(object? sender, RoutedEventArgs e)
+            {
+                if (viewModel.RecordActivity())
+                {
+                    e.Handled = true;
+                }
+            }
+
             const RoutingStrategies AllInput = RoutingStrategies.Tunnel;
             window.AddHandler(InputElement.KeyDownEvent, Active, AllInput, handledEventsToo: true);
             window.AddHandler(InputElement.PointerPressedEvent, Active, AllInput, handledEventsToo: true);
@@ -61,7 +71,7 @@ public partial class App : Application
             DispatcherTimer.Run(
                 () =>
                 {
-                    viewModel.CheckIdle();
+                    _ = viewModel.CheckIdle();
                     return true;
                 },
                 TimeSpan.FromSeconds(5));

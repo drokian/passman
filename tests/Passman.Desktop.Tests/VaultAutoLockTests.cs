@@ -91,12 +91,24 @@ public sealed class VaultAutoLockTests : IDisposable
     }
 
     [Fact]
+    public void FirstInputAfterSleep_LocksInsteadOfKeepingTheVaultOpen()
+    {
+        var (vault, _) = ShowVault();
+        _time.Sleep(TimeSpan.FromHours(1)); // no timer check ran while the computer slept
+
+        Assert.True(_window.RecordActivity());
+
+        Assert.True(vault.IsLocked);
+        Assert.IsType<UnlockVaultViewModel>(_window.CurrentPage);
+    }
+
+    [Fact]
     public void Activity_KeepsTheVaultOpen()
     {
         var (vault, _) = ShowVault();
 
         _time.Advance(TimeSpan.FromMinutes(4));
-        _window.RecordActivity();
+        Assert.False(_window.RecordActivity());
         _time.Advance(TimeSpan.FromMinutes(4));
         _window.CheckIdle();
 
@@ -104,7 +116,7 @@ public sealed class VaultAutoLockTests : IDisposable
     }
 
     [Fact]
-    public void Idle_DropsAnOpenForm_AndClearsTheClipboard()
+    public void Idle_DropsAnOpenForm()
     {
         var (vault, page) = ShowVault();
         page.NewProjectCommand.Execute(null);
