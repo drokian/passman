@@ -29,6 +29,7 @@ public sealed partial class VaultViewModel : ViewModelBase, IDisposable
 {
     private readonly INavigator _navigator;
     private readonly IFileDialogService _dialogs;
+    private readonly ClipboardGuard _clipboard;
     private readonly UnlockedVault _vault;
     private PendingDiscard _pendingDiscard;
 
@@ -45,12 +46,15 @@ public sealed partial class VaultViewModel : ViewModelBase, IDisposable
     /// <summary>Shows <paramref name="vault"/>; this page owns it and locks it when it goes away.</summary>
     /// <param name="navigator">Switches pages.</param>
     /// <param name="dialogs">The file dialogs, for "Save as".</param>
+    /// <param name="clipboard">Copies values and clears the clipboard again.</param>
     /// <param name="vault">The unlocked vault.</param>
-    public VaultViewModel(INavigator navigator, IFileDialogService dialogs, UnlockedVault vault)
+    public VaultViewModel(INavigator navigator, IFileDialogService dialogs, ClipboardGuard clipboard, UnlockedVault vault)
     {
         _navigator = navigator;
         _dialogs = dialogs;
+        _clipboard = clipboard;
         _vault = vault;
+        _clipboard.Cleared += OnClipboardCleared;
         RefreshProjects(select: null);
     }
 
@@ -139,6 +143,21 @@ public sealed partial class VaultViewModel : ViewModelBase, IDisposable
     [ObservableProperty]
     private string? _saveAsError;
 
+    /// <summary>What happened to the last copied value, or <see langword="null"/>.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasClipboardMessage))]
+    private string? _clipboardMessage;
+
+    /// <summary>
+    /// Whether to remind the user that other clipboard tools may keep their own copy. Shown while
+    /// a copied value may be on the clipboard.
+    /// </summary>
+    [ObservableProperty]
+    private bool _showClipboardNote;
+
+    /// <summary>Whether <see cref="ClipboardMessage"/> is shown.</summary>
+    public bool HasClipboardMessage => ClipboardMessage is not null;
+
     /// <summary>Whether the vault in memory has changes that are not in the file.</summary>
     public bool HasUnsavedChanges => LastSaveProblem != SaveProblem.None;
 
@@ -205,8 +224,19 @@ public sealed partial class VaultViewModel : ViewModelBase, IDisposable
         return false;
     }
 
-    /// <summary>Zeroes the vault key and forgets the decrypted content.</summary>
-    public void Dispose() => _vault.Lock();
+    /// <summary>
+    /// Zeroes the vault key, forgets the decrypted content and removes a copied value from the
+    /// clipboard. Every way of leaving the page (Lock, Reload, closing the app) ends here.
+    /// </summary>
+    public void Dispose()
+    {
+        _clipboard.Cleared -= OnClipboardCleared;
+
+        // Runs on: the clipboard is used asynchronously. When the app closes, the window first
+        // waits for this (MainWindowViewModel.ClearClipboardAsync), so it is not cut short.
+        _ = _clipboard.ClearAsync();
+        _vault.Lock();
+    }
 
     partial void OnSearchTextChanged(string value)
     {
@@ -386,6 +416,53 @@ public sealed partial class VaultViewModel : ViewModelBase, IDisposable
         EntryEditor = null;
         RefreshProjectItem(project);
         RefreshEntries(select: entry);
+    }
+
+    // ----- Clipboard -----
+
+    [RelayCommand]
+    private Task CopyUsernameAsync() => CopyAsync(SelectedEntry?.Model.Username);
+
+    [RelayCommand]
+    private Task CopySecretAsync() => CopyAsync(SelectedEntry?.Model.Secret);
+
+    [RelayCommand]
+    private Task CopyUrlAsync() => CopyAsync(SelectedEntry?.Model.Url);
+
+    /// <summary>
+    /// Copies a value of the selected entry. Every value copied from the vault is treated alike:
+    /// it is marked for clipboard tools to skip and is cleared again after the configured time.
+    /// </summary>
+    private async Task CopyAsync(string? value)
+    {
+        if (string.IsNullOrEmpty(value))
+        {
+            return;
+        }
+
+        var seconds = ClipboardClearSeconds;
+        if (await _clipboard.CopyAsync(value, TimeSpan.FromSeconds(seconds)))
+        {
+            ClipboardMessage = string.Format(CultureInfo.CurrentCulture, CompositeFormat.Parse(Strings.Clipboard_Copied), seconds);
+            ShowClipboardNote = true;
+        }
+        else
+        {
+            ClipboardMessage = Strings.Clipboard_CopyFailed;
+        }
+    }
+
+    /// <summary>
+    /// Seconds before a copied value is cleared. Nothing checks the stored setting yet, so a value
+    /// that is not positive falls back to the default instead of clearing at once or never.
+    /// </summary>
+    private int ClipboardClearSeconds =>
+        _vault.Content.Settings.ClipboardClearSeconds is > 0 and var seconds ? seconds : VaultSettings.DefaultClipboardClearSeconds;
+
+    private void OnClipboardCleared(object? sender, bool removed)
+    {
+        ClipboardMessage = removed ? Strings.Clipboard_Cleared : null;
+        ShowClipboardNote = false;
     }
 
     // ----- Saving, locking, closing -----

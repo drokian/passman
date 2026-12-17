@@ -306,4 +306,19 @@
   <data name="Vault_NoMatches" xml:space="preserve">
     <value>Eşleşen kayıt yok. Parolalarda, API anahtarlarında, Not türündeki kayıtların metninde ve gizli alanlarda arama yapılmaz.</value>
   </data>
+  <data name="Common_Copy" xml:space="preserve">
+    <value>Kopyala</value>
+  </data>
+  <data name="Clipboard_Copied" xml:space="preserve">
+    <value>Kopyalandı. Passman panoyu {0} saniye sonra temizleyecek.</value>
+  </data>
+  <data name="Clipboard_Cleared" xml:space="preserve">
+    <value>Pano temizlendi.</value>
+  </data>
+  <data name="Clipboard_CopyFailed" xml:space="preserve">
+    <value>Kopyalanamadı: pano başka bir program tarafından kullanılıyor olabilir. Tekrar deneyin.</value>
+  </data>
+  <data name="Clipboard_Note" xml:space="preserve">
+    <value>Pano geçmişinden, bulut panosundan ve pano yöneticilerinden bu değeri atlamaları istenir, ancak bazıları yine de kendi kopyasını saklayabilir.</value>
+  </data>
 </root>

@@ -12,13 +12,16 @@ namespace Passman.Desktop.ViewModels;
 public sealed partial class MainWindowViewModel : ViewModelBase, INavigator, IDisposable
 {
     private readonly IFileDialogService _dialogs;
+    private readonly ClipboardGuard _clipboard;
     private bool _closeConfirmed;
 
     /// <summary>Starts on the welcome page.</summary>
     /// <param name="dialogs">The file dialogs.</param>
-    public MainWindowViewModel(IFileDialogService dialogs)
+    /// <param name="clipboard">Copies values from the vault and clears them again.</param>
+    public MainWindowViewModel(IFileDialogService dialogs, ClipboardGuard clipboard)
     {
         _dialogs = dialogs;
+        _clipboard = clipboard;
         _currentPage = new WelcomeViewModel(this, dialogs);
     }
 
@@ -43,7 +46,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase, INavigator, IDi
     public void ShowUnlockVault(string path) => Show(new UnlockVaultViewModel(this, path));
 
     /// <inheritdoc />
-    public void ShowVault(UnlockedVault vault) => Show(new VaultViewModel(this, _dialogs, vault));
+    public void ShowVault(UnlockedVault vault) => Show(new VaultViewModel(this, _dialogs, _clipboard, vault));
 
     /// <inheritdoc />
     public void CloseWindow()
@@ -61,6 +64,16 @@ public sealed partial class MainWindowViewModel : ViewModelBase, INavigator, IDi
     /// </summary>
     /// <returns>Whether the window may close now.</returns>
     public bool TryClose() => _closeConfirmed || CurrentPage is not VaultViewModel vault || vault.TryClose();
+
+    /// <summary>Whether a copied value may still be on the clipboard, so closing must clear it first.</summary>
+    public bool HoldsClipboardCopy => _clipboard.HoldsCopy;
+
+    /// <summary>
+    /// Removes a copied value from the clipboard before the app closes, so the result does not
+    /// depend on what each platform does with an exiting app's clipboard data.
+    /// </summary>
+    /// <returns>A task that completes when the clipboard has been checked; it never fails.</returns>
+    public Task ClearClipboardAsync() => _clipboard.ClearAsync();
 
     /// <summary>Locks an open vault, for example when the app closes.</summary>
     public void Dispose() => (CurrentPage as IDisposable)?.Dispose();

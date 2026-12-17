@@ -64,7 +64,7 @@ A *threat model* answers two questions honestly: who are we defending against, a
 | A weak master password | No algorithm can save `123456`. Slow key derivation buys time; it cannot turn a guessable password into a safe one. |
 | A forgotten master password | **There is no recovery.** No back door exists, by design: a back door for you is a back door for an attacker. |
 | Someone forcing you to unlock the vault | Out of scope for software. |
-| Clipboard history and clipboard sync tools in the operating system | Passman clears its own copy, but OS features such as Windows clipboard history (Win+V) may keep their own. See [section 9](#9-secrets-in-memory-on-the-clipboard-and-on-screen). |
+| Clipboard history and clipboard sync tools in the operating system | Passman clears its own copy and marks it so that clipboard history (Win+V on Windows) and clipboard managers skip it, but a tool that ignores the marker may keep its own copy. See [section 9](#9-secrets-in-memory-on-the-clipboard-and-on-screen). |
 | Secrets you paste elsewhere | Once a password is in another program, that program is responsible for it. |
 
 ## 3. From master password to key
@@ -319,9 +319,15 @@ An honest limitation: .NET `string` objects cannot be erased, and UI text boxes 
 
 ### Clipboard
 
-- Copying a secret clears the clipboard after 30 seconds (configurable), **only if it still contains the value Passman put there**, so it never deletes something else you copied.
-- The clipboard is also cleared when the vault locks or the app exits.
-- On Windows, Passman will mark copied secrets so that clipboard history and cloud clipboard skip them, where the platform allows it. Users are told in the app that OS clipboard tools may keep copies.
+- Every value copied from the vault (user name, secret, URL) is treated the same way. Even a user name helps an attacker, and one rule for everything is easier to understand.
+- A copied value is cleared from the clipboard after 30 seconds (configurable), **only if the clipboard still holds Passman's copy**, so it never deletes something else you copied. "Passman's copy" means the exact clipboard item Passman put there, or the same text. The second test covers platforms that cannot tell who owns the clipboard; clearing an equal value copied elsewhere does no harm. To compare text, Passman keeps a SHA-256 hash of the copied value rather than a second copy of it.
+- The clipboard is also cleared when the vault locks or the app exits. On exit, the window waits until the clipboard has been checked.
+- Copied values carry markers that ask clipboard history and clipboard managers to skip them:
+  - Windows: `ExcludeClipboardContentFromMonitorProcessing`, plus `CanIncludeInClipboardHistory` and `CanUploadToCloudClipboard` set to 0, which keep the value out of clipboard history (Win+V) and the cloud clipboard.
+  - macOS: `org.nspasteboard.ConcealedType` ([nspasteboard.org](http://nspasteboard.org/)), honoured by many clipboard managers.
+  - Linux: `x-kde-passwordManagerHint` with the value `secret`, which keeps it out of KDE's clipboard history.
+- These markers are requests, not guarantees: a tool that ignores them can still keep a copy. The app says so next to every copy.
+- Passman never "flushes" a copy to the clipboard, so it is not kept on purpose after the app exits.
 
 ### Screen and session
 

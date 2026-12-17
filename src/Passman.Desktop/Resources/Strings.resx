@@ -306,4 +306,19 @@
   <data name="Vault_NoMatches" xml:space="preserve">
     <value>No entries match. Passwords, API keys, the text of Note entries and secret fields are not searched.</value>
   </data>
+  <data name="Common_Copy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="Clipboard_Copied" xml:space="preserve">
+    <value>Copied. Passman clears the clipboard in {0} seconds.</value>
+  </data>
+  <data name="Clipboard_Cleared" xml:space="preserve">
+    <value>Clipboard cleared.</value>
+  </data>
+  <data name="Clipboard_CopyFailed" xml:space="preserve">
+    <value>Could not copy: another program may be using the clipboard. Try again.</value>
+  </data>
+  <data name="Clipboard_Note" xml:space="preserve">
+    <value>Clipboard history, cloud clipboard and clipboard managers are asked to skip this value, but some may still keep their own copy.</value>
+  </data>
 </root>
