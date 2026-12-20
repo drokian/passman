@@ -59,11 +59,11 @@ public sealed partial class SettingsEditorViewModel : ViewModelBase
 
     /// <summary>The typed idle time, or <see langword="null"/> if it is not an allowed number.</summary>
     public int? AutoLockMinutes =>
-        ParseWholeNumber(AutoLockMinutesText) is { } minutes && VaultSettings.IsValidAutoLockMinutes(minutes) ? minutes : null;
+        WholeNumber.Parse(AutoLockMinutesText) is { } minutes && VaultSettings.IsValidAutoLockMinutes(minutes) ? minutes : null;
 
     /// <summary>The typed clipboard time, or <see langword="null"/> if it is not an allowed number.</summary>
     public int? ClipboardClearSeconds =>
-        ParseWholeNumber(ClipboardClearSecondsText) is { } seconds && VaultSettings.IsValidClipboardClearSeconds(seconds) ? seconds : null;
+        WholeNumber.Parse(ClipboardClearSecondsText) is { } seconds && VaultSettings.IsValidClipboardClearSeconds(seconds) ? seconds : null;
 
     /// <summary>What is wrong with the typed idle time, or <see langword="null"/>.</summary>
     public string? AutoLockError => AutoLockMinutes is null
@@ -97,11 +97,6 @@ public sealed partial class SettingsEditorViewModel : ViewModelBase
 
     [RelayCommand]
     private void Cancel() => _cancel();
-
-    // Digits only, with surrounding spaces allowed: no signs, decimals or thousands separators,
-    // which read differently in different languages.
-    private static int? ParseWholeNumber(string text) =>
-        int.TryParse(text.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var value) ? value : null;
 
     private static string OutOfRange(int min, int max) =>
         string.Format(CultureInfo.CurrentCulture, CompositeFormat.Parse(Strings.Settings_OutOfRange), min, max);

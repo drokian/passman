@@ -49,6 +49,8 @@ public sealed partial class EntryEditorViewModel : ViewModelBase
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SecretLabel))]
     [NotifyPropertyChangedFor(nameof(IsNote))]
+    [NotifyPropertyChangedFor(nameof(CanOpenGenerator))]
+    [NotifyCanExecuteChangedFor(nameof(OpenGeneratorCommand))]
     private KindOption _selectedKind;
 
     /// <summary>The title shown in the list.</summary>
@@ -77,6 +79,15 @@ public sealed partial class EntryEditorViewModel : ViewModelBase
     /// <summary>Whether the secret is shown while typing.</summary>
     [ObservableProperty]
     private bool _isSecretRevealed;
+
+    /// <summary>The open password generator, or <see langword="null"/>.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanOpenGenerator))]
+    [NotifyCanExecuteChangedFor(nameof(OpenGeneratorCommand))]
+    private PasswordGeneratorViewModel? _generator;
+
+    /// <summary>Whether the generator can be opened: not for a note, whose text nobody wants replaced by a password.</summary>
+    public bool CanOpenGenerator => !IsNote && Generator is null;
 
     /// <summary>The label of the secret field for the chosen kind.</summary>
     public string SecretLabel => UiText.SecretLabel(SelectedKind.Kind);
@@ -118,6 +129,26 @@ public sealed partial class EntryEditorViewModel : ViewModelBase
         entry.Notes = Notes;
         entry.ModifiedUtc = nowUtc;
     }
+
+    partial void OnSelectedKindChanged(KindOption value)
+    {
+        if (IsNote)
+        {
+            CloseGenerator();
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(CanOpenGenerator))]
+    private void OpenGenerator() => Generator = new PasswordGeneratorViewModel(UseGenerated, CloseGenerator);
+
+    // Only the form's field changes here; the vault changes when the form is saved.
+    private void UseGenerated(string value)
+    {
+        Secret = value;
+        CloseGenerator();
+    }
+
+    private void CloseGenerator() => Generator = null;
 
     [RelayCommand(CanExecute = nameof(CanSave))]
     private void Save() => _save(this);

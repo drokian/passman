@@ -398,4 +398,55 @@
   <data name="ChangePassword_WriteFailed" xml:space="preserve">
     <value>The password was not changed: the vault file could not be written. The current password still opens the vault.</value>
   </data>
+  <data name="Generator_Open" xml:space="preserve">
+    <value>Generate…</value>
+  </data>
+  <data name="Generator_Heading" xml:space="preserve">
+    <value>Generate a password</value>
+  </data>
+  <data name="Generator_Characters" xml:space="preserve">
+    <value>Random characters</value>
+  </data>
+  <data name="Generator_Words" xml:space="preserve">
+    <value>Random words</value>
+  </data>
+  <data name="Generator_Length" xml:space="preserve">
+    <value>Number of characters</value>
+  </data>
+  <data name="Generator_ExcludeLookAlikes" xml:space="preserve">
+    <value>Leave out characters that look alike (l 1 I O 0)</value>
+  </data>
+  <data name="Generator_WordCount" xml:space="preserve">
+    <value>Number of words</value>
+  </data>
+  <data name="Generator_Separator" xml:space="preserve">
+    <value>Between the words</value>
+  </data>
+  <data name="Generator_SeparatorSpace" xml:space="preserve">
+    <value>Space</value>
+  </data>
+  <data name="Generator_SeparatorHyphen" xml:space="preserve">
+    <value>Hyphen (-)</value>
+  </data>
+  <data name="Generator_SeparatorPeriod" xml:space="preserve">
+    <value>Period (.)</value>
+  </data>
+  <data name="Generator_SeparatorUnderscore" xml:space="preserve">
+    <value>Underscore (_)</value>
+  </data>
+  <data name="Generator_NoSets" xml:space="preserve">
+    <value>Choose at least one kind of character.</value>
+  </data>
+  <data name="Generator_CharactersExplained" xml:space="preserve">
+    <value>{0} characters, each picked at random from {1}: about {2:F0} bits. Each extra bit doubles an attacker’s work.</value>
+  </data>
+  <data name="Generator_WordsExplained" xml:space="preserve">
+    <value>{0} words, each picked at random from a list of {1}: about {2:F0} bits. Each extra bit doubles an attacker’s work.</value>
+  </data>
+  <data name="Generator_Use" xml:space="preserve">
+    <value>Use</value>
+  </data>
+  <data name="Generator_Again" xml:space="preserve">
+    <value>Generate again</value>
+  </data>
 </root>
