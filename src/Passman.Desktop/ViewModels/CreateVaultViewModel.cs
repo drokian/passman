@@ -1,5 +1,3 @@
-using System.Collections.ObjectModel;
-using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Passman.Core.Passwords;
 using Passman.Core.Storage;
@@ -15,7 +13,7 @@ namespace Passman.Desktop.ViewModels;
 /// the password meets <see cref="MasterPasswordPolicy"/> and both fields match; Passman.Core
 /// checks the same rule again when the vault is created.
 /// </remarks>
-public sealed partial class CreateVaultViewModel : ViewModelBase
+public sealed partial class CreateVaultViewModel : NewMasterPasswordViewModel
 {
     private readonly INavigator _navigator;
 
@@ -26,80 +24,25 @@ public sealed partial class CreateVaultViewModel : ViewModelBase
     {
         _navigator = navigator;
         Path = path;
-        UpdateStrength();
     }
 
     /// <summary>Where the vault will be created.</summary>
     public string Path { get; }
 
-    /// <summary>The master password as typed.</summary>
-    /// <remarks>A .NET string cannot be erased from memory; see docs/security-design.md, section 9.</remarks>
-    [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(CreateCommand))]
-    private string _password = string.Empty;
+    /// <inheritdoc />
+    public override string PasswordLabel => Strings.Create_Password;
 
-    /// <summary>The master password typed a second time.</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(PasswordsDiffer))]
-    [NotifyCanExecuteChangedFor(nameof(CreateCommand))]
-    private string _confirmation = string.Empty;
+    /// <inheritdoc />
+    public override string ConfirmationLabel => Strings.Create_Confirmation;
 
-    /// <summary>The score as a number from 0 (very weak) to 4 (very strong), for the meter.</summary>
-    [ObservableProperty]
-    private int _strengthLevel;
-
-    /// <summary>The score in words, for example "Fair".</summary>
-    [ObservableProperty]
-    private string _strengthText = string.Empty;
-
-    /// <summary>Whether the password meets the master password minimum.</summary>
-    [ObservableProperty]
-    private bool _isStrongEnough;
-
-    /// <summary>An error from the last attempt, or <see langword="null"/>.</summary>
-    [ObservableProperty]
-    private string? _errorMessage;
-
-    /// <summary>Whether the vault is being created. Set before any waiting starts, so Cancel is off at once.</summary>
-    [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(CreateCommand))]
-    [NotifyCanExecuteChangedFor(nameof(CancelCommand))]
-    private bool _isBusy;
-
-    /// <summary>Why the password is weak, as advice. Empty when it is strong.</summary>
-    public ObservableCollection<string> Reasons { get; } = [];
-
-    /// <summary>Whether a confirmation was typed and differs from the password.</summary>
-    public bool PasswordsDiffer => Confirmation.Length > 0 && Confirmation != Password;
-
-    /// <summary>Whether the password is not empty and is below the minimum.</summary>
-    public bool ShowTooWeak => Password.Length > 0 && !IsStrongEnough;
-
-    partial void OnPasswordChanged(string value)
+    /// <inheritdoc />
+    protected override void RefreshCommands()
     {
-        UpdateStrength();
-        OnPropertyChanged(nameof(PasswordsDiffer));
+        CreateCommand.NotifyCanExecuteChanged();
+        CancelCommand.NotifyCanExecuteChanged();
     }
 
-    private void UpdateStrength()
-    {
-        var strength = PasswordStrengthEstimator.Estimate(Password);
-        StrengthLevel = (int)strength.Score;
-        StrengthText = UiText.For(strength.Score);
-        IsStrongEnough = MasterPasswordPolicy.IsAcceptable(strength);
-        OnPropertyChanged(nameof(ShowTooWeak));
-
-        Reasons.Clear();
-        if (Password.Length > 0)
-        {
-            foreach (var reason in strength.Findings.Select(f => f.Reason).Distinct())
-            {
-                Reasons.Add(UiText.For(reason));
-            }
-        }
-    }
-
-    private bool CanCreate() => !IsBusy && IsStrongEnough && Password == Confirmation;
+    private bool CanCreate() => !IsBusy && IsNewPasswordReady;
 
     // Cancelling while the vault is being created would leave a vault the user thinks they cancelled.
     private bool CanCancel() => !IsBusy;
@@ -141,11 +84,5 @@ public sealed partial class CreateVaultViewModel : ViewModelBase
     {
         ClearPasswords();
         _navigator.ShowWelcome();
-    }
-
-    private void ClearPasswords()
-    {
-        Password = string.Empty;
-        Confirmation = string.Empty;
     }
 }

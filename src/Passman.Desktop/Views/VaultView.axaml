@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Passman.Desktop.ViewModels"
              xmlns:res="using:Passman.Desktop.Resources"
+             xmlns:views="using:Passman.Desktop.Views"
              x:Class="Passman.Desktop.Views.VaultView"
              x:DataType="vm:VaultViewModel">
   <DockPanel>
@@ -192,7 +193,7 @@
             </StackPanel>
           </StackPanel>
 
-          <ContentControl Content="{Binding SettingsEditor}" IsVisible="{Binding SettingsEditor, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <ContentControl Content="{Binding SettingsEditor}" IsVisible="{Binding ShowSettingsForm}">
             <ContentControl.ContentTemplate>
               <DataTemplate x:DataType="vm:SettingsEditorViewModel">
                 <StackPanel Spacing="6" MaxWidth="520" HorizontalAlignment="Left">
@@ -224,6 +225,33 @@
                     <Button Content="{x:Static res:Strings.Common_Save}" Command="{Binding SaveCommand}" Classes="accent" />
                     <Button Content="{x:Static res:Strings.Common_Cancel}" Command="{Binding CancelCommand}" />
                   </StackPanel>
+                </StackPanel>
+              </DataTemplate>
+            </ContentControl.ContentTemplate>
+          </ContentControl>
+
+          <!-- Part of Settings: changed on its own, not with the Save button above -->
+          <StackPanel Spacing="6" MaxWidth="520" HorizontalAlignment="Left" Margin="0,16,0,0" IsVisible="{Binding ShowSettingsForm}">
+            <TextBlock Text="{x:Static res:Strings.ChangePassword_Section}" FontWeight="SemiBold" />
+            <TextBlock Text="{x:Static res:Strings.ChangePassword_Done}" IsVisible="{Binding MasterPasswordChanged}" TextWrapping="Wrap" />
+            <Button Content="{x:Static res:Strings.ChangePassword_Open}" Command="{Binding OpenChangeMasterPasswordCommand}" />
+          </StackPanel>
+
+          <ContentControl Content="{Binding MasterPasswordEditor}" IsVisible="{Binding MasterPasswordEditor, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <ContentControl.ContentTemplate>
+              <DataTemplate x:DataType="vm:ChangeMasterPasswordViewModel">
+                <StackPanel Spacing="10" MaxWidth="520" HorizontalAlignment="Left">
+                  <TextBlock Text="{x:Static res:Strings.ChangePassword_Heading}" FontSize="18" FontWeight="SemiBold" />
+                  <TextBlock Text="{x:Static res:Strings.ChangePassword_Current}" FontWeight="SemiBold" />
+                  <TextBox Text="{Binding CurrentPassword}" PasswordChar="●" IsEnabled="{Binding !IsBusy}" />
+                  <views:NewMasterPasswordFields />
+                  <TextBlock Text="{x:Static res:Strings.ChangePassword_OldCopies}" TextWrapping="Wrap" Opacity="0.75" />
+                  <TextBlock Text="{Binding ErrorMessage}" IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}" TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}" />
+                  <WrapPanel ItemSpacing="8" LineSpacing="8">
+                    <Button Content="{x:Static res:Strings.ChangePassword_Button}" Command="{Binding ChangeCommand}" Classes="accent" IsDefault="True" />
+                    <Button Content="{x:Static res:Strings.Common_Cancel}" Command="{Binding CancelCommand}" IsCancel="True" />
+                    <TextBlock Text="{x:Static res:Strings.ChangePassword_Busy}" IsVisible="{Binding IsBusy}" VerticalAlignment="Center" />
+                  </WrapPanel>
                 </StackPanel>
               </DataTemplate>
             </ContentControl.ContentTemplate>

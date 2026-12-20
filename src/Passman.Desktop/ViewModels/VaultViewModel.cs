@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Passman.Core.Cryptography;
 using Passman.Core.Model;
 using Passman.Core.Storage;
 using Passman.Desktop.Resources;
@@ -23,6 +24,12 @@ namespace Passman.Desktop.ViewModels;
 /// <para>
 /// Saving runs on the UI thread. It derives no key, so it takes milliseconds, and the content
 /// cannot change while it is being serialized (<see cref="UnlockedVault"/> is not thread-safe).
+/// </para>
+/// <para>
+/// Changing the master password derives two keys, so it runs in the background. Until it is
+/// done nothing else may use the vault: the form blocks the page, the Lock button is off, and an
+/// automatic lock or closing the window waits (<see cref="IsChangingMasterPassword"/>). Locking
+/// in the middle would let the change put a new key into a vault that is already locked.
 /// </para>
 /// </remarks>
 public sealed partial class VaultViewModel : ViewModelBase, IDisposable
@@ -46,6 +53,11 @@ public sealed partial class VaultViewModel : ViewModelBase, IDisposable
     // What happened to the last copied value; the message is built from it in the current language.
     private ClipboardState _clipboardState;
     private int _copiedClearSeconds;
+
+    // Asked for while the master password was being changed, and done right after it.
+    private bool _lockAfterChange;
+    private bool _closeAfterChange;
+    private bool _disposed;
 
     /// <summary>Shows <paramref name="vault"/>; this page owns it and locks it when it goes away.</summary>
     /// <param name="navigator">Switches pages.</param>
@@ -138,6 +150,26 @@ public sealed partial class VaultViewModel : ViewModelBase, IDisposable
     /// <summary>The open Settings form, or <see langword="null"/>.</summary>
     [ObservableProperty]
     private SettingsEditorViewModel? _settingsEditor;
+
+    /// <summary>
+    /// The open form for changing the master password, or <see langword="null"/>. It covers the
+    /// Settings form, which stays open behind it and keeps what was typed there.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowSettingsForm))]
+    private ChangeMasterPasswordViewModel? _masterPasswordEditor;
+
+    /// <summary>Whether the master password is being changed in the background right now.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(LockCommand))]
+    private bool _isChangingMasterPassword;
+
+    /// <summary>Whether to say that the master password was changed.</summary>
+    [ObservableProperty]
+    private bool _masterPasswordChanged;
+
+    /// <summary>Whether the Settings form itself is shown.</summary>
+    public bool ShowSettingsForm => SettingsEditor is not null && MasterPasswordEditor is null;
 
     /// <summary>Whether the last language choice could not be remembered for the next start.</summary>
     [ObservableProperty]
@@ -259,6 +291,12 @@ public sealed partial class VaultViewModel : ViewModelBase, IDisposable
     /// <returns>Whether the window may close now.</returns>
     public bool TryClose()
     {
+        if (IsChangingMasterPassword)
+        {
+            _closeAfterChange = true;
+            return false;
+        }
+
         if (!HasUnsavedChanges)
         {
             return true;
@@ -279,6 +317,7 @@ public sealed partial class VaultViewModel : ViewModelBase, IDisposable
         // Runs on: the clipboard is used asynchronously. When the app closes, the window first
         // waits for this (MainWindowViewModel.ClearClipboardAsync), so it is not cut short.
         _ = _clipboard.ClearAsync();
+        _disposed = true;
         _vault.Lock();
     }
 
@@ -341,6 +380,8 @@ public sealed partial class VaultViewModel : ViewModelBase, IDisposable
 
     partial void OnSettingsEditorChanged(SettingsEditorViewModel? value)
     {
+        MasterPasswordChanged = false; // the message belongs to the form that was open
+        OnPropertyChanged(nameof(ShowSettingsForm));
         OnPropertyChanged(nameof(ShowEntryDetails));
         OnPropertyChanged(nameof(ShowSelectEntry));
         OnStateChanged();
@@ -559,6 +600,78 @@ public sealed partial class VaultViewModel : ViewModelBase, IDisposable
     /// </summary>
     public void OnLanguageChanged() => SaveAsError = null;
 
+    // ----- Master password -----
+
+    // With unsaved changes the page first needs a decision about them: if another program changed
+    // the file, changing the password would be refused as well.
+    private bool CanOpenChangeMasterPassword() => SettingsEditor is not null && !HasUnsavedChanges;
+
+    [RelayCommand(CanExecute = nameof(CanOpenChangeMasterPassword))]
+    private void OpenChangeMasterPassword()
+    {
+        MasterPasswordChanged = false;
+        MasterPasswordEditor = new ChangeMasterPasswordViewModel(
+            ChangeMasterPasswordAsync, OnChangeMasterPasswordFinished, CloseMasterPasswordEditor);
+    }
+
+    private async Task<bool> ChangeMasterPasswordAsync(string currentPassword, string newPassword)
+    {
+        // A vault may be protected by weaker key derivation than new vaults need today. It still
+        // opens, but a new password gets at least the current minimum, so use the default then.
+        var kdf = _vault.Kdf.MeetsMinimumForNewVault ? null : KeyDerivationFunctions.Default;
+        IsChangingMasterPassword = true;
+        try
+        {
+            return await Task.Run(() => _vault.ChangeMasterPassword(currentPassword, newPassword, kdf));
+        }
+        catch (ObjectDisposedException) when (_disposed)
+        {
+            // The app exited before the change began: nothing was written.
+            return false;
+        }
+        finally
+        {
+            IsChangingMasterPassword = false;
+        }
+    }
+
+    private void OnChangeMasterPasswordFinished(bool changed)
+    {
+        var (lockNow, closeNow) = (_lockAfterChange, _closeAfterChange);
+        (_lockAfterChange, _closeAfterChange) = (false, false);
+
+        if (_disposed)
+        {
+            // The app is exiting. The change may have stored its new key after Dispose locked
+            // the vault: lock again, so that key is zeroed too.
+            _vault.Lock();
+            return;
+        }
+
+        if (changed)
+        {
+            CloseMasterPasswordEditor();
+            MasterPasswordChanged = true;
+        }
+
+        if (lockNow)
+        {
+            AutoLock();
+        }
+
+        // After a failure the window stays open, so nobody leaves believing the password changed.
+        if (closeNow && changed)
+        {
+            _navigator.CloseWindow();
+        }
+    }
+
+    private void CloseMasterPasswordEditor()
+    {
+        MasterPasswordEditor?.ClearPasswords();
+        MasterPasswordEditor = null;
+    }
+
     // ----- Saving, locking, closing -----
 
     [RelayCommand(CanExecute = nameof(CanRetrySave))]
@@ -594,9 +707,12 @@ public sealed partial class VaultViewModel : ViewModelBase, IDisposable
     [RelayCommand(CanExecute = nameof(HasUnsavedChanges))]
     private void Reload() => AskToDiscard(PendingDiscard.Reload);
 
-    // Always available: locking must never be blocked by an open form. A form's unconfirmed
-    // input is dropped; only changes that failed to save need a question.
-    [RelayCommand]
+    private bool CanLock() => !IsChangingMasterPassword;
+
+    // Locking must never be blocked by an open form. A form's unconfirmed input is dropped; only
+    // changes that failed to save need a question. The one exception is the moment in which the
+    // master password is being changed.
+    [RelayCommand(CanExecute = nameof(CanLock))]
     private void Lock()
     {
         if (HasUnsavedChanges)
@@ -617,6 +733,12 @@ public sealed partial class VaultViewModel : ViewModelBase, IDisposable
     {
         if (IsLocked)
         {
+            return;
+        }
+
+        if (IsChangingMasterPassword)
+        {
+            _lockAfterChange = true;
             return;
         }
 
@@ -667,6 +789,7 @@ public sealed partial class VaultViewModel : ViewModelBase, IDisposable
     private void LockAndUnlockAgain()
     {
         var path = _vault.Path;
+        CloseMasterPasswordEditor();
         _vault.Lock();
         _navigator.ShowUnlockVault(path);
     }
@@ -704,6 +827,7 @@ public sealed partial class VaultViewModel : ViewModelBase, IDisposable
     {
         ProjectEditor = null;
         EntryEditor = null;
+        CloseMasterPasswordEditor();
         SettingsEditor = null;
     }
 
@@ -722,6 +846,7 @@ public sealed partial class VaultViewModel : ViewModelBase, IDisposable
         EditEntryCommand.NotifyCanExecuteChanged();
         DeleteEntryCommand.NotifyCanExecuteChanged();
         OpenSettingsCommand.NotifyCanExecuteChanged();
+        OpenChangeMasterPasswordCommand.NotifyCanExecuteChanged();
         RetrySaveCommand.NotifyCanExecuteChanged();
         SaveAsCommand.NotifyCanExecuteChanged();
         ReloadCommand.NotifyCanExecuteChanged();
