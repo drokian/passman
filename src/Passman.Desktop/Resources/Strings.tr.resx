@@ -524,4 +524,7 @@
   <data name="Tip_Limits_Text" xml:space="preserve">
     <value>Bilgisayarınızdaki zararlı yazılım, kasa açıkken klavyenizi ve ekranınızı izleyebilir; bunu hiçbir parola yöneticisi önleyemez. Sisteminizi güncel tutun, yalnızca güvendiğiniz programları çalıştırın ve bilgisayarın başından kalkarken kasayı kilitleyin.</value>
   </data>
+  <data name="AutoLock_WaitingComputer" xml:space="preserve">
+    <value>Bilgisayar kilitlendi ya da uykuya geçti, ancak son değişikliğiniz kaydedilmediği için Passman kendini kilitlemedi. Değişikliği yukarıdaki seçeneklerden biriyle kaydedin ya da kasayı kilitleyip değişiklikten vazgeçin.</value>
+  </data>
 </root>

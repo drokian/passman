@@ -189,6 +189,52 @@ public sealed class VaultAutoLockTests : IDisposable
         Assert.True(vault.IsLocked);
     }
 
+    // ----- The computer locks or sleeps -----
+
+    [Fact]
+    public void ComputerLock_LocksAtOnce_AndDropsAnOpenForm()
+    {
+        var (vault, page) = ShowVault();
+        page.NewProjectCommand.Execute(null);
+
+        _window.LockWithComputer();
+        _window.LockWithComputer(); // sleep often follows the lock: the second event changes nothing
+
+        Assert.True(vault.IsLocked);
+        Assert.Equal(VaultPath, Assert.IsType<UnlockVaultViewModel>(_window.CurrentPage).Path);
+    }
+
+    [Fact]
+    public void ComputerLock_WithoutAnOpenVault_DoesNothing()
+    {
+        var page = _window.CurrentPage;
+
+        _window.LockWithComputer();
+
+        Assert.Same(page, _window.CurrentPage);
+    }
+
+    [Fact]
+    public void ComputerLock_WithUnsavedChanges_WaitsAndGivesTheRealReason()
+    {
+        var (vault, page) = ShowVault();
+        OpenAndSave();
+        page.NewProjectCommand.Execute(null);
+        page.ProjectEditor!.Name = "mine";
+        page.ProjectEditor.SaveCommand.Execute(null);
+
+        _window.LockWithComputer();
+
+        Assert.False(vault.IsLocked);
+        Assert.True(page.IsAutoLockWaiting);
+        Assert.StartsWith("The computer was locked or went to sleep", page.AutoLockWaitingText, StringComparison.Ordinal);
+
+        // The idle time runs out too: the first reason stays.
+        _time.Advance(TimeSpan.FromMinutes(5));
+        _window.CheckIdle();
+        Assert.StartsWith("The computer was locked or went to sleep", page.AutoLockWaitingText, StringComparison.Ordinal);
+    }
+
     private UnlockedVault Open()
     {
         Assert.True(VaultService.TryOpen(VaultPath, Password, out var vault));

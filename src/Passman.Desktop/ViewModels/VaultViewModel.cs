@@ -40,6 +40,9 @@ public sealed partial class VaultViewModel : ViewModelBase, IDisposable
     private readonly UnlockedVault _vault;
     private PendingDiscard _pendingDiscard;
 
+    // Why the automatic lock waits: the computer locked or slept, rather than the idle time ran out.
+    private bool _waitingSinceComputerLock;
+
     // The project that holds the entry in the open entry form.
     private Project? _editingProject;
 
@@ -234,8 +237,10 @@ public sealed partial class VaultViewModel : ViewModelBase, IDisposable
     public TimeSpan AutoLockAfter => TimeSpan.FromMinutes(_vault.Content.Settings.AutoLockMinutesOrDefault());
 
     /// <summary>Why the automatic lock waits, in words.</summary>
-    public string AutoLockWaitingText => string.Format(
-        CultureInfo.CurrentCulture, CompositeFormat.Parse(Strings.AutoLock_Waiting), (int)AutoLockAfter.TotalMinutes);
+    public string AutoLockWaitingText => _waitingSinceComputerLock
+        ? Strings.AutoLock_WaitingComputer
+        : string.Format(
+            CultureInfo.CurrentCulture, CompositeFormat.Parse(Strings.AutoLock_Waiting), (int)AutoLockAfter.TotalMinutes);
 
     /// <summary>Whether the vault in memory has changes that are not in the file.</summary>
     public bool HasUnsavedChanges => LastSaveProblem != SaveProblem.None;
@@ -745,11 +750,13 @@ public sealed partial class VaultViewModel : ViewModelBase, IDisposable
     }
 
     /// <summary>
-    /// Locks because the user has been inactive for <see cref="AutoLockAfter"/>. An open form or
+    /// Locks because the user has been inactive for <see cref="AutoLockAfter"/>, or because the
+    /// computer itself locked or goes to sleep. An open form or
     /// question is dropped, as with Lock. If changes could not be saved, the vault stays open
     /// and the page says why: locking would lose them without anyone having agreed.
     /// </summary>
-    public void AutoLock()
+    /// <param name="computerLocked">Whether the computer locked or goes to sleep; otherwise the idle time ran out.</param>
+    public void AutoLock(bool computerLocked = false)
     {
         if (IsLocked)
         {
@@ -764,7 +771,12 @@ public sealed partial class VaultViewModel : ViewModelBase, IDisposable
 
         if (HasUnsavedChanges)
         {
-            IsAutoLockWaiting = true;
+            if (!IsAutoLockWaiting) // the first reason stays; the idle check comes here again and again
+            {
+                _waitingSinceComputerLock = computerLocked;
+                IsAutoLockWaiting = true;
+            }
+
             return;
         }
 
