@@ -50,6 +50,7 @@ src/Passman.Core/            UI-independent core library (vault, crypto, passwor
 src/Passman.Desktop/         Avalonia desktop app (MVVM with CommunityToolkit.Mvvm, texts in Resources/Strings*.resx)
 tests/Passman.Core.Tests/    xUnit tests for the core
 tests/Passman.Desktop.Tests/ xUnit tests for the desktop app (view models, localization, network and telemetry guards)
+tools/icons/make-icons.cs    draws the app icon into src/Passman.Desktop/Assets (dotnet run tools/icons/make-icons.cs)
 licenses/                    license texts of shipped packages that do not contain their own (never edit)
 docs/                        English docs; docs/tr/ holds Turkish translations
 VERSION                      the version (single source)

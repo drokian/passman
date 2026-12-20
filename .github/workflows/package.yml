@@ -91,6 +91,9 @@ jobs:
           test -f "$documents/LICENSE"
           test -f "$documents/THIRD-PARTY-NOTICES.md"
           test -d "$documents/licenses"
+          if [ "$RUNNER_OS" = macOS ]; then
+            test -f "$documents/passman.icns"
+          fi
           [ -z "$(find unpacked -name '*.pdb')" ] || { echo "::error::Debug symbols in the package."; exit 1; }
 
       # The app has to be still running after a few seconds: a missing library or a broken bundle

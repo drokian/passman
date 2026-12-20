@@ -73,6 +73,10 @@
       <ResolvedFileToPublish Include="@(_PassmanRepositoryLicense)"
                              RelativePath="$(PassmanDocumentsDir)licenses/%(_PassmanRepositoryLicense.RecursiveDir)%(_PassmanRepositoryLicense.Filename)%(_PassmanRepositoryLicense.Extension)"
                              CopyToPublishDirectory="PreserveNewest" />
+      <ResolvedFileToPublish Include="$(MSBuildThisFileDirectory)../Assets/passman.icns"
+                             Condition="$(RuntimeIdentifier.StartsWith('osx'))"
+                             RelativePath="../Resources/passman.icns"
+                             CopyToPublishDirectory="PreserveNewest" />
       <ResolvedFileToPublish Include="@(_PassmanDocument)"
                              RelativePath="$(PassmanDocumentsDir)%(_PassmanDocument.Filename)%(_PassmanDocument.Extension)"
                              CopyToPublishDirectory="PreserveNewest" />

@@ -9,6 +9,8 @@
   <string>Passman</string>
   <key>CFBundleDisplayName</key>
   <string>Passman</string>
+  <key>CFBundleIconFile</key>
+  <string>passman.icns</string>
   <key>CFBundleExecutable</key>
   <string>Passman</string>
   <key>CFBundlePackageType</key>

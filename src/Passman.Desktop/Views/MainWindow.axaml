@@ -5,6 +5,7 @@
         x:Class="Passman.Desktop.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="{Binding Title}"
+        Icon="/Assets/passman.png"
         Width="1040" Height="700"
         MinWidth="780" MinHeight="520"
         WindowStartupLocation="CenterScreen">
