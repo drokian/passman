@@ -41,6 +41,7 @@ dotnet publish src/Passman.Desktop -r win-x64
 
 Packages are not signed with a paid certificate, so the operating system may warn you when you start one that you downloaded. Only continue if it comes from this repository's GitHub Releases page:
 
+- **Check the file first:** its SHA-256 checksum must be the one in `SHA256SUMS.txt` on the same release page. Use `Get-FileHash <file>` in Windows PowerShell, `sha256sum <file>` on Linux and `shasum -a 256 <file>` on macOS. This finds damaged downloads; it does not prove who made the file.
 - **Windows** ("Windows protected your PC"): choose **More info**, then **Run anyway**.
 - **macOS:** try to open the app once, then choose **Open Anyway** under **System Settings → Privacy & Security**.
 
