@@ -467,4 +467,61 @@
   <data name="Field_Remove" xml:space="preserve">
     <value>Remove field</value>
   </data>
+  <data name="Tips_Open" xml:space="preserve">
+    <value>Security tips</value>
+  </data>
+  <data name="Tips_Heading" xml:space="preserve">
+    <value>Security tips</value>
+  </data>
+  <data name="Tips_Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="Tip_Master_Title" xml:space="preserve">
+    <value>Use random words for your master password</value>
+  </data>
+  <data name="Tip_Master_Text" xml:space="preserve">
+    <value>Anyone who gets a copy of your vault file can guess your master password for as long as they like. Four or more words picked at random, six if you can, are hard to guess and still easy to remember. Words you choose yourself, names and dates are not random.</value>
+  </data>
+  <data name="Tip_Forgotten_Title" xml:space="preserve">
+    <value>Nobody can recover a forgotten master password</value>
+  </data>
+  <data name="Tip_Forgotten_Text" xml:space="preserve">
+    <value>Passman has no back door, because a back door for you would also be one for an attacker. Until you know the password by heart, keep it on paper in a safe place, away from the computer.</value>
+  </data>
+  <data name="Tip_Reuse_Title" xml:space="preserve">
+    <value>Use a different password everywhere</value>
+  </data>
+  <data name="Tip_Reuse_Text" xml:space="preserve">
+    <value>When a website is broken into, attackers try the stolen passwords on other sites. If every account has its own password, one leak stays one leak. Never use your master password for anything else.</value>
+  </data>
+  <data name="Tip_Generate_Title" xml:space="preserve">
+    <value>Let Passman make up passwords</value>
+  </data>
+  <data name="Tip_Generate_Text" xml:space="preserve">
+    <value>People choose patterns, and attackers know them: a capital first, a year and “!” at the end, “@” instead of “a”. Use “Generate…” in the entry form. You do not have to remember the result, so it can be long and random.</value>
+  </data>
+  <data name="Tip_Backup_Title" xml:space="preserve">
+    <value>Keep a copy of your vault on another disk</value>
+  </data>
+  <data name="Tip_Backup_Text" xml:space="preserve">
+    <value>Your vault is one file on this computer. If the disk fails, everything in it is gone, and so is the .bak file next to it. Copy the vault file to a USB drive regularly. The copy is encrypted too.</value>
+  </data>
+  <data name="Tip_OldCopies_Title" xml:space="preserve">
+    <value>Old copies keep the old master password</value>
+  </data>
+  <data name="Tip_OldCopies_Text" xml:space="preserve">
+    <value>Changing the master password does not change copies you made earlier. If you changed it because someone may know it, make a new copy, delete the old ones, and change the passwords stored in the vault too.</value>
+  </data>
+  <data name="Tip_Clipboard_Title" xml:space="preserve">
+    <value>Be careful with the clipboard</value>
+  </data>
+  <data name="Tip_Clipboard_Text" xml:space="preserve">
+    <value>Other programs can read what you copy. Passman clears its copy after a short time and asks clipboard history to skip it, but some tools may still keep it. If you use a clipboard manager, check what it stores.</value>
+  </data>
+  <data name="Tip_Limits_Title" xml:space="preserve">
+    <value>Know what Passman cannot protect</value>
+  </data>
+  <data name="Tip_Limits_Text" xml:space="preserve">
+    <value>Malware on your computer can watch your keyboard and screen while the vault is open, and no password manager can stop that. Keep your system up to date, run only programs you trust, and lock the vault when you leave the computer.</value>
+  </data>
 </root>

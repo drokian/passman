@@ -26,6 +26,8 @@ internal sealed class FakeNavigator : INavigator, IDisposable
 
     public void ShowWelcome() => Last = "welcome";
 
+    public void ShowSecurityTips() => Last = "tips";
+
     public void ShowCreateVault(string path) => (Last, Path) = ("create", path);
 
     public void ShowUnlockVault(string path) => (Last, Path) = ("unlock", path);

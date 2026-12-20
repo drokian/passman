@@ -54,6 +54,9 @@ public sealed partial class MainWindowViewModel : ViewModelBase, INavigator, IDi
     public void ShowWelcome() => Show(new WelcomeViewModel(this, _dialogs));
 
     /// <inheritdoc />
+    public void ShowSecurityTips() => Show(new SecurityTipsViewModel(ShowWelcome));
+
+    /// <inheritdoc />
     public void ShowCreateVault(string path) => Show(new CreateVaultViewModel(this, path));
 
     /// <inheritdoc />

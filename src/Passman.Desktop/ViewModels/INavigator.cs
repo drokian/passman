@@ -9,6 +9,9 @@ public interface INavigator
     /// <summary>Shows the start page.</summary>
     void ShowWelcome();
 
+    /// <summary>Shows the security tips; closing them leads back to the start page.</summary>
+    void ShowSecurityTips();
+
     /// <summary>Asks for a master password for a new vault at <paramref name="path"/>.</summary>
     /// <param name="path">Where the vault will be created.</param>
     void ShowCreateVault(string path);

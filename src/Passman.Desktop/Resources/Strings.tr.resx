@@ -467,4 +467,61 @@
   <data name="Field_Remove" xml:space="preserve">
     <value>Alanı kaldır</value>
   </data>
+  <data name="Tips_Open" xml:space="preserve">
+    <value>Güvenlik ipuçları</value>
+  </data>
+  <data name="Tips_Heading" xml:space="preserve">
+    <value>Güvenlik ipuçları</value>
+  </data>
+  <data name="Tips_Close" xml:space="preserve">
+    <value>Kapat</value>
+  </data>
+  <data name="Tip_Master_Title" xml:space="preserve">
+    <value>Ana parolanız rastgele kelimelerden oluşsun</value>
+  </data>
+  <data name="Tip_Master_Text" xml:space="preserve">
+    <value>Kasa dosyanızın kopyasını ele geçiren biri, ana parolanızı istediği kadar deneyebilir. Rastgele seçilmiş en az dört, mümkünse altı kelimeyi tahmin etmek zor, hatırlamak ise kolaydır. Kendi seçtiğiniz kelimeler, adlar ve tarihler rastgele değildir.</value>
+  </data>
+  <data name="Tip_Forgotten_Title" xml:space="preserve">
+    <value>Unutulan ana parolayı kimse kurtaramaz</value>
+  </data>
+  <data name="Tip_Forgotten_Text" xml:space="preserve">
+    <value>Passman'da arka kapı yoktur, çünkü sizin için açılan bir arka kapı saldırgana da açılmış olur. Ana parolayı ezberleyene kadar kâğıda yazıp bilgisayardan uzakta, güvenli bir yerde saklayın.</value>
+  </data>
+  <data name="Tip_Reuse_Title" xml:space="preserve">
+    <value>Her yerde farklı bir parola kullanın</value>
+  </data>
+  <data name="Tip_Reuse_Text" xml:space="preserve">
+    <value>Bir web sitesinden parolalar çalınınca saldırganlar bunları başka sitelerde de dener. Her hesabın parolası farklıysa sızıntı tek hesapla sınırlı kalır. Ana parolanızı başka hiçbir yerde kullanmayın.</value>
+  </data>
+  <data name="Tip_Generate_Title" xml:space="preserve">
+    <value>Parolaları Passman'a ürettirin</value>
+  </data>
+  <data name="Tip_Generate_Text" xml:space="preserve">
+    <value>İnsanlar belirli kalıplar kullanır ve saldırganlar bunları bilir: başta büyük harf, sonda yıl ve “!”, “a” yerine “@”. Kayıt formundaki “Üret…” düğmesini kullanın. Sonucu hatırlamanız gerekmediği için parola uzun ve rastgele olabilir.</value>
+  </data>
+  <data name="Tip_Backup_Title" xml:space="preserve">
+    <value>Kasanızın bir kopyasını başka bir diskte saklayın</value>
+  </data>
+  <data name="Tip_Backup_Text" xml:space="preserve">
+    <value>Kasanız bu bilgisayardaki tek bir dosyadır. Disk bozulursa içindeki her şey, yanındaki .bak dosyasıyla birlikte kaybolur. Kasa dosyasını düzenli olarak bir USB belleğe kopyalayın. Kopya da şifrelidir.</value>
+  </data>
+  <data name="Tip_OldCopies_Title" xml:space="preserve">
+    <value>Eski kopyalar eski ana parolayla açılır</value>
+  </data>
+  <data name="Tip_OldCopies_Text" xml:space="preserve">
+    <value>Ana parolayı değiştirmek, daha önce aldığınız kopyaları değiştirmez. Parolayı başkası biliyor olabilir diye değiştirdiyseniz yeni bir kopya alın, eskilerini silin ve kasadaki parolaları da değiştirin.</value>
+  </data>
+  <data name="Tip_Clipboard_Title" xml:space="preserve">
+    <value>Panoya dikkat edin</value>
+  </data>
+  <data name="Tip_Clipboard_Text" xml:space="preserve">
+    <value>Kopyaladığınız değeri diğer programlar da okuyabilir. Passman kendi kopyasını kısa süre sonra temizler ve pano geçmişinden bu değeri atlamasını ister, ancak bazı araçlar yine de saklayabilir. Pano yöneticisi kullanıyorsanız neleri sakladığını kontrol edin.</value>
+  </data>
+  <data name="Tip_Limits_Title" xml:space="preserve">
+    <value>Passman'ın neyi koruyamayacağını bilin</value>
+  </data>
+  <data name="Tip_Limits_Text" xml:space="preserve">
+    <value>Bilgisayarınızdaki zararlı yazılım, kasa açıkken klavyenizi ve ekranınızı izleyebilir; bunu hiçbir parola yöneticisi önleyemez. Sisteminizi güncel tutun, yalnızca güvendiğiniz programları çalıştırın ve bilgisayarın başından kalkarken kasayı kilitleyin.</value>
+  </data>
 </root>
