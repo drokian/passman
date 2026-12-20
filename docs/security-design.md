@@ -324,7 +324,7 @@ An honest limitation: .NET `string` objects cannot be erased, and UI text boxes 
 
 ### Clipboard
 
-- Every value copied from the vault (user name, secret, URL) is treated the same way. Even a user name helps an attacker, and one rule for everything is easier to understand.
+- Every value copied from the vault (user name, secret, URL, custom fields) is treated the same way. Even a user name helps an attacker, and one rule for everything is easier to understand.
 - A copied value is cleared from the clipboard after 30 seconds (configurable), **only if the clipboard still holds Passman's copy**, so it never deletes something else you copied. "Passman's copy" means the exact clipboard item Passman put there, or the same text. The second test covers platforms that cannot tell who owns the clipboard; clearing an equal value copied elsewhere does no harm. To compare text, Passman keeps a SHA-256 hash of the copied value rather than a second copy of it.
 - The clipboard is also cleared when the vault locks or the app exits. When you close the window, it waits until the clipboard has been checked; if the operating system ends the app (for example on sign-out), the clear is only started.
 - Copied values carry markers that ask clipboard history and clipboard managers to skip them:
@@ -337,6 +337,7 @@ An honest limitation: .NET `string` objects cannot be erased, and UI text boxes 
 ### Screen and session
 
 - Secrets are masked by default; revealing one is a deliberate action. The mask has a fixed length, so it does not show how long a secret is.
+- A new custom field starts as secret. Forgetting to show a port number is harmless; forgetting to hide a token would leave it readable on the screen and searchable.
 - Search never looks inside secrets (passwords, API keys, the text of Note entries, secret custom fields). Otherwise anyone at an unlocked screen could find out what a hidden password contains by typing guesses into the search box and watching which entries match.
 - The vault auto-locks after 5 minutes of inactivity (configurable) and can lock when the computer locks or sleeps.
   - Keyboard and mouse input in the Passman window counts as activity. Locking also clears a copied value from the clipboard and drops an open form, as the Lock button does.

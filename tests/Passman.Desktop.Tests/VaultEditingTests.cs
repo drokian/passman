@@ -264,7 +264,7 @@ public sealed class VaultEditingTests : IDisposable
     }
 
     [Fact]
-    public void EditEntry_KeepsCustomFieldsAndTheCreationTime()
+    public void EditEntry_KeepsUntouchedCustomFieldsAndTheCreationTime()
     {
         var page = Page(CreateVaultWithEntry());
         page.SelectedProject = page.Projects[0];
@@ -276,7 +276,7 @@ public sealed class VaultEditingTests : IDisposable
 
         var entry = Assert.Single(Assert.Single(Open().Content.Projects).Entries);
         Assert.Equal("Database (production)", entry.Title);
-        Assert.Equal(["Port", "PIN"], entry.Fields.Select(f => f.Name));
+        Assert.Equal([("Port", "5432", false), ("PIN", "1234", true)], entry.Fields.Select(f => (f.Name, f.Value, f.IsSecret)));
         Assert.Equal(new DateTime(2026, 12, 16, 10, 0, 0, DateTimeKind.Utc), entry.CreatedUtc);
         Assert.True(entry.ModifiedUtc > entry.CreatedUtc);
     }
@@ -346,7 +346,7 @@ public sealed class VaultEditingTests : IDisposable
         var entry = page.SelectedEntry;
 
         Assert.Equal(EntryItemViewModel.Mask, entry.SecretDisplay);
-        Assert.Equal([new FieldDisplay("Port", "5432"), new FieldDisplay("PIN", EntryItemViewModel.Mask)], entry.Fields);
+        Assert.Equal([("Port", "5432"), ("PIN", EntryItemViewModel.Mask)], entry.Fields.Select(f => (f.Name, f.Value)));
 
         entry.IsSecretRevealed = true;
 

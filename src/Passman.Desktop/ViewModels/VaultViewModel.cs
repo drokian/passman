@@ -526,6 +526,9 @@ public sealed partial class VaultViewModel : ViewModelBase, IDisposable
     [RelayCommand]
     private Task CopyUrlAsync() => CopyAsync(SelectedEntry?.Model.Url);
 
+    [RelayCommand]
+    private Task CopyFieldAsync(FieldDisplay? field) => CopyAsync(field?.Model.Value);
+
     /// <summary>
     /// Copies a value of the selected entry. Every value copied from the vault is treated alike:
     /// it is marked for clipboard tools to skip and is cleared again after the configured time.

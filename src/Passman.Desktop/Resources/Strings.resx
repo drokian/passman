@@ -449,4 +449,22 @@
   <data name="Generator_Again" xml:space="preserve">
     <value>Generate again</value>
   </data>
+  <data name="Field_Add" xml:space="preserve">
+    <value>Add field</value>
+  </data>
+  <data name="Field_Name" xml:space="preserve">
+    <value>Field name</value>
+  </data>
+  <data name="Field_NameMissing" xml:space="preserve">
+    <value>Give this value a name, or remove the field.</value>
+  </data>
+  <data name="Field_Value" xml:space="preserve">
+    <value>Value</value>
+  </data>
+  <data name="Field_Hide" xml:space="preserve">
+    <value>Hide like a password</value>
+  </data>
+  <data name="Field_Remove" xml:space="preserve">
+    <value>Remove field</value>
+  </data>
 </root>
