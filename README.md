@@ -25,6 +25,25 @@ dotnet build
 dotnet test
 ```
 
+### Release packages
+
+This creates a folder under `artifacts/` with everything the app needs; .NET does not have to be installed where it runs:
+
+```bash
+dotnet publish src/Passman.Desktop -r win-x64
+```
+
+| Platform | `-r` | Start |
+|---|---|---|
+| Windows 10/11, x64 | `win-x64` | `Passman.exe` |
+| Linux, x64 | `linux-x64` | `./Passman` |
+| macOS 15 or later, Apple silicon | `osx-arm64` | `Passman.app` (build it on macOS or Linux: Windows does not keep the permission to run) |
+
+Packages are not signed with a paid certificate, so the operating system may warn you when you start one that you downloaded. Only continue if it comes from this repository's GitHub Releases page:
+
+- **Windows** ("Windows protected your PC"): choose **More info**, then **Run anyway**.
+- **macOS:** try to open the app once, then choose **Open Anyway** under **System Settings → Privacy & Security**.
+
 ## Contributing
 
 Bug reports, suggestions, documentation and code contributions are all welcome.

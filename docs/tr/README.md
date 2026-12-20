@@ -25,6 +25,25 @@ dotnet build
 dotnet test
 ```
 
+### Sürüm paketleri
+
+Aşağıdaki komut, `artifacts/` altında uygulamanın gereksindiği her şeyi içeren bir klasör oluşturur; çalıştırılacağı bilgisayarda .NET kurulu olması gerekmez:
+
+```bash
+dotnet publish src/Passman.Desktop -r win-x64
+```
+
+| Platform | `-r` | Başlatma |
+|---|---|---|
+| Windows 10/11, x64 | `win-x64` | `Passman.exe` |
+| Linux, x64 | `linux-x64` | `./Passman` |
+| macOS 15 veya üstü, Apple silicon | `osx-arm64` | `Passman.app` (macOS veya Linux'ta oluşturun: Windows çalıştırma iznini korumaz) |
+
+Paketler ücretli bir sertifikayla imzalanmaz; bu yüzden indirdiğiniz bir paketi başlatırken işletim sistemi sizi uyarabilir. Yalnızca paket bu deponun GitHub Releases sayfasından geldiyse devam edin:
+
+- **Windows** ("Windows kişisel bilgisayarınızı korudu"): **Ek bilgi**'yi, ardından **Yine de çalıştır**'ı seçin.
+- **macOS:** Uygulamayı bir kez açmayı deneyin, ardından **Sistem Ayarları → Gizlilik ve Güvenlik** altında **Yine de Aç**'ı seçin.
+
 ## Katkı
 
 Hata bildirimleri, öneriler, dokümantasyon ve kod katkıları memnuniyetle karşılanır.

@@ -44,6 +44,29 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-## NuGet paketleri
+## Sürüm paketlerindeki bileşenler
 
-Passman'ın bağımlı olduğu paketler `Directory.Packages.props` içinde listelenir; her biri NuGet sayfasında belirtilen kendi lisansıyla dağıtılır.
+Sürüm paketleri aşağıdaki bileşenleri de değiştirilmemiş olarak içerir. Bu bileşenlerin kendi içindeki üçüncü taraf bildirimleri de dâhil olmak üzere tam lisans metinleri (özgün İngilizce) her sürüm paketinin `licenses` klasöründedir (macOS'ta: `Passman.app/Contents/Resources/licenses`).
+
+| Bileşen | Kullanım amacı | Lisans | Lisans metinleri |
+|---|---|---|---|
+| `Microsoft.NETCore.App` | .NET çalışma ortamı; kullanıcıların ayrıca kurması gerekmesin diye eklenir | MIT | `licenses/Microsoft.NETCore.App/` |
+| `Avalonia` | kullanıcı arayüzü; kendi satırı olmayan `Avalonia.*` paketleri de buna dâhildir | MIT | `licenses/Avalonia/` |
+| `Avalonia.Angle.Windows.Natives` | ANGLE, çizimi Direct3D üzerinden yapar; yalnızca Windows paketinde | BSD-3-Clause | `licenses/Avalonia.Angle.Windows.Natives/` |
+| `SkiaSharp` | 2B çizim, yerel Skia kütüphanesiyle birlikte | MIT | `licenses/SkiaSharp*/` |
+| `HarfBuzzSharp` | metin biçimlendirme, yerel HarfBuzz kütüphanesiyle birlikte | MIT | `licenses/HarfBuzzSharp*/` |
+| `CommunityToolkit.Mvvm` | view model yardımcıları | MIT | `licenses/CommunityToolkit.Mvvm/` |
+| `MicroCom.Runtime` | yerel arayüz API'lerine çağrılar | MIT | `licenses/MicroCom.Runtime/` |
+| `Tmds.DBus.Protocol` | Linux'ta D-Bus (ekran okuyucular, masaüstü tümleştirmesi) | MIT | `licenses/Tmds.DBus.Protocol/` |
+| `Konscious.Security.Cryptography` | Argon2id ve onun gereksindiği BLAKE2b | MIT | `licenses/Konscious.Security.Cryptography/` |
+
+Bu metinlerin çoğu, sürüm paketi oluşturulurken doğrudan NuGet paketlerinden alınır; böylece dağıtılan sürümle her zaman eşleşir. Dört bileşenin paketinde lisans metni yoktur. Onların metinleri [`licenses/`](../../licenses) klasöründe tutulur ve pakette adı geçen commit'ten değiştirilmeden kopyalanmıştır:
+
+| Bileşen | Kaynak |
+|---|---|
+| Avalonia 12.2.2 | [`544998e`](https://github.com/AvaloniaUI/Avalonia/tree/544998eebf83ef4682b3201b40118a5554f9a69d) (`licence.md`, `NOTICE.md`); `NOTICE.md` dosyasının yalnızca adını andığı [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0.txt) metni eklendi |
+| MicroCom.Runtime 0.11.7 | [`cd2fa3c`](https://github.com/kekekeks/MicroCom/tree/cd2fa3c89525fbe7b46bd13f9ec8c77bd829e815) |
+| Tmds.DBus.Protocol 0.94.1 | [`b4a7fed`](https://github.com/tmds/Tmds.DBus/tree/b4a7fed0b878f74cb54f7cca84d2889af4e596ba) |
+| Konscious.Security.Cryptography.Argon2 1.3.1 | [`4ed95a5`](https://github.com/kmaragon/Konscious.Security.Cryptography/tree/4ed95a5377e411506ca6868409b5c7d7ecaa859b) |
+
+Yalnızca Passman'ı derlemek ve test etmek için kullanılan paketler `Directory.Packages.props` içinde listelenir; sürüm paketlerinde yer almazlar.

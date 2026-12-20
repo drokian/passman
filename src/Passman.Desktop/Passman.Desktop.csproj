@@ -9,6 +9,9 @@
     <NeutralLanguage>en</NeutralLanguage>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <!-- The platforms with a release package. Listed here and in Passman.Core, because the lock files
+         must cover them (see src/Passman.Desktop/Packaging/Packaging.targets). -->
+    <RuntimeIdentifiers>win-x64;linux-x64;osx-arm64</RuntimeIdentifiers>
   </PropertyGroup>
 
   <ItemGroup>
@@ -42,5 +45,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Passman.Desktop.Tests" />
   </ItemGroup>
+
+  <Import Project="Packaging\Packaging.targets" />
 
 </Project>

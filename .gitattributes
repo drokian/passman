@@ -29,3 +29,6 @@
 
 # Third-party data embedded unchanged; tests pin its SHA-256, so its bytes must never be converted.
 src/Passman.Core/Passwords/Resources/*.txt -text
+
+# License texts of other projects, kept byte for byte.
+licenses/** -text
