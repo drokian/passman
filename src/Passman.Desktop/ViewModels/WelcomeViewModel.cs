@@ -26,6 +26,9 @@ public sealed partial class WelcomeViewModel(INavigator navigator, IFileDialogSe
     }
 
     [RelayCommand]
+    private void ShowSecurityTips() => navigator.ShowSecurityTips();
+
+    [RelayCommand]
     private async Task CreateVaultAsync()
     {
         var path = await dialogs.PickNewVaultPathAsync();

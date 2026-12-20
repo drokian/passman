@@ -151,6 +151,10 @@ public sealed partial class VaultViewModel : ViewModelBase, IDisposable
     [ObservableProperty]
     private SettingsEditorViewModel? _settingsEditor;
 
+    /// <summary>The open security tips, or <see langword="null"/>. The vault stays open and still locks itself.</summary>
+    [ObservableProperty]
+    private SecurityTipsViewModel? _securityTips;
+
     /// <summary>
     /// The open form for changing the master password, or <see langword="null"/>. It covers the
     /// Settings form, which stays open behind it and keeps what was typed there.
@@ -249,7 +253,7 @@ public sealed partial class VaultViewModel : ViewModelBase, IDisposable
 
     /// <summary>Whether no form or question is open, so the lists and buttons can be used.</summary>
     public bool IsIdle =>
-        ProjectEditor is null && EntryEditor is null && SettingsEditor is null
+        ProjectEditor is null && EntryEditor is null && SettingsEditor is null && SecurityTips is null
         && !IsConfirmingProjectDelete && !IsConfirmingEntryDelete && !IsConfirmingDiscard;
 
     /// <summary>Whether the vault has any projects.</summary>
@@ -265,10 +269,11 @@ public sealed partial class VaultViewModel : ViewModelBase, IDisposable
     public bool ShowNoMatches => IsSearching && Entries.Count == 0;
 
     /// <summary>Whether the details of the selected entry are shown.</summary>
-    public bool ShowEntryDetails => EntryEditor is null && SettingsEditor is null && SelectedEntry is not null;
+    public bool ShowEntryDetails => EntryEditor is null && SettingsEditor is null && SecurityTips is null && SelectedEntry is not null;
 
     /// <summary>Whether to say that an entry can be selected.</summary>
-    public bool ShowSelectEntry => EntryEditor is null && SettingsEditor is null && SelectedEntry is null && Entries.Count > 0;
+    public bool ShowSelectEntry =>
+        EntryEditor is null && SettingsEditor is null && SecurityTips is null && SelectedEntry is null && Entries.Count > 0;
 
     /// <summary>The question asked before deleting the selected project.</summary>
     public string ProjectDeleteQuestion => SelectedProject is null
@@ -382,6 +387,13 @@ public sealed partial class VaultViewModel : ViewModelBase, IDisposable
     {
         MasterPasswordChanged = false; // the message belongs to the form that was open
         OnPropertyChanged(nameof(ShowSettingsForm));
+        OnPropertyChanged(nameof(ShowEntryDetails));
+        OnPropertyChanged(nameof(ShowSelectEntry));
+        OnStateChanged();
+    }
+
+    partial void OnSecurityTipsChanged(SecurityTipsViewModel? value)
+    {
         OnPropertyChanged(nameof(ShowEntryDetails));
         OnPropertyChanged(nameof(ShowSelectEntry));
         OnStateChanged();
@@ -567,6 +579,11 @@ public sealed partial class VaultViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(ClipboardMessage));
         OnPropertyChanged(nameof(HasClipboardMessage));
     }
+
+    // ----- Security tips -----
+
+    [RelayCommand(CanExecute = nameof(CanStart))]
+    private void OpenSecurityTips() => SecurityTips = new SecurityTipsViewModel(CloseForms);
 
     // ----- Settings -----
 
@@ -832,6 +849,7 @@ public sealed partial class VaultViewModel : ViewModelBase, IDisposable
         EntryEditor = null;
         CloseMasterPasswordEditor();
         SettingsEditor = null;
+        SecurityTips = null;
     }
 
     private void OnStateChanged()
@@ -848,6 +866,7 @@ public sealed partial class VaultViewModel : ViewModelBase, IDisposable
         NewEntryCommand.NotifyCanExecuteChanged();
         EditEntryCommand.NotifyCanExecuteChanged();
         DeleteEntryCommand.NotifyCanExecuteChanged();
+        OpenSecurityTipsCommand.NotifyCanExecuteChanged();
         OpenSettingsCommand.NotifyCanExecuteChanged();
         OpenChangeMasterPasswordCommand.NotifyCanExecuteChanged();
         RetrySaveCommand.NotifyCanExecuteChanged();

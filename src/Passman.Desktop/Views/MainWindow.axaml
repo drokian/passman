@@ -12,6 +12,7 @@
        by name at run time, keeps the bindings compiled and checked at build time. -->
   <Window.DataTemplates>
     <DataTemplate DataType="vm:WelcomeViewModel"><views:WelcomeView /></DataTemplate>
+    <DataTemplate DataType="vm:SecurityTipsViewModel"><ScrollViewer><views:SecurityTipsView /></ScrollViewer></DataTemplate>
     <DataTemplate DataType="vm:CreateVaultViewModel"><views:CreateVaultView /></DataTemplate>
     <DataTemplate DataType="vm:UnlockVaultViewModel"><views:UnlockVaultView /></DataTemplate>
     <DataTemplate DataType="vm:VaultViewModel"><views:VaultView /></DataTemplate>
