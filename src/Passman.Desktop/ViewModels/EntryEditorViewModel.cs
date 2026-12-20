@@ -1,3 +1,5 @@
+using System.Collections.ObjectModel;
+using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Passman.Core.Model;
@@ -9,10 +11,6 @@ namespace Passman.Desktop.ViewModels;
 /// Edits a copy of an entry. Nothing in the vault changes until <see cref="SaveCommand"/> runs,
 /// so Cancel simply drops the copy.
 /// </summary>
-/// <remarks>
-/// Custom fields are not edited here yet, and <see cref="ApplyTo"/> leaves them as they are, so
-/// editing an entry never loses fields it already has.
-/// </remarks>
 public sealed partial class EntryEditorViewModel : ViewModelBase
 {
     private readonly Action<EntryEditorViewModel> _save;
@@ -34,6 +32,10 @@ public sealed partial class EntryEditorViewModel : ViewModelBase
         _secret = existing?.Secret ?? string.Empty;
         _url = existing?.Url ?? string.Empty;
         _notes = existing?.Notes ?? string.Empty;
+        foreach (var field in existing?.Fields ?? [])
+        {
+            AddFieldEditor(field);
+        }
     }
 
     /// <summary>The entry being edited, or <see langword="null"/> for a new one.</summary>
@@ -76,6 +78,9 @@ public sealed partial class EntryEditorViewModel : ViewModelBase
     [ObservableProperty]
     private string _notes;
 
+    /// <summary>The custom fields, in the order they are stored.</summary>
+    public ObservableCollection<CustomFieldEditorViewModel> Fields { get; } = [];
+
     /// <summary>Whether the secret is shown while typing.</summary>
     [ObservableProperty]
     private bool _isSecretRevealed;
@@ -115,7 +120,7 @@ public sealed partial class EntryEditorViewModel : ViewModelBase
         return entry;
     }
 
-    /// <summary>Copies the edited values into <paramref name="entry"/>; its custom fields stay as they are.</summary>
+    /// <summary>Copies the edited values into <paramref name="entry"/>. Custom fields left completely empty are dropped.</summary>
     /// <param name="entry">The entry to change.</param>
     /// <param name="nowUtc">The modification time, already truncated to seconds.</param>
     public void ApplyTo(Entry entry, DateTime nowUtc)
@@ -127,6 +132,12 @@ public sealed partial class EntryEditorViewModel : ViewModelBase
         entry.Secret = Secret;
         entry.Url = Url.Trim();
         entry.Notes = Notes;
+        entry.Fields.Clear();
+        foreach (var field in Fields.Where(f => !f.IsBlank))
+        {
+            entry.Fields.Add(field.ToField());
+        }
+
         entry.ModifiedUtc = nowUtc;
     }
 
@@ -150,10 +161,35 @@ public sealed partial class EntryEditorViewModel : ViewModelBase
 
     private void CloseGenerator() => Generator = null;
 
+    [RelayCommand]
+    private void AddField() => AddFieldEditor(null);
+
+    private void AddFieldEditor(CustomField? existing)
+    {
+        var field = new CustomFieldEditorViewModel(existing, RemoveField);
+        field.PropertyChanged += OnFieldChanged;
+        Fields.Add(field);
+    }
+
+    private void RemoveField(CustomFieldEditorViewModel field)
+    {
+        field.PropertyChanged -= OnFieldChanged;
+        Fields.Remove(field);
+        SaveCommand.NotifyCanExecuteChanged();
+    }
+
+    private void OnFieldChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(CustomFieldEditorViewModel.NameMissing))
+        {
+            SaveCommand.NotifyCanExecuteChanged();
+        }
+    }
+
     [RelayCommand(CanExecute = nameof(CanSave))]
     private void Save() => _save(this);
 
-    private bool CanSave() => !TitleMissing;
+    private bool CanSave() => !TitleMissing && !Fields.Any(f => f.NameMissing);
 
     [RelayCommand]
     private void Cancel() => _cancel();

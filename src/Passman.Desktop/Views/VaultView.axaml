@@ -163,13 +163,19 @@
                   <ItemsControl ItemsSource="{Binding Fields}" IsVisible="{Binding HasFields}">
                     <ItemsControl.ItemTemplate>
                       <DataTemplate x:DataType="vm:FieldDisplay">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                          <TextBlock Text="{Binding Name, StringFormat='{}{0}:'}" Opacity="0.8" />
-                          <SelectableTextBlock Text="{Binding Value}" TextWrapping="Wrap" />
-                        </StackPanel>
+                        <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,8">
+                          <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Name}" Opacity="0.8" TextWrapping="Wrap" />
+                            <SelectableTextBlock Text="{Binding Value}" IsVisible="{Binding HasValue}" TextWrapping="Wrap" />
+                          </StackPanel>
+                          <Button Grid.Column="1" Content="{x:Static res:Strings.Common_Copy}" Margin="8,0,0,0" VerticalAlignment="Top"
+                                  IsVisible="{Binding HasValue}" CommandParameter="{Binding}"
+                                  Command="{Binding $parent[UserControl].((vm:VaultViewModel)DataContext).CopyFieldCommand}" />
+                        </Grid>
                       </DataTemplate>
                     </ItemsControl.ItemTemplate>
                   </ItemsControl>
+                  <CheckBox Content="{x:Static res:Strings.Common_Show}" IsChecked="{Binding IsSecretRevealed}" IsVisible="{Binding ShowFieldsReveal}" Margin="0,0,0,8" />
                 </StackPanel>
               </DataTemplate>
             </ContentControl.ContentTemplate>
@@ -293,6 +299,29 @@
                   <TextBox Text="{Binding Url}" />
                   <TextBlock Text="{x:Static res:Strings.Entry_Notes}" />
                   <TextBox Text="{Binding Notes}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="80" />
+
+                  <TextBlock Text="{x:Static res:Strings.Entry_Fields}" FontWeight="SemiBold" Margin="0,8,0,0" />
+                  <ItemsControl ItemsSource="{Binding Fields}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:CustomFieldEditorViewModel">
+                        <Border BorderBrush="Gray" BorderThickness="1" CornerRadius="4" Padding="10" Margin="0,0,0,8">
+                          <StackPanel Spacing="6">
+                            <TextBlock Text="{x:Static res:Strings.Field_Name}" />
+                            <TextBox Text="{Binding Name}" />
+                            <TextBlock Text="{x:Static res:Strings.Field_NameMissing}" IsVisible="{Binding NameMissing}" TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}" />
+                            <TextBlock Text="{x:Static res:Strings.Field_Value}" />
+                            <TextBox Text="{Binding Value}" PasswordChar="●" RevealPassword="{Binding IsValueVisible}" TextWrapping="Wrap" />
+                            <WrapPanel ItemSpacing="12" LineSpacing="6">
+                              <CheckBox Content="{x:Static res:Strings.Field_Hide}" IsChecked="{Binding IsSecret}" />
+                              <CheckBox Content="{x:Static res:Strings.Common_Show}" IsChecked="{Binding IsRevealed}" IsVisible="{Binding IsSecret}" />
+                              <Button Content="{x:Static res:Strings.Field_Remove}" Command="{Binding RemoveCommand}" />
+                            </WrapPanel>
+                          </StackPanel>
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <Button Content="{x:Static res:Strings.Field_Add}" Command="{Binding AddFieldCommand}" />
                   <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
                     <Button Content="{x:Static res:Strings.Common_Save}" Command="{Binding SaveCommand}" Classes="accent" />
                     <Button Content="{x:Static res:Strings.Common_Cancel}" Command="{Binding CancelCommand}" />

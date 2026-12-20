@@ -67,15 +67,26 @@ public sealed partial class EntryItemViewModel(Entry model, Project project, boo
     /// <summary>Whether the entry has custom fields.</summary>
     public bool HasFields => Model.Fields.Count > 0;
 
+    /// <summary>
+    /// Whether the fields need their own "Show" box: there is a hidden field, but no secret whose
+    /// box would show it.
+    /// </summary>
+    public bool ShowFieldsReveal => !HasSecret && Model.Fields.Any(f => f.IsSecret && f.Value.Length > 0);
+
     /// <summary>The secret, or <see cref="Mask"/> while it is hidden.</summary>
     public string SecretDisplay => IsSecretRevealed ? Model.Secret : Mask;
 
     /// <summary>The custom fields; secret values are masked while hidden.</summary>
     public IReadOnlyList<FieldDisplay> Fields =>
-        [.. Model.Fields.Select(f => new FieldDisplay(f.Name, f.IsSecret && !IsSecretRevealed && f.Value.Length > 0 ? Mask : f.Value))];
+        [.. Model.Fields.Select(f => new FieldDisplay(f.Name, f.IsSecret && !IsSecretRevealed && f.Value.Length > 0 ? Mask : f.Value, f))];
 }
 
 /// <summary>A custom field as shown in the details pane.</summary>
 /// <param name="Name">The field name.</param>
 /// <param name="Value">The value, or a mask.</param>
-public sealed record FieldDisplay(string Name, string Value);
+/// <param name="Model">The field in the vault, for copying the real value while it is masked.</param>
+public sealed record FieldDisplay(string Name, string Value, CustomField Model)
+{
+    /// <summary>Whether a value is set.</summary>
+    public bool HasValue => Model.Value.Length > 0;
+}

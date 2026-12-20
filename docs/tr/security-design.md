@@ -326,7 +326,7 @@ Dürüst bir sınırlama: .NET `string` nesneleri silinemez ve arayüzdeki metin
 
 ### Pano
 
-- Kasadan kopyalanan her değer (kullanıcı adı, gizli bilgi, URL) aynı şekilde ele alınır. Kullanıcı adı bile saldırgana yardım eder; her şey için tek kural da anlaşılması daha kolaydır.
+- Kasadan kopyalanan her değer (kullanıcı adı, gizli bilgi, URL, özel alanlar) aynı şekilde ele alınır. Kullanıcı adı bile saldırgana yardım eder; her şey için tek kural da anlaşılması daha kolaydır.
 - Kopyalanan değer 30 saniye sonra (ayarlanabilir) panodan temizlenir. Bunu **yalnızca pano hâlâ Passman'ın kopyasını içeriyorsa** yapar; böylece sizin başka bir şey kopyaladıysanız onu silmez. "Passman'ın kopyası", Passman'ın panoya koyduğu öğenin kendisi ya da aynı metin demektir. İkinci kontrol, panonun kime ait olduğunu söyleyemeyen platformlar içindir; başka yerden kopyalanmış aynı değeri silmenin zararı yoktur. Passman metni karşılaştırmak için değerin ikinci bir kopyasını değil, SHA-256 özetini tutar.
 - Kasa kilitlenince veya uygulama kapanınca da pano temizlenir. Pencereyi kapattığınızda pencere, pano kontrol edilene kadar bekler; uygulamayı işletim sistemi sonlandırırsa (örneğin oturum kapatılırken) temizleme yalnızca başlatılır.
 - Kopyalanan değerler, pano geçmişinden ve pano yöneticilerinden onları atlamalarını isteyen işaretler taşır:
@@ -339,6 +339,7 @@ Dürüst bir sınırlama: .NET `string` nesneleri silinemez ve arayüzdeki metin
 ### Ekran ve oturum
 
 - Gizli bilgiler varsayılan olarak maskelenir; birini göstermek bilinçli bir eylemdir. Maske sabit uzunluktadır, bu yüzden bir gizli bilginin ne kadar uzun olduğunu göstermez.
+- Yeni özel alan gizli olarak başlar. Bir port numarasını görünür yapmayı unutmak zararsızdır; bir token'ı gizlemeyi unutmak ise onu ekranda okunur ve aranabilir bırakırdı.
 - Arama, gizli bilgilerin içine asla bakmaz (parolalar, API anahtarları, Not türündeki kayıtların metni, gizli özel alanlar). Aksi halde kilidi açık bir ekranın başındaki herkes, arama kutusuna tahminler yazıp hangi kayıtların eşleştiğine bakarak gizli bir parolanın içeriğini öğrenebilirdi.
 - Kasa 5 dakika işlem yapılmazsa (ayarlanabilir) otomatik kilitlenir; bilgisayar kilitlendiğinde veya uykuya geçtiğinde de kilitlenebilir.
   - Passman penceresindeki klavye ve fare girdileri etkinlik sayılır. Kilitlenme, Kilitle düğmesinde olduğu gibi panodaki kopyalanmış değeri de temizler ve açık formu kapatır.

@@ -449,4 +449,22 @@
   <data name="Generator_Again" xml:space="preserve">
     <value>Yeniden üret</value>
   </data>
+  <data name="Field_Add" xml:space="preserve">
+    <value>Alan ekle</value>
+  </data>
+  <data name="Field_Name" xml:space="preserve">
+    <value>Alan adı</value>
+  </data>
+  <data name="Field_NameMissing" xml:space="preserve">
+    <value>Bu değere bir ad verin ya da alanı kaldırın.</value>
+  </data>
+  <data name="Field_Value" xml:space="preserve">
+    <value>Değer</value>
+  </data>
+  <data name="Field_Hide" xml:space="preserve">
+    <value>Parola gibi gizle</value>
+  </data>
+  <data name="Field_Remove" xml:space="preserve">
+    <value>Alanı kaldır</value>
+  </data>
 </root>
