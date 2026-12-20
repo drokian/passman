@@ -1,0 +1,94 @@
+<Project>
+  <!--
+    Release packages. Publishing for one platform creates a folder that runs without an installed
+    .NET, under artifacts/ (git-ignored):
+
+      dotnet publish src/Passman.Desktop -r win-x64      (or linux-x64, osx-arm64)
+
+    The license texts of everything in the package go with it, into "licenses".
+  -->
+
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' != ''">
+    <!-- The .NET runtime is part of the package, so users do not have to install it. -->
+    <SelfContained>true</SelfContained>
+    <PassmanRepositoryRoot>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../../'))</PassmanRepositoryRoot>
+    <PassmanPackageDir>$(PassmanRepositoryRoot)artifacts/Passman-$(Version)-$(RuntimeIdentifier)/</PassmanPackageDir>
+    <PublishDir>$(PassmanPackageDir)</PublishDir>
+    <PassmanDocumentsDir></PassmanDocumentsDir>
+  </PropertyGroup>
+
+  <!-- macOS starts an app from a bundle: a folder named Passman.app with a fixed layout. -->
+  <PropertyGroup Condition="$(RuntimeIdentifier.StartsWith('osx'))">
+    <PublishDir>$(PassmanPackageDir)Passman.app/Contents/MacOS/</PublishDir>
+    <PassmanDocumentsDir>../Resources/</PassmanDocumentsDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Packages that do not contain their own license text. It is kept in the repository instead,
+         copied from the commit the package was built from (see THIRD-PARTY-NOTICES.md). -->
+    <PassmanLicenseInRepository Include="Avalonia;Avalonia.Desktop;Avalonia.FreeDesktop;Avalonia.FreeDesktop.AtSpi;Avalonia.HarfBuzz;Avalonia.Native;Avalonia.Remote.Protocol;Avalonia.Skia;Avalonia.Themes.Fluent;Avalonia.Win32;Avalonia.X11" />
+    <PassmanLicenseInRepository Include="Konscious.Security.Cryptography.Argon2;Konscious.Security.Cryptography.Blake2" />
+    <PassmanLicenseInRepository Include="MicroCom.Runtime" />
+    <PassmanLicenseInRepository Include="Tmds.DBus.Protocol" />
+  </ItemGroup>
+
+  <Target Name="PassmanPackageContents"
+          AfterTargets="ComputeResolvedFilesToPublishList"
+          Condition="'$(RuntimeIdentifier)' != ''">
+
+    <!-- Debug symbols: about 100 MB on Windows, of no use to users. -->
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.pdb'" />
+    </ItemGroup>
+
+    <!-- Every NuGet package that puts a file into the package, and the .NET runtime itself. -->
+    <ItemGroup>
+      <_PassmanShippedFile Include="@(RuntimeCopyLocalItems);@(NativeCopyLocalItems);@(ResourceCopyLocalItems)" />
+      <_PassmanShipped Include="%(_PassmanShippedFile.NuGetPackageId)"
+                       Folder="$(NuGetPackageRoot)$([System.String]::Copy('%(_PassmanShippedFile.NuGetPackageId)').ToLowerInvariant())/%(_PassmanShippedFile.NuGetPackageVersion)/"
+                       Condition="'%(_PassmanShippedFile.NuGetPackageId)' != ''" />
+      <_PassmanShipped Include="Microsoft.NETCore.App" Folder="%(ResolvedRuntimePack.PackageDirectory)/"
+                       Condition="'%(ResolvedRuntimePack.FrameworkName)' == 'Microsoft.NETCore.App'" />
+    </ItemGroup>
+
+    <!-- Most packages contain their license files. Taking them from there keeps the texts in step
+         with the versions that are shipped. -->
+    <ItemGroup>
+      <_PassmanLicense Include="%(_PassmanShipped.Folder)LICENSE*;%(_PassmanShipped.Folder)License*;%(_PassmanShipped.Folder)THIRD-PARTY-NOTICES*;%(_PassmanShipped.Folder)ThirdPartyNotices*"
+                       Component="%(_PassmanShipped.Identity)"
+                       KeepDuplicates="false" />
+      <_PassmanWithoutLicense Include="@(_PassmanShipped->'%(Identity)')" KeepDuplicates="false" />
+      <_PassmanWithoutLicense Remove="@(_PassmanLicense->'%(Component)');@(PassmanLicenseInRepository)" />
+    </ItemGroup>
+    <Error Condition="'@(_PassmanWithoutLicense)' != ''"
+           Text="No license text for: @(_PassmanWithoutLicense). Add it under licenses/ and list the package in Packaging.targets and THIRD-PARTY-NOTICES.md." />
+
+    <ItemGroup>
+      <_PassmanRepositoryLicense Include="$(PassmanRepositoryRoot)licenses/**/*" />
+      <_PassmanDocument Include="$(PassmanRepositoryRoot)LICENSE;$(PassmanRepositoryRoot)THIRD-PARTY-NOTICES.md" />
+
+      <ResolvedFileToPublish Include="@(_PassmanLicense)"
+                             RelativePath="$(PassmanDocumentsDir)licenses/%(_PassmanLicense.Component)/%(_PassmanLicense.Filename)%(_PassmanLicense.Extension)"
+                             CopyToPublishDirectory="PreserveNewest" />
+      <ResolvedFileToPublish Include="@(_PassmanRepositoryLicense)"
+                             RelativePath="$(PassmanDocumentsDir)licenses/%(_PassmanRepositoryLicense.RecursiveDir)%(_PassmanRepositoryLicense.Filename)%(_PassmanRepositoryLicense.Extension)"
+                             CopyToPublishDirectory="PreserveNewest" />
+      <ResolvedFileToPublish Include="$(MSBuildThisFileDirectory)../Assets/passman.icns"
+                             Condition="$(RuntimeIdentifier.StartsWith('osx'))"
+                             RelativePath="../Resources/passman.icns"
+                             CopyToPublishDirectory="PreserveNewest" />
+      <ResolvedFileToPublish Include="@(_PassmanDocument)"
+                             RelativePath="$(PassmanDocumentsDir)%(_PassmanDocument.Filename)%(_PassmanDocument.Extension)"
+                             CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="PassmanMacBundle"
+          AfterTargets="Publish"
+          Condition="$(RuntimeIdentifier.StartsWith('osx'))">
+    <WriteLinesToFile File="$(PublishDir)../Info.plist"
+                      Lines="$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)Info.plist').Replace('{VERSION}', '$(Version)'))"
+                      Overwrite="true" />
+  </Target>
+
+</Project>

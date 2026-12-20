@@ -1,0 +1,136 @@
+name: Package
+
+# Builds the release package of each platform on that platform, unpacks it again and starts the
+# app from it. Called by CI (every PR) and by Tag (before anything is tagged or published).
+# It only reads the repository; publishing is the job of tag.yml.
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: Version in the file names, e.g. 0.1.0-rc.1. Defaults to the VERSION file.
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+env:
+  AVALONIA_TELEMETRY_OPTOUT: "1"
+
+jobs:
+  package:
+    name: Package (${{ matrix.rid }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { rid: win-x64, os: windows-latest, archive: zip }
+          - { rid: linux-x64, os: ubuntu-latest, archive: tar.gz }
+          - { rid: osx-arm64, os: macos-latest, archive: tar.gz }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Choose the package name
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          version="$(tr -d '[:space:]' < VERSION)"
+          {
+            echo "PUBLISHED=Passman-$version-${{ matrix.rid }}"
+            echo "PACKAGE=Passman-${INPUT_VERSION:-$version}-${{ matrix.rid }}"
+          } >> "$GITHUB_ENV"
+
+      - name: Publish
+        run: dotnet publish src/Passman.Desktop -r ${{ matrix.rid }}
+
+      # An ad-hoc signature needs no certificate. It names no author and does not satisfy
+      # Gatekeeper; it seals the bundle, so that macOS notices changed or missing files.
+      - name: Sign the bundle (ad hoc)
+        if: runner.os == 'macOS'
+        run: codesign --force --deep --sign - "artifacts/$PUBLISHED/Passman.app"
+
+      - name: Pack
+        run: |
+          set -euo pipefail
+          mkdir packages
+          cd artifacts
+          [ "$PUBLISHED" = "$PACKAGE" ] || mv "$PUBLISHED" "$PACKAGE"
+          if [ "${{ matrix.archive }}" = zip ]; then
+            7z a -bso0 "../packages/$PACKAGE.zip" "$PACKAGE"
+          else
+            tar -czf "../packages/$PACKAGE.tar.gz" "$PACKAGE"
+          fi
+
+      # From here on, the archive is treated the way a user would treat it.
+      - name: Unpack
+        run: |
+          set -euo pipefail
+          mkdir unpacked
+          if [ "${{ matrix.archive }}" = zip ]; then
+            7z x -bso0 -ounpacked "packages/$PACKAGE.zip"
+          else
+            tar -xzf "packages/$PACKAGE.tar.gz" -C unpacked
+          fi
+          if [ "$RUNNER_OS" = macOS ]; then
+            documents="unpacked/$PACKAGE/Passman.app/Contents/Resources"
+          else
+            documents="unpacked/$PACKAGE"
+          fi
+          test -f "$documents/LICENSE"
+          test -f "$documents/THIRD-PARTY-NOTICES.md"
+          test -d "$documents/licenses"
+          if [ "$RUNNER_OS" = macOS ]; then
+            test -f "$documents/passman.icns"
+          fi
+          [ -z "$(find unpacked -name '*.pdb')" ] || { echo "::error::Debug symbols in the package."; exit 1; }
+
+      # The app has to be still running after a few seconds: a missing library or a broken bundle
+      # ends it at once.
+      - name: Start the app (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $app = Start-Process "unpacked/$env:PACKAGE/Passman.exe" -PassThru
+          if ($app.WaitForExit(10000)) { throw "Passman ended at once, exit code $($app.ExitCode)." }
+          $app.Refresh()
+          if ($app.MainWindowTitle -ne 'Passman') { throw "No Passman window (title: '$($app.MainWindowTitle)')." }
+          $app.Kill()
+
+      - name: Start the app (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          code=0
+          xvfb-run -a timeout 10 "unpacked/$PACKAGE/Passman" || code=$?
+          # 124: timeout had to stop it, so it was still running.
+          [ "$code" = 124 ] || { echo "::error::Passman ended at once, exit code $code."; exit 1; }
+
+      - name: Start the app (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          set -euo pipefail
+          app="unpacked/$PACKAGE/Passman.app"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          open "$app"
+          sleep 10
+          pgrep -x Passman || { echo "::error::Passman is not running."; exit 1; }
+          pkill -x Passman
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package-${{ matrix.rid }}
+          path: packages/*
+          if-no-files-found: error
+          compression-level: 0 # Already compressed.
+          retention-days: 7

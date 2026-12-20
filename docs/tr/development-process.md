@@ -77,6 +77,13 @@ Deponun kökündeki tek satırlık `VERSION` dosyası (`0.1.0`) sürümün tek k
 | `test`'e push (birleştirme) | `vX.Y.Z-rc.N` etiketi (N = o sürümün mevcut rc etiketleri + 1) ve GitHub pre-release |
 | `release`'e push (birleştirme) | `vX.Y.Z` etiketi ve GitHub Release |
 
+Ondan önce `Package` iş akışı (`.github/workflows/package.yml`) her platformun paketini o platformda üretir, arşivi açar ve uygulamayı oradan başlatır. Biri başarısız olursa etiket de sürüm de oluşmaz. Sürüme şu dosyalar eklenir:
+
+- `Passman-<sürüm>-win-x64.zip`, `Passman-<sürüm>-linux-x64.tar.gz` ve `Passman-<sürüm>-osx-arm64.tar.gz`
+- Bunların SHA-256 özetlerini içeren `SHA256SUMS.txt`
+
+Depoya yalnızca etiketi ve sürümü oluşturan son iş yazabilir; paketleri üreten işler yalnızca okuyabilir. CI aynı `Package` iş akışını her PR'da çalıştırır ve paketleri 7 gün boyunca o çalışmanın artifact'i olarak saklar.
+
 Etiketler elle konmaz. Sürüm notları PR başlıklarından üretilir (`.github/release.yml`). Aktarım PR'larının kendisi `Promotion label` iş akışıyla `promotion` etiketi alır ve notlara girmez.
 
 ### Dal kuralı denetimi
@@ -94,7 +101,7 @@ GitHub ruleset'leri "bu dal yalnızca şu daldan PR alır" kuralını sunmaz; bu
 ## Pull Request kuralları
 
 - Her değişiklik bir PR ile gelir; `main`, `test` ve `release` dallarına doğrudan push yapılmaz.
-- CI (Windows, macOS ve Linux üzerinde derleme ve test) başarılı olmalıdır.
+- CI (Windows, macOS ve Linux üzerinde derleme, test ve sürüm paketleri) başarılı olmalıdır.
 - Her PR açıklamasında adım adım bir "Nasıl test edilir" bölümü bulunur (`.github/pull_request_template.md`).
 - `main → test` PR'ı: başlık `Promote to test: X.Y.Z`; açıklamada içerdiği PR'ların listesi ve sürüm adayında denenecekler.
 - `test → release` PR'ı: başlık `Release X.Y.Z`; açıklamada sürüm notları taslağı ve sürüm adayında yapılan kontroller.
@@ -107,15 +114,30 @@ GitHub ruleset'leri "bu dal yalnızca şu daldan PR alır" kuralını sunmaz; bu
 | --- | --- | --- | --- |
 | Silme ve force push yasak | ✓ | ✓ | ✓ |
 | PR zorunlu (doğrudan push yok) | ✓ | ✓ | ✓ |
-| Gereken onay sayısı | 0 | 0 | 0 |
+| Gereken onay sayısı | 1 | 1 | 1 |
+| Kod sahibi (Code Owners, `.github/CODEOWNERS`) incelemesi zorunlu | ✓ | ✓ | ✓ |
+| Yeni commit gelince eski onaylar düşer | ✓ | ✓ | ✓ |
+| PR'daki yorumlar çözülmüş olmalı | ✓ | ✓ | ✓ |
 | Zorunlu kontroller | `CI result` | `CI result`, `branch-policy` | `CI result`, `branch-policy` |
+| Birleştirmeden önce dal hedefle güncel olmalı | ✓ | – | – |
 | İzinli birleştirme yöntemi | Squash | Merge commit | Merge commit |
-| Bypass listesi | Boş | Boş | Boş |
+| Bypass listesi | Depo yöneticisi, **yalnızca PR ile** | aynı | aynı |
 
-- Tek geliştirici varken gereken onay sayısı `0` kalır (kendi PR'ınızı onaylayamazsınız). Katkıcılar çoğaldığında `1`'e çıkarılır ve **Require review from Code Owners** açılır.
+- **Birleştirmeden önce güncel (yalnızca `main`):** CI, dalda `main`'e daha önce girmiş her şeyle birlikte çalışmış olmalıdır. Tek başına geçen iki PR birbirini yine de bozabilir; dal gerideyse **Update branch** ile güncellenir ve CI yeniden çalışır. `test` ve `release` bunu istemez: Bu dallar `main`'e hiç geri dönmeyen merge commit'ler alır, yani `main`'den gelen bir aktarım PR'ı onların hep "gerisinde" kalır ve tek yönlü akışı bozmadan güncellenemez.
+- **Neden 1 onay ve yönetici bypass'ı?** Katkıcılardan gelen her PR, birleştirilmeden önce proje sahibinin onayını ister. GitHub kendi PR'ınızı onaylamanıza izin vermediği için depo yöneticisi kuralları **yalnızca PR üzerinden** atlayabilir (birleştirme ekranındaki "bypass rules" kutusu). Bu PR'larda da CI ve `branch-policy` çalışır; doğrudan push ve force push herkes için yasaktır. İkinci bir bakımcı geldiğinde bypass kaldırılır ve bakımcılar birbirinin PR'ını inceler.
+- **Eski onayların düşmesi:** Onay, incelenen kodu kapsar; sonradan gelen push yeni bir onay ister.
 - Zorunlu bir kontrol, en az bir kez çalıştıktan sonra listede görünür.
 - **Settings → General → Pull Requests:** squash ve merge commit açık, rebase kapalı. **Automatically delete head branches** **kapalı** kalır; açık olursa `test → release` birleştirmesi `test` dalını silmeye çalışır.
 - **Settings → Advanced Security:** Dependabot alerts, Dependabot security updates, push protection ile secret scanning ve private vulnerability reporting açıktır.
+- **Settings → Actions → General:**
+  - Workflow permissions: **Read repository contents** (varsayılan olarak salt okunur); daha fazlasına ihtiyaç duyan iş akışı bunu kendi `permissions:` bloğunda ister.
+  - Fork pull request workflows: **Require approval for all external contributors**. Fork'tan gelen bir PR'da CI, bir bakımcı PR'a baktıktan sonra çalışır; çünkü iş akışı PR'daki kodu çalıştırır.
+
+### GitHub Actions tedarik zinciri
+
+- Action'lar, sürümü yorum olarak yazılmış tam commit SHA'sıyla sabitlenir (`actions/checkout@<sha> # v7.0.1`). `v7` gibi bir etiket başka bir koda taşınabilir; commit SHA'sı taşınamaz.
+- Dependabot (`.github/dependabot.yml`) SHA'yı ve yorumu birlikte günceller.
+- İş akışları `GITHUB_TOKEN`'ı ihtiyaç duydukları en küçük `permissions:` ile kullanır; uzun ömürlü gizli anahtar saklanmaz.
 
 ### Açılış notu
 

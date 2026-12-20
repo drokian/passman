@@ -1,0 +1,530 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="MainWindow_Title" xml:space="preserve">
+    <value>Passman</value>
+  </data>
+  <data name="About_Version" xml:space="preserve">
+    <value>Version {0}</value>
+  </data>
+  <data name="Common_File" xml:space="preserve">
+    <value>File</value>
+  </data>
+  <data name="Common_InvalidPassword" xml:space="preserve">
+    <value>This password contains characters that cannot be used. Remove any unusual characters and try again.</value>
+  </data>
+  <data name="Common_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Welcome_Heading" xml:space="preserve">
+    <value>Welcome to Passman</value>
+  </data>
+  <data name="Welcome_Intro" xml:space="preserve">
+    <value>Keep the passwords and API keys of your projects in one encrypted file on this computer.</value>
+  </data>
+  <data name="Welcome_CreateVault" xml:space="preserve">
+    <value>Create a new vault</value>
+  </data>
+  <data name="Welcome_OpenVault" xml:space="preserve">
+    <value>Open a vault</value>
+  </data>
+  <data name="Welcome_Offline" xml:space="preserve">
+    <value>Passman works fully offline: your vault never leaves this computer.</value>
+  </data>
+  <data name="FileDialog_VaultFileType" xml:space="preserve">
+    <value>Passman vault</value>
+  </data>
+  <data name="FileDialog_SuggestedName" xml:space="preserve">
+    <value>vault</value>
+  </data>
+  <data name="FileDialog_CreateTitle" xml:space="preserve">
+    <value>Create a new vault</value>
+  </data>
+  <data name="FileDialog_OpenTitle" xml:space="preserve">
+    <value>Open a vault</value>
+  </data>
+  <data name="Create_Heading" xml:space="preserve">
+    <value>Create a new vault</value>
+  </data>
+  <data name="Create_Password" xml:space="preserve">
+    <value>Master password</value>
+  </data>
+  <data name="Create_Confirmation" xml:space="preserve">
+    <value>Repeat the master password</value>
+  </data>
+  <data name="Create_Mismatch" xml:space="preserve">
+    <value>The passwords do not match.</value>
+  </data>
+  <data name="Create_TooWeak" xml:space="preserve">
+    <value>This password is too weak to protect a vault. It must be rated at least “Fair”.</value>
+  </data>
+  <data name="Create_Hint" xml:space="preserve">
+    <value>Tip: four or more random words make a strong password that is easy to remember. Passman cannot recover a forgotten master password: nobody can.</value>
+  </data>
+  <data name="Create_Button" xml:space="preserve">
+    <value>Create vault</value>
+  </data>
+  <data name="Create_Busy" xml:space="preserve">
+    <value>Creating the vault…</value>
+  </data>
+  <data name="Create_FileExists" xml:space="preserve">
+    <value>A file with this name already exists. Passman never overwrites a file: choose another name.</value>
+  </data>
+  <data name="Create_WriteFailed" xml:space="preserve">
+    <value>The vault could not be saved there. Check that the folder exists and that you may write to it.</value>
+  </data>
+  <data name="Strength_Label" xml:space="preserve">
+    <value>Strength:</value>
+  </data>
+  <data name="Strength_VeryWeak" xml:space="preserve">
+    <value>Very weak</value>
+  </data>
+  <data name="Strength_Weak" xml:space="preserve">
+    <value>Weak</value>
+  </data>
+  <data name="Strength_Fair" xml:space="preserve">
+    <value>Fair</value>
+  </data>
+  <data name="Strength_Strong" xml:space="preserve">
+    <value>Strong</value>
+  </data>
+  <data name="Strength_VeryStrong" xml:space="preserve">
+    <value>Very strong</value>
+  </data>
+  <data name="Reason_CommonPassword" xml:space="preserve">
+    <value>It is one of the most common passwords.</value>
+  </data>
+  <data name="Reason_ContainsCommonPassword" xml:space="preserve">
+    <value>It contains a common password.</value>
+  </data>
+  <data name="Reason_ContainsDictionaryWord" xml:space="preserve">
+    <value>It contains a dictionary word. Several random words are fine; one word is not enough.</value>
+  </data>
+  <data name="Reason_PredictableSubstitution" xml:space="preserve">
+    <value>Swapping letters for look-alike symbols (@ for a, 0 for o) does not fool attackers.</value>
+  </data>
+  <data name="Reason_KeyboardPattern" xml:space="preserve">
+    <value>It contains a keyboard pattern such as “qwerty”.</value>
+  </data>
+  <data name="Reason_Sequence" xml:space="preserve">
+    <value>It contains a sequence such as “abc” or “123”.</value>
+  </data>
+  <data name="Reason_Repetition" xml:space="preserve">
+    <value>It contains repeated characters or parts.</value>
+  </data>
+  <data name="Reason_Year" xml:space="preserve">
+    <value>It contains a year. Years are easy to guess.</value>
+  </data>
+  <data name="Reason_Date" xml:space="preserve">
+    <value>It contains a date. Dates are easy to guess.</value>
+  </data>
+  <data name="Reason_TooShort" xml:space="preserve">
+    <value>It is too short.</value>
+  </data>
+  <data name="Open_Heading" xml:space="preserve">
+    <value>Unlock the vault</value>
+  </data>
+  <data name="Open_Password" xml:space="preserve">
+    <value>Master password</value>
+  </data>
+  <data name="Open_Button" xml:space="preserve">
+    <value>Unlock</value>
+  </data>
+  <data name="Open_Busy" xml:space="preserve">
+    <value>Unlocking…</value>
+  </data>
+  <data name="Open_WrongPasswordOrDamaged" xml:space="preserve">
+    <value>Wrong master password or damaged file.</value>
+  </data>
+  <data name="Open_NewerVersion" xml:space="preserve">
+    <value>This vault was saved by a newer version of Passman. Update Passman to open it.</value>
+  </data>
+  <data name="Open_NotAVault" xml:space="preserve">
+    <value>This file is not a Passman vault, or it is damaged.</value>
+  </data>
+  <data name="Open_TooLarge" xml:space="preserve">
+    <value>This file is too large to be a Passman vault.</value>
+  </data>
+  <data name="Open_ReadFailed" xml:space="preserve">
+    <value>The file could not be read. Check that it exists and that you may open it.</value>
+  </data>
+  <data name="Vault_Lock" xml:space="preserve">
+    <value>Lock</value>
+  </data>
+  <data name="Common_Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Common_Edit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="Common_Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="Common_Show" xml:space="preserve">
+    <value>Show</value>
+  </data>
+  <data name="FileDialog_SaveAsTitle" xml:space="preserve">
+    <value>Save the vault as</value>
+  </data>
+  <data name="Vault_Projects" xml:space="preserve">
+    <value>Projects</value>
+  </data>
+  <data name="Vault_NewProject" xml:space="preserve">
+    <value>New project</value>
+  </data>
+  <data name="Vault_NoProjects" xml:space="preserve">
+    <value>No projects yet. Create one for each piece of software whose secrets you keep.</value>
+  </data>
+  <data name="Vault_EntryCount" xml:space="preserve">
+    <value>Entries: {0}</value>
+  </data>
+  <data name="Vault_Entries" xml:space="preserve">
+    <value>Entries</value>
+  </data>
+  <data name="Vault_NewEntry" xml:space="preserve">
+    <value>New entry</value>
+  </data>
+  <data name="Vault_SelectProject" xml:space="preserve">
+    <value>Select a project to see its entries.</value>
+  </data>
+  <data name="Vault_NoEntries" xml:space="preserve">
+    <value>This project has no entries yet.</value>
+  </data>
+  <data name="Vault_SelectEntry" xml:space="preserve">
+    <value>Select an entry to see it.</value>
+  </data>
+  <data name="Project_NewHeading" xml:space="preserve">
+    <value>New project</value>
+  </data>
+  <data name="Project_EditHeading" xml:space="preserve">
+    <value>Edit project</value>
+  </data>
+  <data name="Project_Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Project_NameMissing" xml:space="preserve">
+    <value>A name is required.</value>
+  </data>
+  <data name="Project_Description" xml:space="preserve">
+    <value>Description (optional)</value>
+  </data>
+  <data name="Project_ConfirmDelete" xml:space="preserve">
+    <value>Delete the project “{0}”? Its entries ({1}) will be deleted too. This cannot be undone.</value>
+  </data>
+  <data name="Kind_Login" xml:space="preserve">
+    <value>Login</value>
+  </data>
+  <data name="Kind_ApiKey" xml:space="preserve">
+    <value>API key</value>
+  </data>
+  <data name="Kind_Note" xml:space="preserve">
+    <value>Note</value>
+  </data>
+  <data name="Entry_NewHeading" xml:space="preserve">
+    <value>New entry</value>
+  </data>
+  <data name="Entry_EditHeading" xml:space="preserve">
+    <value>Edit entry</value>
+  </data>
+  <data name="Entry_Kind" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="Entry_Title" xml:space="preserve">
+    <value>Title</value>
+  </data>
+  <data name="Entry_TitleMissing" xml:space="preserve">
+    <value>A title is required.</value>
+  </data>
+  <data name="Entry_Username" xml:space="preserve">
+    <value>User name</value>
+  </data>
+  <data name="Entry_Password" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="Entry_ApiKey" xml:space="preserve">
+    <value>API key</value>
+  </data>
+  <data name="Entry_NoteText" xml:space="preserve">
+    <value>Note</value>
+  </data>
+  <data name="Entry_Url" xml:space="preserve">
+    <value>URL or address</value>
+  </data>
+  <data name="Entry_Notes" xml:space="preserve">
+    <value>Notes</value>
+  </data>
+  <data name="Entry_Fields" xml:space="preserve">
+    <value>Other fields</value>
+  </data>
+  <data name="Entry_ConfirmDelete" xml:space="preserve">
+    <value>Delete the entry “{0}”? This cannot be undone.</value>
+  </data>
+  <data name="Save_ChangedOnDisk" xml:space="preserve">
+    <value>Your last change is not saved: another program changed the vault file after you opened it. Save your version as a new file to keep both, or reload the version on disk.</value>
+  </data>
+  <data name="Save_WriteFailed" xml:space="preserve">
+    <value>Your last change is not saved: the vault file could not be written. Your changes are kept here. Try again, or save them as a new file.</value>
+  </data>
+  <data name="Save_TryAgain" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="Save_SaveAs" xml:space="preserve">
+    <value>Save as…</value>
+  </data>
+  <data name="Save_Reload" xml:space="preserve">
+    <value>Reload from disk</value>
+  </data>
+  <data name="Save_FileExists" xml:space="preserve">
+    <value>A file with this name already exists. Passman never overwrites a file; choose another name.</value>
+  </data>
+  <data name="Save_SaveAsFailed" xml:space="preserve">
+    <value>The vault could not be saved there. Choose another folder.</value>
+  </data>
+  <data name="Discard_Question" xml:space="preserve">
+    <value>Your unsaved changes will be lost. Continue?</value>
+  </data>
+  <data name="Discard_Confirm" xml:space="preserve">
+    <value>Discard changes</value>
+  </data>
+  <data name="Vault_SearchPlaceholder" xml:space="preserve">
+    <value>Search all entries</value>
+  </data>
+  <data name="Vault_SearchResults" xml:space="preserve">
+    <value>Search results</value>
+  </data>
+  <data name="Vault_NoMatches" xml:space="preserve">
+    <value>No entries match. Passwords, API keys, the text of Note entries and secret fields are not searched.</value>
+  </data>
+  <data name="Common_Copy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="Clipboard_Copied" xml:space="preserve">
+    <value>Copied. Passman clears the clipboard in {0} seconds.</value>
+  </data>
+  <data name="Clipboard_Cleared" xml:space="preserve">
+    <value>Clipboard cleared.</value>
+  </data>
+  <data name="Clipboard_CopyFailed" xml:space="preserve">
+    <value>Could not copy: another program may be using the clipboard. Try again.</value>
+  </data>
+  <data name="Clipboard_Note" xml:space="preserve">
+    <value>Clipboard history, cloud clipboard and clipboard managers are asked to skip this value, but some may still keep their own copy.</value>
+  </data>
+  <data name="AutoLock_Waiting" xml:space="preserve">
+    <value>Passman did not lock itself after {0} minutes without activity, because your last change is not saved. Save it with one of the options above, or lock and discard it.</value>
+  </data>
+  <data name="Vault_Settings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="Settings_Heading" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="Settings_Scope" xml:space="preserve">
+    <value>The language is saved on this computer and applies to every vault. The times are saved in this vault.</value>
+  </data>
+  <data name="Settings_Language" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="Settings_AutoLock" xml:space="preserve">
+    <value>Lock the vault after this many minutes without activity</value>
+  </data>
+  <data name="Settings_ClipboardClear" xml:space="preserve">
+    <value>Clear a copied value from the clipboard after this many seconds</value>
+  </data>
+  <data name="Settings_Range" xml:space="preserve">
+    <value>From {0} to {1}.</value>
+  </data>
+  <data name="Settings_OutOfRange" xml:space="preserve">
+    <value>Enter a whole number from {0} to {1}.</value>
+  </data>
+  <data name="Language_NotRemembered" xml:space="preserve">
+    <value>The language was changed, but Passman could not save this choice on this computer, so it may start in a different language next time.</value>
+  </data>
+  <data name="Language_English" xml:space="preserve">
+    <value>English</value>
+    <comment>The language's own name: the same in every language.</comment>
+  </data>
+  <data name="Language_Turkish" xml:space="preserve">
+    <value>Türkçe</value>
+    <comment>The language's own name: the same in every language.</comment>
+  </data>
+  <data name="ChangePassword_Section" xml:space="preserve">
+    <value>Master password</value>
+  </data>
+  <data name="ChangePassword_Open" xml:space="preserve">
+    <value>Change master password…</value>
+  </data>
+  <data name="ChangePassword_Heading" xml:space="preserve">
+    <value>Change the master password</value>
+  </data>
+  <data name="ChangePassword_Current" xml:space="preserve">
+    <value>Current master password</value>
+  </data>
+  <data name="ChangePassword_New" xml:space="preserve">
+    <value>New master password</value>
+  </data>
+  <data name="ChangePassword_NewConfirmation" xml:space="preserve">
+    <value>Repeat the new master password</value>
+  </data>
+  <data name="ChangePassword_OldCopies" xml:space="preserve">
+    <value>Copies of the vault file you made earlier still open with the old password. Passman deletes only its own backup (.bak).</value>
+  </data>
+  <data name="ChangePassword_Button" xml:space="preserve">
+    <value>Change password</value>
+  </data>
+  <data name="ChangePassword_Busy" xml:space="preserve">
+    <value>Changing the password…</value>
+  </data>
+  <data name="ChangePassword_Done" xml:space="preserve">
+    <value>The master password was changed. Use the new one from now on.</value>
+  </data>
+  <data name="ChangePassword_WrongCurrent" xml:space="preserve">
+    <value>The current master password is wrong. Nothing was changed.</value>
+  </data>
+  <data name="ChangePassword_ChangedOnDisk" xml:space="preserve">
+    <value>The password was not changed: another program changed the vault file after you opened it. Lock the vault, open it again and retry.</value>
+  </data>
+  <data name="ChangePassword_WriteFailed" xml:space="preserve">
+    <value>The password was not changed: the vault file could not be written. The current password still opens the vault.</value>
+  </data>
+  <data name="Generator_Open" xml:space="preserve">
+    <value>Generate…</value>
+  </data>
+  <data name="Generator_Heading" xml:space="preserve">
+    <value>Generate a password</value>
+  </data>
+  <data name="Generator_Characters" xml:space="preserve">
+    <value>Random characters</value>
+  </data>
+  <data name="Generator_Words" xml:space="preserve">
+    <value>Random words</value>
+  </data>
+  <data name="Generator_Length" xml:space="preserve">
+    <value>Number of characters</value>
+  </data>
+  <data name="Generator_ExcludeLookAlikes" xml:space="preserve">
+    <value>Leave out characters that look alike (l 1 I O 0)</value>
+  </data>
+  <data name="Generator_WordCount" xml:space="preserve">
+    <value>Number of words</value>
+  </data>
+  <data name="Generator_Separator" xml:space="preserve">
+    <value>Between the words</value>
+  </data>
+  <data name="Generator_SeparatorSpace" xml:space="preserve">
+    <value>Space</value>
+  </data>
+  <data name="Generator_SeparatorHyphen" xml:space="preserve">
+    <value>Hyphen (-)</value>
+  </data>
+  <data name="Generator_SeparatorPeriod" xml:space="preserve">
+    <value>Period (.)</value>
+  </data>
+  <data name="Generator_SeparatorUnderscore" xml:space="preserve">
+    <value>Underscore (_)</value>
+  </data>
+  <data name="Generator_NoSets" xml:space="preserve">
+    <value>Choose at least one kind of character.</value>
+  </data>
+  <data name="Generator_CharactersExplained" xml:space="preserve">
+    <value>{0} characters, each picked at random from {1}: about {2:F0} bits. Each extra bit doubles an attacker’s work.</value>
+  </data>
+  <data name="Generator_WordsExplained" xml:space="preserve">
+    <value>{0} words, each picked at random from a list of {1}: about {2:F0} bits. Each extra bit doubles an attacker’s work.</value>
+  </data>
+  <data name="Generator_Use" xml:space="preserve">
+    <value>Use</value>
+  </data>
+  <data name="Generator_Again" xml:space="preserve">
+    <value>Generate again</value>
+  </data>
+  <data name="Field_Add" xml:space="preserve">
+    <value>Add field</value>
+  </data>
+  <data name="Field_Name" xml:space="preserve">
+    <value>Field name</value>
+  </data>
+  <data name="Field_NameMissing" xml:space="preserve">
+    <value>Give this value a name, or remove the field.</value>
+  </data>
+  <data name="Field_Value" xml:space="preserve">
+    <value>Value</value>
+  </data>
+  <data name="Field_Hide" xml:space="preserve">
+    <value>Hide like a password</value>
+  </data>
+  <data name="Field_Remove" xml:space="preserve">
+    <value>Remove field</value>
+  </data>
+  <data name="Tips_Open" xml:space="preserve">
+    <value>Security tips</value>
+  </data>
+  <data name="Tips_Heading" xml:space="preserve">
+    <value>Security tips</value>
+  </data>
+  <data name="Tips_Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="Tip_Master_Title" xml:space="preserve">
+    <value>Use random words for your master password</value>
+  </data>
+  <data name="Tip_Master_Text" xml:space="preserve">
+    <value>Anyone who gets a copy of your vault file can guess your master password for as long as they like. Four or more words picked at random, six if you can, are hard to guess and still easy to remember. Words you choose yourself, names and dates are not random.</value>
+  </data>
+  <data name="Tip_Forgotten_Title" xml:space="preserve">
+    <value>Nobody can recover a forgotten master password</value>
+  </data>
+  <data name="Tip_Forgotten_Text" xml:space="preserve">
+    <value>Passman has no back door, because a back door for you would also be one for an attacker. Until you know the password by heart, keep it on paper in a safe place, away from the computer.</value>
+  </data>
+  <data name="Tip_Reuse_Title" xml:space="preserve">
+    <value>Use a different password everywhere</value>
+  </data>
+  <data name="Tip_Reuse_Text" xml:space="preserve">
+    <value>When a website is broken into, attackers try the stolen passwords on other sites. If every account has its own password, one leak stays one leak. Never use your master password for anything else.</value>
+  </data>
+  <data name="Tip_Generate_Title" xml:space="preserve">
+    <value>Let Passman make up passwords</value>
+  </data>
+  <data name="Tip_Generate_Text" xml:space="preserve">
+    <value>People choose patterns, and attackers know them: a capital first, a year and “!” at the end, “@” instead of “a”. Use “Generate…” in the entry form. You do not have to remember the result, so it can be long and random.</value>
+  </data>
+  <data name="Tip_Backup_Title" xml:space="preserve">
+    <value>Keep a copy of your vault on another disk</value>
+  </data>
+  <data name="Tip_Backup_Text" xml:space="preserve">
+    <value>Your vault is one file on this computer. If the disk fails, everything in it is gone, and so is the .bak file next to it. Copy the vault file to a USB drive regularly. The copy is encrypted too.</value>
+  </data>
+  <data name="Tip_OldCopies_Title" xml:space="preserve">
+    <value>Old copies keep the old master password</value>
+  </data>
+  <data name="Tip_OldCopies_Text" xml:space="preserve">
+    <value>Changing the master password does not change copies you made earlier. If you changed it because someone may know it, make a new copy, delete the old ones, and change the passwords stored in the vault too.</value>
+  </data>
+  <data name="Tip_Clipboard_Title" xml:space="preserve">
+    <value>Be careful with the clipboard</value>
+  </data>
+  <data name="Tip_Clipboard_Text" xml:space="preserve">
+    <value>Other programs can read what you copy. Passman clears its copy after a short time and asks clipboard history to skip it, but some tools may still keep it. If you use a clipboard manager, check what it stores.</value>
+  </data>
+  <data name="Tip_Limits_Title" xml:space="preserve">
+    <value>Know what Passman cannot protect</value>
+  </data>
+  <data name="Tip_Limits_Text" xml:space="preserve">
+    <value>Malware on your computer can watch your keyboard and screen while the vault is open, and no password manager can stop that. Keep your system up to date, run only programs you trust, and lock the vault when you leave the computer.</value>
+  </data>
+  <data name="AutoLock_WaitingComputer" xml:space="preserve">
+    <value>The computer was locked or went to sleep, but Passman did not lock itself, because your last change is not saved. Save it with one of the options above, or lock and discard it.</value>
+  </data>
+</root>

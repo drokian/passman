@@ -1,0 +1,26 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Passman.Desktop.ViewModels"
+        xmlns:views="using:Passman.Desktop.Views"
+        x:Class="Passman.Desktop.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="{Binding Title}"
+        Icon="/Assets/passman.png"
+        Width="1040" Height="700"
+        MinWidth="780" MinHeight="520"
+        WindowStartupLocation="CenterScreen">
+  <!-- Each page view model is shown with its view. Listing them here, instead of finding views
+       by name at run time, keeps the bindings compiled and checked at build time. -->
+  <Window.DataTemplates>
+    <DataTemplate DataType="vm:WelcomeViewModel"><views:WelcomeView /></DataTemplate>
+    <DataTemplate DataType="vm:SecurityTipsViewModel"><ScrollViewer><views:SecurityTipsView /></ScrollViewer></DataTemplate>
+    <DataTemplate DataType="vm:CreateVaultViewModel"><views:CreateVaultView /></DataTemplate>
+    <DataTemplate DataType="vm:UnlockVaultViewModel"><views:UnlockVaultView /></DataTemplate>
+    <DataTemplate DataType="vm:VaultViewModel"><views:VaultView /></DataTemplate>
+  </Window.DataTemplates>
+  <DockPanel Margin="24">
+    <TextBlock DockPanel.Dock="Bottom" Text="{Binding VersionText}" HorizontalAlignment="Center" FontSize="12" Opacity="0.6" />
+    <!-- Each page scrolls itself: the vault page has lists that need a fixed height. -->
+    <ContentControl Content="{Binding CurrentPage}" Margin="0,0,0,8" />
+  </DockPanel>
+</Window>

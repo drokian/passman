@@ -2,7 +2,7 @@
 
 **English** | [Türkçe](tr/security-design.md)
 
-> **Status:** Draft for review (format version 1). Nothing here is implemented yet. Changes to this document are made through pull requests, like code.
+> **Status:** Draft for review (format version 1). The key derivation functions (section 3), AES-256-GCM (section 5), the two keys (section 4), the binary file format and the payload (section 6), opening and saving (section 7) and the password generator and strength meter (section 11) are implemented in `Passman.Core` (`Passman.Core.Cryptography`, `Passman.Core.FileFormat`, `Passman.Core.Model`, `Passman.Core.Storage`, `Passman.Core.Passwords`); the rest is not implemented yet. Changes to this document are made through pull requests, like code.
 
 This document explains how Passman protects your secrets and *why* each decision was made. It is written as a lesson: you should be able to read it without prior cryptography knowledge and come away understanding how a password manager works.
 
@@ -54,7 +54,7 @@ A *threat model* answers two questions honestly: who are we defending against, a
 | Someone modifies the file (to corrupt it, or to plant data) | AES-GCM detects any change to any byte, including the unencrypted header. A modified file refuses to open. |
 | Another user account on the same computer reads the file | The vault file is created with owner-only permissions (`0600` on Linux and macOS, the user's profile folder on Windows). |
 | A secret leaks through the network | Passman has no network code at all (see [section 10](#10-why-there-is-no-network-access)). |
-| Someone sits down at your unlocked computer later | Passman locks itself after a period of inactivity and clears the clipboard after copying. |
+| Someone sits down at your unlocked computer later | Passman locks itself after a period of inactivity (on Windows also when the computer locks or sleeps) and clears the clipboard after copying. |
 
 ### What Passman cannot protect against
 
@@ -64,7 +64,7 @@ A *threat model* answers two questions honestly: who are we defending against, a
 | A weak master password | No algorithm can save `123456`. Slow key derivation buys time; it cannot turn a guessable password into a safe one. |
 | A forgotten master password | **There is no recovery.** No back door exists, by design: a back door for you is a back door for an attacker. |
 | Someone forcing you to unlock the vault | Out of scope for software. |
-| Clipboard history and clipboard sync tools in the operating system | Passman clears its own copy, but OS features such as Windows clipboard history (Win+V) may keep their own. See [section 9](#9-secrets-in-memory-on-the-clipboard-and-on-screen). |
+| Clipboard history and clipboard sync tools in the operating system | Passman clears its own copy and marks it so that clipboard history (Win+V on Windows) and clipboard managers skip it, but a tool that ignores the marker may keep its own copy. See [section 9](#9-secrets-in-memory-on-the-clipboard-and-on-screen). |
 | Secrets you paste elsewhere | Once a password is in another program, that program is responsible for it. |
 
 ## 3. From master password to key
@@ -76,6 +76,12 @@ A good password KDF is **deliberately expensive**. Your computer runs it once wh
 ### The salt
 
 Before deriving the key, Passman generates 16 random bytes called a **salt** and stores them, unencrypted, in the vault header. The salt is not a secret. Its job is to make every vault unique: an attacker cannot precompute a table of "password → key" once and reuse it against everyone, because every salt needs its own table.
+
+### From password text to bytes
+
+A KDF works on bytes, not on text. The same password can be stored as different byte sequences: `ü` can be one code point (U+00FC) or `u` followed by a combining diaeresis (U+0075 U+0308), and some systems, notably macOS, produce the second form. If Passman hashed the bytes as typed, a vault created on Windows might refuse the correct password on macOS.
+
+So before deriving, Passman always converts the master password to **Unicode Normalization Form C (NFC)** and then encodes it as **UTF-8**. This rule is part of vault format version 1 and never changes for it. A password that is not valid Unicode (for example a lone surrogate) is rejected instead of being silently altered.
 
 ### Argon2id (default)
 
@@ -105,9 +111,13 @@ PBKDF2 is older (RFC 8018) and **not** memory-hard: it simply repeats HMAC-SHA25
 | Salt | 16 random bytes |
 | Output | 32 bytes |
 
+Passman refuses to create a vault with fewer than 600,000 PBKDF2 iterations.
+
 ### Protecting against hostile files
 
-Someone could send you a crafted vault file with absurd parameters (for example 1 TiB of memory) to freeze your computer. Before deriving anything, Passman checks the parameters against upper limits (Argon2id: at most 4 GiB of memory, 100 iterations, parallelism 64; PBKDF2: at most 100,000,000 iterations) and refuses files outside them.
+Someone could send you a crafted vault file with absurd parameters (for example 1 TiB of memory) to freeze your computer. Before deriving anything, Passman checks the parameters against upper limits (Argon2id: at most 1 GiB of memory, 10 iterations, parallelism 16; PBKDF2: at most 10,000,000 iterations) and refuses files outside them. The limits are deliberately tight: the parameters are read before the password can be checked, so whatever they allow, a crafted file can force. At these limits the worst case (1 GiB, 10 iterations, a single lane) takes about 10 seconds on a modern desktop and under a minute on a slow laptop, and the memory fits in an ordinary computer, while still leaving room for settings about 16 times stronger than the defaults. It also refuses values that make no sense (zero iterations or lanes, or less Argon2id memory than 8 KiB per lane, which RFC 9106 requires).
+
+The minimums above apply only when a vault is **created** or its master password changes. An existing vault below them still opens, as long as it is within the limits in this section: if a later version raises the minimums, older vaults must keep opening so they can be upgraded.
 
 ## 4. Two keys instead of one
 
@@ -124,6 +134,8 @@ Why the extra step?
 - **It prepares for the future**, for example a second way to unlock (such as a hardware key) that wraps the same vault key.
 
 When you change the master password, Passman also generates a **new vault key** and re-encrypts the data. The vault is small, so this costs almost nothing, and an old copy of the file plus the old password can then never decrypt anything written later.
+
+Changing the master password asks for the **current** password again, even though the vault is already unlocked, so someone at an unlocked computer cannot lock you out. After the change, Passman deletes the backup `vault.passman.bak` ([section 7](#7-opening-and-saving-a-vault)), because the old password still opens it: if the password was changed because it leaked, that backup would expose everything. Deleting a file does not wipe its bytes from the disk, and copies you made earlier are not affected.
 
 ## 5. Encryption: AES-256-GCM
 
@@ -175,7 +187,7 @@ Associated data (what each tag also protects):
 
 So every unencrypted byte of the file is protected by at least one tag.
 
-Readers must reject: an unknown magic, a format version they do not know, non-zero flags, an unknown cipher or KDF id, parameters outside the limits in [section 3](#protecting-against-hostile-files), and any length that points past the end of the file.
+Readers must reject: a file larger than 256 MiB (checked before the file is read into memory; Passman also refuses to write one), an unknown magic, a format version they do not know, non-zero flags, an unknown cipher or KDF id, parameters outside the limits in [section 3](#protecting-against-hostile-files), a salt length other than 16, a payload length *N* that is not a positive multiple of 4 KiB, any length that points past the end of the file, and extra bytes after the payload tag. These checks run before any key is derived, and lengths are compared with the real file size before any memory is allocated for them.
 
 ### The payload
 
@@ -212,25 +224,73 @@ Before encryption, the payload is UTF-8 JSON produced by `System.Text.Json` with
 
 Entry kinds in schema version 1: `login`, `apiKey`, `note`. Custom fields cover anything else.
 
-Before encryption the JSON is padded with zero bytes up to the next multiple of 4 KiB, so the file size reveals only roughly how much you store. The payload is not compressed: compressing secrets before encryption can leak information about them.
+Rules for schema version 1:
+
+- Property names are camelCase, ids are GUID strings, dates are ISO 8601 in UTC with a `Z` suffix (`2026-12-13T16:00:00Z`; a date with an offset or without a zone is refused), and entry kinds are written as the names above. A number in place of a kind name is refused, because numbers depend on the order of an enum in the code.
+- Every change to the JSON shape increases `schemaVersion`. A reader checks `schemaVersion` first, before anything else in the payload: it refuses a version newer than its own (the app says the vault was made by a newer Passman) and a payload without one.
+- A reader refuses **unknown properties**. Otherwise an older Passman would open a vault written by a newer one and silently drop the fields it does not know the next time it saves.
+- A reader refuses a property that appears twice in the same object, so there is never a question of which value counts.
+- A reader also refuses `null` where a value is required, and missing required values (`createdUtc`; a project's `id` and `name`; an entry's `id`, `kind`, `title`, `createdUtc` and `modifiedUtc`; a field's `name`). Other properties may be left out and get their defaults (empty text, empty lists, the default settings).
+- `settings.autoLockMinutes` must be from 1 to 60 and `settings.clipboardClearSeconds` from 5 to 300. A value outside its range is not refused, because one setting must not lock you out of your secrets: the app uses the default (5 minutes, 30 seconds) instead. Settings only writes values inside the ranges.
+- The JSON is written into pinned buffers that are zeroed when they are no longer needed ([section 9](#9-secrets-in-memory-on-the-clipboard-and-on-screen)).
+
+Before encryption the JSON is padded with zero bytes up to the next multiple of 4 KiB (at least one block of 4 KiB), so the file size reveals only roughly how much you store. After decryption the padding is removed by dropping the trailing zero bytes; this is unambiguous because JSON text never ends with a zero byte. The payload is not compressed: compressing secrets before encryption can leak information about them.
 
 ## 7. Opening and saving a vault
 
 ### Opening
 
-1. Read and validate the header (magic, version, ids, limits).
+1. Refuse a file larger than 256 MiB without reading it. Read and validate the header (magic, version, ids, limits).
 2. Derive the KEK from the master password and salt with the stored KDF and parameters.
 3. Unwrap the vault key with AES-GCM. **If the tag check fails, the password is wrong or the file was modified.** Passman shows one message for both ("Wrong master password or damaged file"), because it genuinely cannot tell the difference, and zeroes the KEK.
-4. Decrypt the payload with the vault key, remove the padding and parse the JSON.
+4. Decrypt the payload with the vault key, remove the padding and parse the JSON. If the payload tag check fails, the same message as in step 3 is shown.
 5. Zero the KEK. Keep the vault key in memory only while the vault is unlocked.
+6. Remember the SHA-256 of the file's bytes, to detect changes by others when saving (below).
 
 ### Saving
 
 1. Serialize the JSON, pad it and encrypt it with the vault key and a **new** payload nonce.
-2. Write the complete new file to a temporary file **in the same folder** (for example `vault.passman.tmp`).
+2. Write the complete new file to a temporary file **in the same folder** (for example `vault.passman.tmp`). On Linux and macOS it is created with mode `0600` (`FileStreamOptions.UnixCreateMode`), so it is never readable by others, not even for a moment. A `.tmp` left behind by a crash is deleted first.
 3. Flush it to disk (`FileStream.Flush(flushToDisk: true)`).
-4. Keep the previous version as `vault.passman.bak`, then move the temporary file over the original in one step (`File.Replace` / `File.Move` with overwrite).
-5. On Linux and macOS, set the file mode to `0600` (`File.SetUnixFileMode`).
+4. Read the vault file again and compare its SHA-256 with the one remembered when it was opened or last saved by this session. If it differs, or the file is gone, **refuse the save** (`VaultChangedOnDiskException`): someone else changed the vault in the meantime (see below).
+5. Keep the previous version as `vault.passman.bak`, then move the temporary file over the original in one step (`File.Replace` / `File.Move` with overwrite).
+6. On Linux and macOS, flush the **folder** to disk too (`fsync` on the folder). Renaming a file changes the folder, not the file, so without this a power failure right after the save could bring back the old vault: nothing would be corrupted, but the last save would be lost. .NET cannot open a folder for this, so Passman calls the C library's `open`, `fsync` and `close` directly; this is the only native call in Passman. Windows needs no such step (NTFS journals its metadata).
+7. On Linux and macOS, set the file mode to `0600` again (`File.SetUnixFileMode`), in case something changed it.
+8. Remember the SHA-256 of the bytes just written.
+
+Steps 6 and 7 are best-effort: once the new file is in place the save has succeeded, so a failure there is ignored. Some file systems (for example FAT on a USB stick) have no Unix modes or cannot flush a folder.
+
+Saving does not run the KDF: the header and the wrapped vault key stay the same, only the payload nonce and ciphertext change. If any step fails, the temporary file is removed and the vault on disk is unchanged.
+
+**Why step 4?** If the same vault is open twice (two copies of Passman, or a sync tool such as Dropbox replacing the file), the last save would otherwise win and silently erase the other one's changes. A refused save is visible, a lost change is not. Nothing is merged automatically: the session that was refused keeps its unsaved changes in memory, and the user decides what to do.
+
+- The check compares the file's contents, not its modification time. Timestamps can be coarse (2 seconds on FAT) or copied by sync tools, while every save writes a new random nonce, so two saves never produce the same bytes.
+- An honest limit: checking and replacing are two steps, not one. Two saves that happen within the same few milliseconds can still lose one of them. A lock file would close that gap, but a lock left behind by a crash would keep the vault from opening, so Passman does not use one. The previous version is still kept as `.bak`.
+
+### Saving under a new name
+
+After a refused save, the user can keep their changes with **Save as**: the vault is written to a new file, and the version someone else saved stays untouched in the old one. Both are complete vaults; nothing is lost.
+
+1. Refuse a path where a file already exists: Passman never overwrites a file it did not open.
+2. Write the new file as for a new vault (steps 1–3 and 6–7 of saving, then a move that fails if the name was taken in the meantime). There is no `.bak`, because the new file has no previous version.
+3. Only after the file is written, continue with it: later saves go to the new file and are checked against its SHA-256.
+
+The new file has the same header as the old one, so the same master password opens it. This is the same as copying the vault file: the header is copied, not encrypted again, so no nonce is used twice. The payload is encrypted again with a new random nonce, as on every save. No KDF runs.
+
+**Reload from disk** is the other choice: it throws away the unsaved changes, locks the vault and asks for the master password again. The key in memory is not reused, because the other session may have changed the master password.
+
+### Changing the master password
+
+1. Refuse a new password below the master password minimum ([section 11](#the-master-password-minimum)). This is checked first, before any key is derived.
+2. Check the current password by unwrapping the vault key with it, exactly as when opening.
+3. Generate a new vault key, salt and nonces, and wrap the new key with the KEK derived from the new password.
+4. Save as above, with the new header and key. If the file was changed by someone else, the change is refused (saving, step 4) and nothing else happens.
+5. Only after the file is written, switch to the new key in memory and zero the old one. If the save fails, the vault stays on the old password, both on disk and in memory.
+6. Delete `vault.passman.bak`, which the old password opens ([section 4](#4-two-keys-instead-of-one)). The next save creates a new backup. If the delete fails, the password change still counts as done.
+
+The new password uses the same KDF and parameters as before. If an old vault is below today's minimum for new vaults ([section 3](#3-from-master-password-to-key)), the app uses the current default instead.
+
+Deriving the keys takes a moment, so the app does it in the background. Until it is done, the vault cannot be locked or the window closed: an automatic lock or a close waits for the result. Locking halfway could leave a new key in the memory of a vault that looks locked.
 
 Why so careful? If the power fails halfway through writing, you must be left with either the old vault or the new one, **never a half-written file**. A corrupted vault with no backup means losing every password in it.
 
@@ -238,7 +298,7 @@ Why so careful? If the power fails halfway through writing, you must be left wit
 
 Cryptography ages. An algorithm that is fine today may need replacing in ten years. Passman is designed so that new algorithms can be added without breaking old vaults:
 
-- Key derivation sits behind an interface (planned name `IKeyDerivationFunction`). Each implementation has a numeric id, reads and writes its own parameter block and validates its own limits.
+- Key derivation sits behind an interface (`IKeyDerivationFunction`). Each implementation has a numeric id, reads and writes its own parameter block and validates its own limits.
 - Ciphers have ids too, so a future cipher can be added the same way.
 - The header records which algorithms a vault uses. Old vaults keep opening; Settings can offer "upgrade to the current recommended settings", which re-encrypts the vault.
 
@@ -264,15 +324,32 @@ An honest limitation: .NET `string` objects cannot be erased, and UI text boxes 
 
 ### Clipboard
 
-- Copying a secret clears the clipboard after 30 seconds (configurable), **only if it still contains the value Passman put there**, so it never deletes something else you copied.
-- The clipboard is also cleared when the vault locks or the app exits.
-- On Windows, Passman will mark copied secrets so that clipboard history and cloud clipboard skip them, where the platform allows it. Users are told in the app that OS clipboard tools may keep copies.
+- Every value copied from the vault (user name, secret, URL, custom fields) is treated the same way. Even a user name helps an attacker, and one rule for everything is easier to understand.
+- A copied value is cleared from the clipboard after 30 seconds (configurable), **only if the clipboard still holds Passman's copy**, so it never deletes something else you copied. "Passman's copy" means the exact clipboard item Passman put there, or the same text. The second test covers platforms that cannot tell who owns the clipboard; clearing an equal value copied elsewhere does no harm. To compare text, Passman keeps a SHA-256 hash of the copied value rather than a second copy of it.
+- The clipboard is also cleared when the vault locks or the app exits. When you close the window, it waits until the clipboard has been checked; if the operating system ends the app (for example on sign-out), the clear is only started.
+- Copied values carry markers that ask clipboard history and clipboard managers to skip them:
+  - Windows: `ExcludeClipboardContentFromMonitorProcessing`, plus `CanIncludeInClipboardHistory` and `CanUploadToCloudClipboard` set to 0, which keep the value out of clipboard history (Win+V) and the cloud clipboard.
+  - macOS: `org.nspasteboard.ConcealedType` ([nspasteboard.org](http://nspasteboard.org/)), honoured by many clipboard managers.
+  - Linux: `x-kde-passwordManagerHint` with the value `secret`, which keeps it out of KDE's clipboard history.
+- These markers are requests, not guarantees: a tool that ignores them can still keep a copy. The app says so next to every copy.
+- Passman never "flushes" a copy to the clipboard, so it is not kept on purpose after the app exits.
 
 ### Screen and session
 
-- Secrets are masked by default; revealing one is a deliberate action.
-- The vault auto-locks after 5 minutes of inactivity (configurable) and can lock when the computer locks or sleeps.
+- Secrets are masked by default; revealing one is a deliberate action. The mask has a fixed length, so it does not show how long a secret is.
+- A new custom field starts as secret. Forgetting to show a port number is harmless; forgetting to hide a token would leave it readable on the screen and searchable.
+- Search never looks inside secrets (passwords, API keys, the text of Note entries, secret custom fields). Otherwise anyone at an unlocked screen could find out what a hidden password contains by typing guesses into the search box and watching which entries match.
+- The vault auto-locks after 5 minutes of inactivity (configurable).
+  - Keyboard and mouse input in the Passman window counts as activity. Locking also clears a copied value from the clipboard and drops an open form, as the Lock button does.
+  - Idle time is measured with two clocks, and the vault locks as soon as either says the time is up: a monotonic clock, so setting the computer's clock back does not keep the vault open, and the wall clock, which keeps running while the computer sleeps, so a vault left open before sleeping locks soon after waking up. Input that arrives after the time has run out locks the vault instead of counting as activity, and is ignored.
+  - On Windows the vault also locks at once when the session locks (`Win+L` or the lock screen), when you switch to another user or close a remote desktop session, and when the computer goes to sleep or hibernates. Locking before sleep matters because hibernation writes the memory to the disk. Passman asks Windows to send these events to its window; if Windows refuses, the idle time still applies.
+  - On Linux and macOS only the idle time applies. Linux needs an extra connection to the system's message bus to learn about sleep in time, and macOS has no documented way to learn that the screen was locked. Lock the vault yourself, or choose a short idle time, before you leave such a computer.
+  - If changes could not be saved, the vault does not lock itself: nobody is there to agree to losing them. The page says why it stayed open.
 - Passman never writes secrets to logs, crash reports or temporary files, and keeps no "recently viewed" history.
+
+### What is stored outside the vault
+
+The lock and clipboard times are stored inside the encrypted vault, so nobody can weaken them by editing a plain file. The user interface language has to be known before a vault is unlocked, so it is the only setting kept outside: in a small JSON file in the operating system's folder for application settings (`%APPDATA%\Passman\preferences.json` on Windows). The file holds only the language: no secret, and not even the path of a vault, so it does not tell anyone where your vault is. If the file is missing or damaged, Passman starts in English.
 
 ## 10. Why there is no network access
 
@@ -281,6 +358,8 @@ Passman makes **no network connections**: no sync, no update checks, no telemetr
 - **Smaller attack surface.** Code that never talks to the network cannot be attacked over the network.
 - **No server to breach.** There is no Passman server holding millions of vaults, so there is nothing to steal in bulk.
 - **Easy to verify.** "No network" is a simple, checkable promise. Tests verify that Passman assemblies do not reference networking libraries, and anyone can confirm it with a firewall.
+
+You will still find files such as `System.Net.Http.dll` in a release package. They belong to the .NET runtime, which is included whole so that you do not have to install it; being there does not mean being used. What the tests check is every other .NET library in the app: none may reference the networking libraries, except for a few reviewed parts of Avalonia that only talk to your own computer (the design preview for developers and, on Linux, the desktop's message bus).
 
 The trade-offs, accepted on purpose:
 
@@ -292,10 +371,14 @@ The trade-offs, accepted on purpose:
 
 ### The generator
 
-- Uses only `RandomNumberGenerator` (cryptographically secure), never `System.Random`, which is predictable.
+- Uses only `RandomNumberGenerator` (cryptographically secure), never `System.Random`, which is predictable. The analyzer rule CA5394 is an error in Passman's code, so `System.Random` does not compile there.
 - Picks characters with `RandomNumberGenerator.GetInt32(n)`, which avoids *modulo bias* (some characters coming up more often than others).
-- Options: length, character sets, excluding look-alike characters (`l`, `1`, `I`, `O`, `0`), and passphrases built from a word list.
-- Shows the entropy of the result in bits, with an explanation.
+- Options: length (4 to 256, default 16), character sets, excluding look-alike characters (`l`, `1`, `I`, `O`, `0`), and passphrases built from a word list.
+- Character sets: lowercase (26), uppercase (26), digits (10) and the 32 ASCII punctuation characters, 94 in total.
+- "At least one character from every selected set" is on by default, because many websites require it. A password that misses a set is thrown away and drawn again, so every allowed password stays equally likely. (Placing one character of each set first and shuffling would not be uniform.) Its entropy is counted exactly with the inclusion–exclusion principle: for 16 characters it is 104.6 bits instead of 104.9.
+- Passphrases: 3 to 20 words (default 6) from the **EFF large word list** (7,776 words, CC BY, see `THIRD-PARTY-NOTICES.md`; embedded unchanged and checked by its SHA-256), separated by a space or any other text without letters, optionally capitalized. Capitalizing all words adds no entropy, so the reported number stays honest.
+- Shows the entropy of the result in bits, with an explanation. The core returns numbers (alphabet or list size, length, bits); the app turns them into sentences in the user's language.
+- In the app, the generator opens inside the entry form. It shows the value in plain text, because opening it is a deliberate action and you need to see what you choose. The value cannot be selected there: copying it that way would bypass the automatic clearing of the clipboard ([section 9](#9-secrets-in-memory-on-the-clipboard-and-on-screen)). The entry's field changes only when you choose **Use**, and the vault only when you save the form. The rating shown next to the value uses the exact entropy with the thresholds of the strength meter below. The chosen options are not remembered.
 
 ### Entropy in one paragraph
 
@@ -305,6 +388,36 @@ If a password is chosen uniformly at random from *N* possibilities, it has log�
 
 Entropy formulas only apply to *randomly generated* passwords. Human-chosen passwords are far weaker than their length suggests (`P@ssw0rd2026!` is 13 characters but appears in every attacker's dictionary). The strength meter therefore also looks for common passwords, dictionary words, keyboard patterns (`qwerty`), repeated and sequential characters, years and dates, and common substitutions (`@` for `a`). It explains *why* a password is weak, not only *that* it is.
 
+How it estimates (`PasswordStrengthEstimator`, following the idea of zxcvbn in a smaller form):
+
+1. Find every part of the password an attacker would guess as a unit and give it a cost, log₂ of the guesses needed: a common password costs log₂ of its rank in a list of the 10,000 most common passwords (from zxcvbn, see `THIRD-PARTY-NOTICES.md`); a word from the EFF list costs log₂ 7,776 ≈ 12.9 bits; a year (1900–2099) log₂ 200 ≈ 7.6 bits; a date about 16 bits; sequences, repetitions and keyboard rows a few bits. Capital letters in a word add one bit for the usual patterns (first letter, last letter, all capitals), and each look-alike symbol (`@` for `a`, `0` for `o`, `1` for `i` or `l`) adds one bit.
+2. A separator between words costs little: one bit for a space, log₂ 5 for `-`, `_`, `.` or `,`. Typing `correct horse battery staple` instead of `correcthorsebatterystaple` changes almost nothing for an attacker, so it must not raise the score. Any other character costs log₂ of the alphabet the password uses (for example 62 for letters and digits).
+3. The cheapest way to cover the whole password is the estimate, because an attacker takes the easiest path. This also means that a random password that happens to contain `abc` loses only the few bits the accident saves.
+
+The result is reported as log₂ of the estimated guesses, not as entropy, and rated in five steps. The thresholds assume an offline attack on a file protected by a fast hash, the worst case for passwords stored outside Passman:
+
+| Score | Estimated guesses |
+|---|---|
+| Very weak | fewer than 2²⁰ (about a million) |
+| Weak | fewer than 2⁴⁰ (about a trillion) |
+| Fair | fewer than 2⁶⁰ |
+| Strong | fewer than 2⁸⁰ |
+| Very strong | 2⁸⁰ or more |
+
+Reasons are returned as codes with positions (never the matched text) and only when the score is below "strong", so a strong generated password is not shown warnings about harmless details. Only the first 100 characters are searched for patterns, so the meter can run on every keystroke.
+
+The meter's number for a generated passphrase differs from the generator's exact entropy (section 11, "The generator"): the meter does not know the phrase was generated, so it prices each word by the cheapest list it appears in, and some EFF words are also common passwords.
+
+Limits, stated honestly: one English word list (no names, no Turkish words), US keyboard rows only, and no extra cost for combining many patterns. A password built from a word that is not in either list, such as `Tr0ub4dour&3`, is therefore rated higher than a real attacker's dictionary would rate it.
+
+### The master password minimum
+
+Passman refuses to create a vault, or to change its master password, when the meter rates the new password below **fair**, that is, at fewer than an estimated 2⁴⁰ guesses. `MasterPasswordPolicy` holds the rule, and `Passman.Core` checks it itself, so no user interface or other caller can skip it.
+
+Why a hard rule instead of a warning? The master password is the one secret that protects everything else. Anyone who gets a copy of the vault file (a stolen laptop, a backup, a synced folder) can try passwords offline, as fast as their hardware allows, and Passman never finds out. The slow KDF makes each guess expensive, but it cannot save a password that is among the first guesses: `P@ssw0rd2026!` is rated very weak and falls in seconds whatever the KDF. Four random words from the EFF list (`correct horse battery staple`) pass; three do not.
+
+Like the KDF minimums ([section 3](#protecting-against-hostile-files)), the rule applies only when a password is **chosen**. An existing vault with a weaker password still opens, so a vault made by an older version, or with a password the meter later rates lower, is never locked out; changing its password is then the way to fix it.
+
 ## 12. Testing the cryptography
 
 Cryptographic code fails silently: wrong output still looks random. So every primitive is tested against published **known-answer test vectors** before it is trusted:
@@ -313,7 +426,7 @@ Cryptographic code fails silently: wrong output still looks random. So every pri
 |---|---|
 | Argon2id | RFC 9106, section 5.3 |
 | PBKDF2-HMAC-SHA256 | RFC 7914, section 11 |
-| AES-256-GCM | NIST CAVP GCM test vectors |
+| AES-256-GCM | NIST CAVP GCM test vectors, and test cases 13–16 of the GCM specification (McGrew & Viega) |
 | Vault format | A committed sample vault with a published test password, which every future version must still open |
 
 Additional required tests:
@@ -324,6 +437,9 @@ Additional required tests:
 - Two saves of the same data produce different nonces and different ciphertexts.
 - A Lab algorithm id is refused by `Passman.Core`.
 - An interrupted save leaves the previous vault intact.
+- A master password rated below fair is refused on create and on change, before any key is derived.
+- A save is refused if another session changed or removed the file since it was opened, and it changes nothing on disk or in memory.
+- Save as never overwrites an existing file, leaves the old file unchanged, and the result opens with the same password.
 
 ## 13. Glossary
 
@@ -349,3 +465,5 @@ Additional required tests:
 - OWASP Password Storage Cheat Sheet — <https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html>
 - .NET cryptography model — <https://learn.microsoft.com/dotnet/standard/security/cryptography-model>
 - Why `SecureString` should not be used — <https://github.com/dotnet/platform-compat/blob/master/docs/DE0001.md>
+- EFF dice-generated passphrases and word lists — <https://www.eff.org/dice>
+- Wheeler, *zxcvbn: Low-Budget Password Strength Estimation*, USENIX Security 2016 — <https://www.usenix.org/conference/usenixsecurity16/technical-sessions/presentation/wheeler>

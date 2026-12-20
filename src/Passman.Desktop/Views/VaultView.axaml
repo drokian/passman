@@ -1,0 +1,346 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Passman.Desktop.ViewModels"
+             xmlns:res="using:Passman.Desktop.Resources"
+             xmlns:views="using:Passman.Desktop.Views"
+             x:Class="Passman.Desktop.Views.VaultView"
+             x:DataType="vm:VaultViewModel">
+  <DockPanel>
+    <!-- File name, Security tips, Settings and Lock -->
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,12">
+      <StackPanel Spacing="2">
+        <TextBlock Text="{Binding FileName}" FontSize="22" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+        <TextBlock Text="{Binding Path}" Opacity="0.7" FontSize="12" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Path}" />
+      </StackPanel>
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+        <Button Content="{x:Static res:Strings.Tips_Open}" Command="{Binding OpenSecurityTipsCommand}" />
+        <Button Content="{x:Static res:Strings.Vault_Settings}" Command="{Binding OpenSettingsCommand}" />
+        <Button Content="{x:Static res:Strings.Vault_Lock}" Command="{Binding LockCommand}" />
+      </StackPanel>
+    </Grid>
+
+    <TextBlock DockPanel.Dock="Top" Text="{x:Static res:Strings.Language_NotRemembered}" IsVisible="{Binding LanguageNotRemembered}"
+               TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}" Margin="0,0,0,12" />
+
+    <!-- A save failed: say why and offer a way out -->
+    <Border DockPanel.Dock="Top" IsVisible="{Binding HasUnsavedChanges}" BorderBrush="{DynamicResource ErrorBrush}"
+            BorderThickness="1" CornerRadius="4" Padding="12" Margin="0,0,0,12">
+      <StackPanel Spacing="8">
+        <TextBlock Text="{Binding SaveProblemText}" TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}" />
+        <WrapPanel ItemSpacing="8" LineSpacing="8">
+          <Button Content="{x:Static res:Strings.Save_TryAgain}" Command="{Binding RetrySaveCommand}" IsVisible="{Binding CanRetrySave}" />
+          <Button Content="{x:Static res:Strings.Save_SaveAs}" Command="{Binding SaveAsCommand}" Classes="accent" />
+          <Button Content="{x:Static res:Strings.Save_Reload}" Command="{Binding ReloadCommand}" />
+        </WrapPanel>
+        <TextBlock Text="{Binding SaveAsError}" IsVisible="{Binding SaveAsError, Converter={x:Static ObjectConverters.IsNotNull}}"
+                   TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}" />
+        <TextBlock Text="{Binding AutoLockWaitingText}" IsVisible="{Binding IsAutoLockWaiting}" TextWrapping="Wrap" FontWeight="SemiBold" />
+      </StackPanel>
+    </Border>
+
+    <!-- Losing unsaved changes needs a yes -->
+    <Border DockPanel.Dock="Top" IsVisible="{Binding IsConfirmingDiscard}" BorderBrush="{DynamicResource ErrorBrush}"
+            BorderThickness="1" CornerRadius="4" Padding="12" Margin="0,0,0,12">
+      <StackPanel Spacing="8">
+        <TextBlock Text="{x:Static res:Strings.Discard_Question}" TextWrapping="Wrap" FontWeight="SemiBold" />
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Button Content="{x:Static res:Strings.Discard_Confirm}" Command="{Binding ConfirmDiscardCommand}" />
+          <Button Content="{x:Static res:Strings.Common_Cancel}" Command="{Binding CancelDiscardCommand}" Classes="accent" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+
+    <!-- Search across all projects -->
+    <TextBox x:Name="SearchBox" DockPanel.Dock="Top" Text="{Binding SearchText}" IsEnabled="{Binding IsIdle}"
+             PlaceholderText="{x:Static res:Strings.Vault_SearchPlaceholder}" Margin="0,0,0,12" HorizontalAlignment="Left" Width="496" />
+
+    <Grid ColumnDefinitions="230,16,250,16,*">
+      <!-- Projects -->
+      <DockPanel Grid.Column="0">
+        <TextBlock DockPanel.Dock="Top" Text="{x:Static res:Strings.Vault_Projects}" FontWeight="SemiBold" Margin="0,0,0,6" />
+        <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="0,8,0,0">
+          <WrapPanel ItemSpacing="8" LineSpacing="8">
+            <Button Content="{x:Static res:Strings.Vault_NewProject}" Command="{Binding NewProjectCommand}" />
+            <Button Content="{x:Static res:Strings.Common_Edit}" Command="{Binding EditProjectCommand}" />
+            <Button Content="{x:Static res:Strings.Common_Delete}" Command="{Binding DeleteProjectCommand}" />
+          </WrapPanel>
+          <StackPanel IsVisible="{Binding IsConfirmingProjectDelete}" Spacing="8">
+            <TextBlock Text="{Binding ProjectDeleteQuestion}" TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button Content="{x:Static res:Strings.Common_Delete}" Command="{Binding ConfirmDeleteProjectCommand}" />
+              <Button Content="{x:Static res:Strings.Common_Cancel}" Command="{Binding CancelDeleteCommand}" Classes="accent" />
+            </StackPanel>
+          </StackPanel>
+          <ContentControl Content="{Binding ProjectEditor}" IsVisible="{Binding ProjectEditor, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <ContentControl.ContentTemplate>
+              <DataTemplate x:DataType="vm:ProjectEditorViewModel">
+                <StackPanel Spacing="6">
+                  <TextBlock Text="{Binding Heading}" FontWeight="SemiBold" />
+                  <TextBlock Text="{x:Static res:Strings.Project_Name}" />
+                  <TextBox Text="{Binding Name}" />
+                  <TextBlock Text="{x:Static res:Strings.Project_NameMissing}" IsVisible="{Binding NameMissing}" Foreground="{DynamicResource ErrorBrush}" />
+                  <TextBlock Text="{x:Static res:Strings.Project_Description}" />
+                  <TextBox Text="{Binding Description}" TextWrapping="Wrap" />
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Content="{x:Static res:Strings.Common_Save}" Command="{Binding SaveCommand}" Classes="accent" />
+                    <Button Content="{x:Static res:Strings.Common_Cancel}" Command="{Binding CancelCommand}" />
+                  </StackPanel>
+                </StackPanel>
+              </DataTemplate>
+            </ContentControl.ContentTemplate>
+          </ContentControl>
+        </StackPanel>
+        <TextBlock DockPanel.Dock="Top" Text="{x:Static res:Strings.Vault_NoProjects}" IsVisible="{Binding !HasProjects}" TextWrapping="Wrap" Opacity="0.75" />
+        <ListBox ItemsSource="{Binding Projects}" SelectedItem="{Binding SelectedProject}" IsEnabled="{Binding IsIdle}">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:ProjectItemViewModel">
+              <StackPanel>
+                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="{Binding EntryCountText}" FontSize="12" Opacity="0.7" />
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </DockPanel>
+
+      <!-- Entries of the selected project -->
+      <DockPanel Grid.Column="2">
+        <TextBlock DockPanel.Dock="Top" Text="{Binding EntriesHeading}" FontWeight="SemiBold" Margin="0,0,0,6" />
+        <Button DockPanel.Dock="Bottom" Content="{x:Static res:Strings.Vault_NewEntry}" Command="{Binding NewEntryCommand}" Margin="0,8,0,0" />
+        <TextBlock DockPanel.Dock="Top" Text="{x:Static res:Strings.Vault_SelectProject}" IsVisible="{Binding ShowSelectProject}" TextWrapping="Wrap" Opacity="0.75" />
+        <TextBlock DockPanel.Dock="Top" Text="{x:Static res:Strings.Vault_NoEntries}" IsVisible="{Binding ShowNoEntries}" TextWrapping="Wrap" Opacity="0.75" />
+        <TextBlock DockPanel.Dock="Top" Text="{x:Static res:Strings.Vault_NoMatches}" IsVisible="{Binding ShowNoMatches}" TextWrapping="Wrap" Opacity="0.75" />
+        <ListBox ItemsSource="{Binding Entries}" SelectedItem="{Binding SelectedEntry}" IsEnabled="{Binding IsIdle}">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:EntryItemViewModel">
+              <StackPanel>
+                <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="{Binding ProjectName}" IsVisible="{Binding ShowProjectName}" FontSize="12" Opacity="0.7" TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="{Binding KindText}" FontSize="12" Opacity="0.7" />
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </DockPanel>
+
+      <!-- The selected entry, or the entry form -->
+      <ScrollViewer Grid.Column="4">
+        <StackPanel Spacing="8" Margin="0,0,12,0">
+          <TextBlock Text="{x:Static res:Strings.Vault_SelectEntry}" IsVisible="{Binding ShowSelectEntry}" TextWrapping="Wrap" Opacity="0.75" />
+
+          <ContentControl Content="{Binding SelectedEntry}" IsVisible="{Binding ShowEntryDetails}">
+            <ContentControl.ContentTemplate>
+              <DataTemplate x:DataType="vm:EntryItemViewModel">
+                <StackPanel Spacing="4">
+                  <SelectableTextBlock Text="{Binding Title}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" />
+                  <TextBlock Text="{Binding KindText}" Opacity="0.7" Margin="0,0,0,8" />
+
+                  <TextBlock Text="{x:Static res:Strings.Entry_Username}" FontWeight="SemiBold" IsVisible="{Binding HasUsername}" />
+                  <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding HasUsername}" Margin="0,0,0,8">
+                    <SelectableTextBlock Text="{Binding Username}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                    <Button Grid.Column="1" Content="{x:Static res:Strings.Common_Copy}" Margin="8,0,0,0"
+                            Command="{Binding $parent[UserControl].((vm:VaultViewModel)DataContext).CopyUsernameCommand}" />
+                  </Grid>
+
+                  <TextBlock Text="{Binding SecretLabel}" FontWeight="SemiBold" IsVisible="{Binding HasSecret}" />
+                  <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding HasSecret}">
+                    <SelectableTextBlock Text="{Binding SecretDisplay}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                    <Button Grid.Column="1" Content="{x:Static res:Strings.Common_Copy}" Margin="8,0,0,0" VerticalAlignment="Top"
+                            Command="{Binding $parent[UserControl].((vm:VaultViewModel)DataContext).CopySecretCommand}" />
+                  </Grid>
+                  <CheckBox Content="{x:Static res:Strings.Common_Show}" IsChecked="{Binding IsSecretRevealed}" IsVisible="{Binding HasSecret}" Margin="0,0,0,8" />
+
+                  <TextBlock Text="{x:Static res:Strings.Entry_Url}" FontWeight="SemiBold" IsVisible="{Binding HasUrl}" />
+                  <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding HasUrl}" Margin="0,0,0,8">
+                    <SelectableTextBlock Text="{Binding Url}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                    <Button Grid.Column="1" Content="{x:Static res:Strings.Common_Copy}" Margin="8,0,0,0"
+                            Command="{Binding $parent[UserControl].((vm:VaultViewModel)DataContext).CopyUrlCommand}" />
+                  </Grid>
+
+                  <TextBlock Text="{x:Static res:Strings.Entry_Notes}" FontWeight="SemiBold" IsVisible="{Binding HasNotes}" />
+                  <SelectableTextBlock Text="{Binding Notes}" IsVisible="{Binding HasNotes}" TextWrapping="Wrap" Margin="0,0,0,8" />
+
+                  <TextBlock Text="{x:Static res:Strings.Entry_Fields}" FontWeight="SemiBold" IsVisible="{Binding HasFields}" />
+                  <ItemsControl ItemsSource="{Binding Fields}" IsVisible="{Binding HasFields}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:FieldDisplay">
+                        <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,8">
+                          <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Name}" Opacity="0.8" TextWrapping="Wrap" />
+                            <SelectableTextBlock Text="{Binding Value}" IsVisible="{Binding HasValue}" TextWrapping="Wrap" />
+                          </StackPanel>
+                          <Button Grid.Column="1" Content="{x:Static res:Strings.Common_Copy}" Margin="8,0,0,0" VerticalAlignment="Top"
+                                  IsVisible="{Binding HasValue}" CommandParameter="{Binding}"
+                                  Command="{Binding $parent[UserControl].((vm:VaultViewModel)DataContext).CopyFieldCommand}" />
+                        </Grid>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <CheckBox Content="{x:Static res:Strings.Common_Show}" IsChecked="{Binding IsSecretRevealed}" IsVisible="{Binding ShowFieldsReveal}" Margin="0,0,0,8" />
+                </StackPanel>
+              </DataTemplate>
+            </ContentControl.ContentTemplate>
+          </ContentControl>
+
+          <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding ShowEntryDetails}">
+            <Button Content="{x:Static res:Strings.Common_Edit}" Command="{Binding EditEntryCommand}" Classes="accent" />
+            <Button Content="{x:Static res:Strings.Common_Delete}" Command="{Binding DeleteEntryCommand}" />
+          </StackPanel>
+
+          <!-- What happened to the last copied value -->
+          <StackPanel Spacing="4" IsVisible="{Binding HasClipboardMessage}" Margin="0,4,0,0">
+            <TextBlock Text="{Binding ClipboardMessage}" TextWrapping="Wrap" />
+            <TextBlock Text="{x:Static res:Strings.Clipboard_Note}" IsVisible="{Binding ShowClipboardNote}" TextWrapping="Wrap" FontSize="12" Opacity="0.7" />
+          </StackPanel>
+          <StackPanel IsVisible="{Binding IsConfirmingEntryDelete}" Spacing="8">
+            <TextBlock Text="{Binding EntryDeleteQuestion}" TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button Content="{x:Static res:Strings.Common_Delete}" Command="{Binding ConfirmDeleteEntryCommand}" />
+              <Button Content="{x:Static res:Strings.Common_Cancel}" Command="{Binding CancelDeleteCommand}" Classes="accent" />
+            </StackPanel>
+          </StackPanel>
+
+          <ContentControl Content="{Binding SecurityTips}" IsVisible="{Binding SecurityTips, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <ContentControl.ContentTemplate>
+              <DataTemplate x:DataType="vm:SecurityTipsViewModel">
+                <views:SecurityTipsView HorizontalAlignment="Left" />
+              </DataTemplate>
+            </ContentControl.ContentTemplate>
+          </ContentControl>
+
+          <ContentControl Content="{Binding SettingsEditor}" IsVisible="{Binding ShowSettingsForm}">
+            <ContentControl.ContentTemplate>
+              <DataTemplate x:DataType="vm:SettingsEditorViewModel">
+                <StackPanel Spacing="6" MaxWidth="520" HorizontalAlignment="Left">
+                  <TextBlock Text="{x:Static res:Strings.Settings_Heading}" FontSize="18" FontWeight="SemiBold" />
+                  <TextBlock Text="{x:Static res:Strings.Settings_Scope}" TextWrapping="Wrap" Opacity="0.75" Margin="0,0,0,8" />
+
+                  <TextBlock Text="{x:Static res:Strings.Settings_Language}" />
+                  <ComboBox ItemsSource="{Binding Languages}" SelectedItem="{Binding SelectedLanguage}" MinWidth="200">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate x:DataType="vm:LanguageOption">
+                        <TextBlock Text="{Binding Name}" />
+                      </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                  </ComboBox>
+
+                  <TextBlock Text="{x:Static res:Strings.Settings_AutoLock}" TextWrapping="Wrap" Margin="0,8,0,0" />
+                  <TextBox Text="{Binding AutoLockMinutesText}" Width="120" HorizontalAlignment="Left" />
+                  <TextBlock Text="{Binding AutoLockRange}" FontSize="12" Opacity="0.7" IsVisible="{Binding AutoLockError, Converter={x:Static ObjectConverters.IsNull}}" />
+                  <TextBlock Text="{Binding AutoLockError}" TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}"
+                             IsVisible="{Binding AutoLockError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+                  <TextBlock Text="{x:Static res:Strings.Settings_ClipboardClear}" TextWrapping="Wrap" Margin="0,8,0,0" />
+                  <TextBox Text="{Binding ClipboardClearSecondsText}" Width="120" HorizontalAlignment="Left" />
+                  <TextBlock Text="{Binding ClipboardClearRange}" FontSize="12" Opacity="0.7" IsVisible="{Binding ClipboardClearError, Converter={x:Static ObjectConverters.IsNull}}" />
+                  <TextBlock Text="{Binding ClipboardClearError}" TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}"
+                             IsVisible="{Binding ClipboardClearError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+                  <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
+                    <Button Content="{x:Static res:Strings.Common_Save}" Command="{Binding SaveCommand}" Classes="accent" />
+                    <Button Content="{x:Static res:Strings.Common_Cancel}" Command="{Binding CancelCommand}" />
+                  </StackPanel>
+                </StackPanel>
+              </DataTemplate>
+            </ContentControl.ContentTemplate>
+          </ContentControl>
+
+          <!-- Part of Settings: changed on its own, not with the Save button above -->
+          <StackPanel Spacing="6" MaxWidth="520" HorizontalAlignment="Left" Margin="0,16,0,0" IsVisible="{Binding ShowSettingsForm}">
+            <TextBlock Text="{x:Static res:Strings.ChangePassword_Section}" FontWeight="SemiBold" />
+            <TextBlock Text="{x:Static res:Strings.ChangePassword_Done}" IsVisible="{Binding MasterPasswordChanged}" TextWrapping="Wrap" />
+            <Button Content="{x:Static res:Strings.ChangePassword_Open}" Command="{Binding OpenChangeMasterPasswordCommand}" />
+          </StackPanel>
+
+          <ContentControl Content="{Binding MasterPasswordEditor}" IsVisible="{Binding MasterPasswordEditor, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <ContentControl.ContentTemplate>
+              <DataTemplate x:DataType="vm:ChangeMasterPasswordViewModel">
+                <StackPanel Spacing="10" MaxWidth="520" HorizontalAlignment="Left">
+                  <TextBlock Text="{x:Static res:Strings.ChangePassword_Heading}" FontSize="18" FontWeight="SemiBold" />
+                  <TextBlock Text="{x:Static res:Strings.ChangePassword_Current}" FontWeight="SemiBold" />
+                  <TextBox Text="{Binding CurrentPassword}" PasswordChar="●" IsEnabled="{Binding !IsBusy}" />
+                  <views:NewMasterPasswordFields />
+                  <TextBlock Text="{x:Static res:Strings.ChangePassword_OldCopies}" TextWrapping="Wrap" Opacity="0.75" />
+                  <TextBlock Text="{Binding ErrorMessage}" IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}" TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}" />
+                  <WrapPanel ItemSpacing="8" LineSpacing="8">
+                    <Button Content="{x:Static res:Strings.ChangePassword_Button}" Command="{Binding ChangeCommand}" Classes="accent" IsDefault="True" />
+                    <Button Content="{x:Static res:Strings.Common_Cancel}" Command="{Binding CancelCommand}" IsCancel="True" />
+                    <TextBlock Text="{x:Static res:Strings.ChangePassword_Busy}" IsVisible="{Binding IsBusy}" VerticalAlignment="Center" />
+                  </WrapPanel>
+                </StackPanel>
+              </DataTemplate>
+            </ContentControl.ContentTemplate>
+          </ContentControl>
+
+          <ContentControl Content="{Binding EntryEditor}">
+            <ContentControl.ContentTemplate>
+              <DataTemplate x:DataType="vm:EntryEditorViewModel">
+                <StackPanel Spacing="6" MaxWidth="520" HorizontalAlignment="Left">
+                  <TextBlock Text="{Binding Heading}" FontSize="18" FontWeight="SemiBold" />
+                  <TextBlock Text="{x:Static res:Strings.Entry_Kind}" />
+                  <ComboBox ItemsSource="{Binding Kinds}" SelectedItem="{Binding SelectedKind}" MinWidth="200">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate x:DataType="vm:KindOption">
+                        <TextBlock Text="{Binding Text}" />
+                      </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                  </ComboBox>
+                  <TextBlock Text="{x:Static res:Strings.Entry_Title}" />
+                  <TextBox Text="{Binding Title}" />
+                  <TextBlock Text="{x:Static res:Strings.Entry_TitleMissing}" IsVisible="{Binding TitleMissing}" Foreground="{DynamicResource ErrorBrush}" />
+                  <TextBlock Text="{x:Static res:Strings.Entry_Username}" />
+                  <TextBox Text="{Binding Username}" />
+                  <TextBlock Text="{Binding SecretLabel}" />
+                  <TextBox Text="{Binding Secret}" PasswordChar="●" RevealPassword="{Binding IsSecretRevealed}"
+                           AcceptsReturn="{Binding IsNote}" TextWrapping="Wrap" />
+                  <StackPanel Orientation="Horizontal" Spacing="12">
+                    <CheckBox Content="{x:Static res:Strings.Common_Show}" IsChecked="{Binding IsSecretRevealed}" />
+                    <Button Content="{x:Static res:Strings.Generator_Open}" Command="{Binding OpenGeneratorCommand}" IsVisible="{Binding CanOpenGenerator}" />
+                  </StackPanel>
+                  <ContentControl Content="{Binding Generator}" IsVisible="{Binding Generator, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <ContentControl.ContentTemplate>
+                      <DataTemplate x:DataType="vm:PasswordGeneratorViewModel">
+                        <views:PasswordGeneratorView />
+                      </DataTemplate>
+                    </ContentControl.ContentTemplate>
+                  </ContentControl>
+                  <TextBlock Text="{x:Static res:Strings.Entry_Url}" />
+                  <TextBox Text="{Binding Url}" />
+                  <TextBlock Text="{x:Static res:Strings.Entry_Notes}" />
+                  <TextBox Text="{Binding Notes}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="80" />
+
+                  <TextBlock Text="{x:Static res:Strings.Entry_Fields}" FontWeight="SemiBold" Margin="0,8,0,0" />
+                  <ItemsControl ItemsSource="{Binding Fields}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:CustomFieldEditorViewModel">
+                        <Border BorderBrush="Gray" BorderThickness="1" CornerRadius="4" Padding="10" Margin="0,0,0,8">
+                          <StackPanel Spacing="6">
+                            <TextBlock Text="{x:Static res:Strings.Field_Name}" />
+                            <TextBox Text="{Binding Name}" />
+                            <TextBlock Text="{x:Static res:Strings.Field_NameMissing}" IsVisible="{Binding NameMissing}" TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}" />
+                            <TextBlock Text="{x:Static res:Strings.Field_Value}" />
+                            <TextBox Text="{Binding Value}" PasswordChar="●" RevealPassword="{Binding IsValueVisible}" TextWrapping="Wrap" />
+                            <WrapPanel ItemSpacing="12" LineSpacing="6">
+                              <CheckBox Content="{x:Static res:Strings.Field_Hide}" IsChecked="{Binding IsSecret}" />
+                              <CheckBox Content="{x:Static res:Strings.Common_Show}" IsChecked="{Binding IsRevealed}" IsVisible="{Binding IsSecret}" />
+                              <Button Content="{x:Static res:Strings.Field_Remove}" Command="{Binding RemoveCommand}" />
+                            </WrapPanel>
+                          </StackPanel>
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <Button Content="{x:Static res:Strings.Field_Add}" Command="{Binding AddFieldCommand}" />
+                  <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
+                    <Button Content="{x:Static res:Strings.Common_Save}" Command="{Binding SaveCommand}" Classes="accent" />
+                    <Button Content="{x:Static res:Strings.Common_Cancel}" Command="{Binding CancelCommand}" />
+                  </StackPanel>
+                </StackPanel>
+              </DataTemplate>
+            </ContentControl.ContentTemplate>
+          </ContentControl>
+        </StackPanel>
+      </ScrollViewer>
+    </Grid>
+  </DockPanel>
+</UserControl>

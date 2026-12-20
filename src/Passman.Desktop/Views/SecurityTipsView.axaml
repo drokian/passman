@@ -1,0 +1,22 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Passman.Desktop.ViewModels"
+             xmlns:res="using:Passman.Desktop.Resources"
+             x:Class="Passman.Desktop.Views.SecurityTipsView"
+             x:DataType="vm:SecurityTipsViewModel">
+  <!-- Does not scroll by itself: the page around it does. -->
+  <StackPanel Spacing="12" MaxWidth="520">
+    <TextBlock Text="{x:Static res:Strings.Tips_Heading}" FontSize="18" FontWeight="SemiBold" />
+    <ItemsControl ItemsSource="{Binding Tips}">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:SecurityTip">
+          <StackPanel Spacing="2" Margin="0,0,0,14">
+            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+          </StackPanel>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+    <Button Content="{x:Static res:Strings.Tips_Close}" Command="{Binding CloseCommand}" IsCancel="True" />
+  </StackPanel>
+</UserControl>

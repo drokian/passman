@@ -1,3 +1,4 @@
+using System.Reflection;
 using Passman.Core;
 
 namespace Passman.Core.Tests;
@@ -16,14 +17,30 @@ public class PassmanInfoTests
         Assert.Equal(expected, PassmanInfo.Version);
     }
 
-    [Fact]
-    public void Core_DoesNotReferenceNetworkingAssemblies()
+    [Theory]
+    [InlineData("Passman.Core")]
+    [InlineData("Konscious.Security.Cryptography.Argon2")]
+    [InlineData("Konscious.Security.Cryptography.Blake2")]
+    public void Assembly_DoesNotReferenceNetworkingAssemblies(string assemblyName)
     {
-        // Verifies that the core library does not depend on the networking stack.
-        var references = typeof(PassmanInfo).Assembly.GetReferencedAssemblies()
+        // Passman makes no network connections. Every assembly the core ships with, including
+        // third-party dependencies, is checked for references to the networking stack.
+        var references = Assembly.Load(assemblyName).GetReferencedAssemblies()
             .Select(a => a.Name ?? string.Empty);
 
         Assert.DoesNotContain(references, n => n.StartsWith("System.Net", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Core_DependsOnlyOnKnownAssemblies()
+    {
+        // A new dependency must be added to the network guard above; this test fails until it is.
+        var thirdParty = typeof(PassmanInfo).Assembly.GetReferencedAssemblies()
+            .Select(a => a.Name ?? string.Empty)
+            .Where(n => !n.StartsWith("System", StringComparison.Ordinal) && n != "netstandard" && n != "mscorlib")
+            .Order(StringComparer.Ordinal);
+
+        Assert.Equal(["Konscious.Security.Cryptography.Argon2"], thirdParty);
     }
 
     private static string FindRepositoryFile(string name)

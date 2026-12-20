@@ -77,6 +77,13 @@ The `Tag` workflow (`.github/workflows/tag.yml`) runs after every merge:
 | Push (merge) into `test` | Tag `vX.Y.Z-rc.N` (N = existing rc tags of that version + 1) and a GitHub pre-release |
 | Push (merge) into `release` | Tag `vX.Y.Z` and a GitHub Release |
 
+Before that, the `Package` workflow (`.github/workflows/package.yml`) builds the package of each platform on that platform, unpacks it and starts the app from it. If one of them fails, nothing is tagged or published. The release gets these files:
+
+- `Passman-<version>-win-x64.zip`, `Passman-<version>-linux-x64.tar.gz` and `Passman-<version>-osx-arm64.tar.gz`
+- `SHA256SUMS.txt` with their SHA-256 checksums
+
+Only the last job, which tags and publishes, may write to the repository; the jobs that build the packages can only read it. CI runs the same `Package` workflow on every PR and keeps the packages for 7 days as artifacts of the run.
+
 Tags are never created by hand. Release notes are generated from PR titles (`.github/release.yml`). The promotion PRs themselves get the `promotion` label from the `Promotion label` workflow and are left out of the notes.
 
 ### Branch policy check
@@ -94,7 +101,7 @@ GitHub rulesets cannot say "this branch accepts PRs only from that branch", so t
 ## Pull request rules
 
 - Every change arrives through a PR; nobody pushes directly to `main`, `test` or `release`.
-- CI (build and test on Windows, macOS and Linux) must pass.
+- CI (build, test and release packages on Windows, macOS and Linux) must pass.
 - Every PR description has a step-by-step "How to test" section (`.github/pull_request_template.md`).
 - `main → test` PR: title `Promote to test: X.Y.Z`; the description lists the included PRs and what to try in the release candidate.
 - `test → release` PR: title `Release X.Y.Z`; the description has draft release notes and what was checked in the release candidate.
@@ -107,15 +114,30 @@ Three branch rulesets (**Settings → Rules → Rulesets**):
 | --- | --- | --- | --- |
 | Restrict deletions, block force pushes | ✓ | ✓ | ✓ |
 | Require a pull request (no direct push) | ✓ | ✓ | ✓ |
-| Required approvals | 0 | 0 | 0 |
+| Required approvals | 1 | 1 | 1 |
+| Require review from Code Owners (`.github/CODEOWNERS`) | ✓ | ✓ | ✓ |
+| Dismiss stale approvals when new commits are pushed | ✓ | ✓ | ✓ |
+| Require conversation resolution | ✓ | ✓ | ✓ |
 | Required status checks | `CI result` | `CI result`, `branch-policy` | `CI result`, `branch-policy` |
+| Branch must be up to date with the target before merging | ✓ | – | – |
 | Allowed merge methods | Squash | Merge commit | Merge commit |
-| Bypass list | Empty | Empty | Empty |
+| Bypass list | Repository admin, **pull requests only** | same | same |
 
-- Required approvals stay `0` while there is a single developer (you cannot approve your own PR). Raise it to `1`, and enable **Require review from Code Owners**, once there are more contributors.
+- **Why one approval with an admin bypass?** Every PR from a contributor needs the maintainer's approval before it can be merged. GitHub does not let you approve your own PR, so the repository admin may bypass the rules **only through a pull request** (the "bypass rules" box on the merge screen). CI and `branch-policy` still run on those PRs; direct pushes and force pushes stay forbidden for everyone. When a second maintainer joins, the bypass is removed and maintainers review each other's PRs.
+- **Up to date before merging (`main` only):** CI must have run on the branch together with everything already in `main`. Two PRs that pass on their own can still break each other; when the branch is behind, use **Update branch** and CI runs again. `test` and `release` do not require it: they get merge commits that never go back to `main`, so a promotion PR from `main` is always "behind" them and could never be updated without breaking the one-way flow.
+- **Dismiss stale approvals:** an approval covers the code that was reviewed; a later push needs a new approval.
 - A required check appears in the list only after it has run at least once.
 - **Settings → General → Pull Requests:** allow squash merging and merge commits, disable rebase merging. Keep **Automatically delete head branches** **off**: otherwise merging `test → release` would try to delete `test`.
 - **Settings → Advanced Security:** Dependabot alerts, Dependabot security updates, secret scanning with push protection, and private vulnerability reporting are enabled.
+- **Settings → Actions → General:**
+  - Workflow permissions: **Read repository contents** (read-only by default); a workflow that needs more asks for it in its own `permissions:` block.
+  - Fork pull request workflows: **Require approval for all external contributors**. A PR from a fork runs CI only after a maintainer has looked at it, because a workflow run executes the PR's code.
+
+### GitHub Actions supply chain
+
+- Actions are pinned to a full commit SHA with the version as a comment (`actions/checkout@<sha> # v7.0.1`). A tag such as `v7` can be moved to other code; a commit SHA cannot.
+- Dependabot (`.github/dependabot.yml`) updates the SHA and the comment together.
+- Workflows use `GITHUB_TOKEN` with the smallest `permissions:` they need; no long-lived secrets are stored.
 
 ### Bootstrap note
 

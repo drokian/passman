@@ -1,0 +1,530 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="MainWindow_Title" xml:space="preserve">
+    <value>Passman</value>
+  </data>
+  <data name="About_Version" xml:space="preserve">
+    <value>Sürüm {0}</value>
+  </data>
+  <data name="Common_File" xml:space="preserve">
+    <value>Dosya</value>
+  </data>
+  <data name="Common_InvalidPassword" xml:space="preserve">
+    <value>Bu parolada kullanılamayan karakterler var. Alışılmadık karakterleri silip tekrar deneyin.</value>
+  </data>
+  <data name="Common_Cancel" xml:space="preserve">
+    <value>İptal</value>
+  </data>
+  <data name="Welcome_Heading" xml:space="preserve">
+    <value>Passman'a hoş geldiniz</value>
+  </data>
+  <data name="Welcome_Intro" xml:space="preserve">
+    <value>Projelerinizin parolalarını ve API anahtarlarını bu bilgisayardaki tek bir şifreli dosyada saklayın.</value>
+  </data>
+  <data name="Welcome_CreateVault" xml:space="preserve">
+    <value>Yeni kasa oluştur</value>
+  </data>
+  <data name="Welcome_OpenVault" xml:space="preserve">
+    <value>Kasa aç</value>
+  </data>
+  <data name="Welcome_Offline" xml:space="preserve">
+    <value>Passman tamamen çevrimdışı çalışır: kasanız bu bilgisayardan hiç çıkmaz.</value>
+  </data>
+  <data name="FileDialog_VaultFileType" xml:space="preserve">
+    <value>Passman kasası</value>
+  </data>
+  <data name="FileDialog_SuggestedName" xml:space="preserve">
+    <value>kasa</value>
+  </data>
+  <data name="FileDialog_CreateTitle" xml:space="preserve">
+    <value>Yeni kasa oluştur</value>
+  </data>
+  <data name="FileDialog_OpenTitle" xml:space="preserve">
+    <value>Kasa aç</value>
+  </data>
+  <data name="Create_Heading" xml:space="preserve">
+    <value>Yeni kasa oluştur</value>
+  </data>
+  <data name="Create_Password" xml:space="preserve">
+    <value>Ana parola</value>
+  </data>
+  <data name="Create_Confirmation" xml:space="preserve">
+    <value>Ana parolayı tekrar girin</value>
+  </data>
+  <data name="Create_Mismatch" xml:space="preserve">
+    <value>Parolalar aynı değil.</value>
+  </data>
+  <data name="Create_TooWeak" xml:space="preserve">
+    <value>Bu parola bir kasayı korumak için fazla zayıf. En az “Orta” derece almalı.</value>
+  </data>
+  <data name="Create_Hint" xml:space="preserve">
+    <value>İpucu: rastgele seçilmiş dört veya daha fazla kelime, hatırlaması kolay ve güçlü bir parola olur. Passman unutulan bir ana parolayı kurtaramaz; kimse kurtaramaz.</value>
+  </data>
+  <data name="Create_Button" xml:space="preserve">
+    <value>Kasayı oluştur</value>
+  </data>
+  <data name="Create_Busy" xml:space="preserve">
+    <value>Kasa oluşturuluyor…</value>
+  </data>
+  <data name="Create_FileExists" xml:space="preserve">
+    <value>Bu adda bir dosya zaten var. Passman hiçbir dosyanın üzerine yazmaz: başka bir ad seçin.</value>
+  </data>
+  <data name="Create_WriteFailed" xml:space="preserve">
+    <value>Kasa oraya kaydedilemedi. Klasörün var olduğunu ve oraya yazma izniniz olduğunu kontrol edin.</value>
+  </data>
+  <data name="Strength_Label" xml:space="preserve">
+    <value>Güç:</value>
+  </data>
+  <data name="Strength_VeryWeak" xml:space="preserve">
+    <value>Çok zayıf</value>
+  </data>
+  <data name="Strength_Weak" xml:space="preserve">
+    <value>Zayıf</value>
+  </data>
+  <data name="Strength_Fair" xml:space="preserve">
+    <value>Orta</value>
+  </data>
+  <data name="Strength_Strong" xml:space="preserve">
+    <value>Güçlü</value>
+  </data>
+  <data name="Strength_VeryStrong" xml:space="preserve">
+    <value>Çok güçlü</value>
+  </data>
+  <data name="Reason_CommonPassword" xml:space="preserve">
+    <value>En yaygın parolalardan biri.</value>
+  </data>
+  <data name="Reason_ContainsCommonPassword" xml:space="preserve">
+    <value>İçinde yaygın bir parola var.</value>
+  </data>
+  <data name="Reason_ContainsDictionaryWord" xml:space="preserve">
+    <value>İçinde sözlükte bulunan bir kelime var. Rastgele birkaç kelime iyidir; tek kelime yetmez.</value>
+  </data>
+  <data name="Reason_PredictableSubstitution" xml:space="preserve">
+    <value>Harfleri benzer sembollerle değiştirmek (a yerine @, o yerine 0) saldırganları kandırmaz.</value>
+  </data>
+  <data name="Reason_KeyboardPattern" xml:space="preserve">
+    <value>İçinde “qwerty” gibi bir klavye deseni var.</value>
+  </data>
+  <data name="Reason_Sequence" xml:space="preserve">
+    <value>İçinde “abc” veya “123” gibi bir dizi var.</value>
+  </data>
+  <data name="Reason_Repetition" xml:space="preserve">
+    <value>İçinde tekrar eden karakterler veya parçalar var.</value>
+  </data>
+  <data name="Reason_Year" xml:space="preserve">
+    <value>İçinde bir yıl var. Yıllar kolay tahmin edilir.</value>
+  </data>
+  <data name="Reason_Date" xml:space="preserve">
+    <value>İçinde bir tarih var. Tarihler kolay tahmin edilir.</value>
+  </data>
+  <data name="Reason_TooShort" xml:space="preserve">
+    <value>Çok kısa.</value>
+  </data>
+  <data name="Open_Heading" xml:space="preserve">
+    <value>Kasanın kilidini aç</value>
+  </data>
+  <data name="Open_Password" xml:space="preserve">
+    <value>Ana parola</value>
+  </data>
+  <data name="Open_Button" xml:space="preserve">
+    <value>Kilidi aç</value>
+  </data>
+  <data name="Open_Busy" xml:space="preserve">
+    <value>Kilit açılıyor…</value>
+  </data>
+  <data name="Open_WrongPasswordOrDamaged" xml:space="preserve">
+    <value>Ana parola yanlış ya da dosya bozuk.</value>
+  </data>
+  <data name="Open_NewerVersion" xml:space="preserve">
+    <value>Bu kasa Passman'ın daha yeni bir sürümüyle kaydedilmiş. Açmak için Passman'ı güncelleyin.</value>
+  </data>
+  <data name="Open_NotAVault" xml:space="preserve">
+    <value>Bu dosya bir Passman kasası değil ya da bozuk.</value>
+  </data>
+  <data name="Open_TooLarge" xml:space="preserve">
+    <value>Bu dosya bir Passman kasası olamayacak kadar büyük.</value>
+  </data>
+  <data name="Open_ReadFailed" xml:space="preserve">
+    <value>Dosya okunamadı. Var olduğunu ve açma izniniz olduğunu kontrol edin.</value>
+  </data>
+  <data name="Vault_Lock" xml:space="preserve">
+    <value>Kilitle</value>
+  </data>
+  <data name="Common_Save" xml:space="preserve">
+    <value>Kaydet</value>
+  </data>
+  <data name="Common_Edit" xml:space="preserve">
+    <value>Düzenle</value>
+  </data>
+  <data name="Common_Delete" xml:space="preserve">
+    <value>Sil</value>
+  </data>
+  <data name="Common_Show" xml:space="preserve">
+    <value>Göster</value>
+  </data>
+  <data name="FileDialog_SaveAsTitle" xml:space="preserve">
+    <value>Kasayı farklı kaydet</value>
+  </data>
+  <data name="Vault_Projects" xml:space="preserve">
+    <value>Projeler</value>
+  </data>
+  <data name="Vault_NewProject" xml:space="preserve">
+    <value>Yeni proje</value>
+  </data>
+  <data name="Vault_NoProjects" xml:space="preserve">
+    <value>Henüz proje yok. Sırlarını sakladığınız her yazılım için bir proje oluşturun.</value>
+  </data>
+  <data name="Vault_EntryCount" xml:space="preserve">
+    <value>Kayıt: {0}</value>
+  </data>
+  <data name="Vault_Entries" xml:space="preserve">
+    <value>Kayıtlar</value>
+  </data>
+  <data name="Vault_NewEntry" xml:space="preserve">
+    <value>Yeni kayıt</value>
+  </data>
+  <data name="Vault_SelectProject" xml:space="preserve">
+    <value>Kayıtlarını görmek için bir proje seçin.</value>
+  </data>
+  <data name="Vault_NoEntries" xml:space="preserve">
+    <value>Bu projede henüz kayıt yok.</value>
+  </data>
+  <data name="Vault_SelectEntry" xml:space="preserve">
+    <value>Görmek için bir kayıt seçin.</value>
+  </data>
+  <data name="Project_NewHeading" xml:space="preserve">
+    <value>Yeni proje</value>
+  </data>
+  <data name="Project_EditHeading" xml:space="preserve">
+    <value>Projeyi düzenle</value>
+  </data>
+  <data name="Project_Name" xml:space="preserve">
+    <value>Ad</value>
+  </data>
+  <data name="Project_NameMissing" xml:space="preserve">
+    <value>Ad gerekli.</value>
+  </data>
+  <data name="Project_Description" xml:space="preserve">
+    <value>Açıklama (isteğe bağlı)</value>
+  </data>
+  <data name="Project_ConfirmDelete" xml:space="preserve">
+    <value>“{0}” projesi ve içindeki {1} kayıt silinsin mi? Bu işlem geri alınamaz.</value>
+  </data>
+  <data name="Kind_Login" xml:space="preserve">
+    <value>Giriş bilgisi</value>
+  </data>
+  <data name="Kind_ApiKey" xml:space="preserve">
+    <value>API anahtarı</value>
+  </data>
+  <data name="Kind_Note" xml:space="preserve">
+    <value>Not</value>
+  </data>
+  <data name="Entry_NewHeading" xml:space="preserve">
+    <value>Yeni kayıt</value>
+  </data>
+  <data name="Entry_EditHeading" xml:space="preserve">
+    <value>Kaydı düzenle</value>
+  </data>
+  <data name="Entry_Kind" xml:space="preserve">
+    <value>Tür</value>
+  </data>
+  <data name="Entry_Title" xml:space="preserve">
+    <value>Başlık</value>
+  </data>
+  <data name="Entry_TitleMissing" xml:space="preserve">
+    <value>Başlık gerekli.</value>
+  </data>
+  <data name="Entry_Username" xml:space="preserve">
+    <value>Kullanıcı adı</value>
+  </data>
+  <data name="Entry_Password" xml:space="preserve">
+    <value>Parola</value>
+  </data>
+  <data name="Entry_ApiKey" xml:space="preserve">
+    <value>API anahtarı</value>
+  </data>
+  <data name="Entry_NoteText" xml:space="preserve">
+    <value>Not</value>
+  </data>
+  <data name="Entry_Url" xml:space="preserve">
+    <value>URL ya da adres</value>
+  </data>
+  <data name="Entry_Notes" xml:space="preserve">
+    <value>Notlar</value>
+  </data>
+  <data name="Entry_Fields" xml:space="preserve">
+    <value>Diğer alanlar</value>
+  </data>
+  <data name="Entry_ConfirmDelete" xml:space="preserve">
+    <value>“{0}” kaydı silinsin mi? Bu işlem geri alınamaz.</value>
+  </data>
+  <data name="Save_ChangedOnDisk" xml:space="preserve">
+    <value>Son değişikliğiniz kaydedilmedi: kasa dosyasını siz açtıktan sonra başka bir program değiştirdi. İkisini de korumak için kendi sürümünüzü yeni bir dosyaya kaydedin ya da diskteki sürümü yeniden yükleyin.</value>
+  </data>
+  <data name="Save_WriteFailed" xml:space="preserve">
+    <value>Son değişikliğiniz kaydedilmedi: kasa dosyası yazılamadı. Değişiklikleriniz burada duruyor. Yeniden deneyin ya da yeni bir dosyaya kaydedin.</value>
+  </data>
+  <data name="Save_TryAgain" xml:space="preserve">
+    <value>Yeniden dene</value>
+  </data>
+  <data name="Save_SaveAs" xml:space="preserve">
+    <value>Farklı kaydet…</value>
+  </data>
+  <data name="Save_Reload" xml:space="preserve">
+    <value>Diskteki sürümü yeniden yükle</value>
+  </data>
+  <data name="Save_FileExists" xml:space="preserve">
+    <value>Bu adda bir dosya zaten var. Passman hiçbir dosyanın üzerine yazmaz; başka bir ad seçin.</value>
+  </data>
+  <data name="Save_SaveAsFailed" xml:space="preserve">
+    <value>Kasa oraya kaydedilemedi. Başka bir klasör seçin.</value>
+  </data>
+  <data name="Discard_Question" xml:space="preserve">
+    <value>Kaydedilmemiş değişiklikleriniz kaybolacak. Devam edilsin mi?</value>
+  </data>
+  <data name="Discard_Confirm" xml:space="preserve">
+    <value>Değişiklikleri at</value>
+  </data>
+  <data name="Vault_SearchPlaceholder" xml:space="preserve">
+    <value>Tüm kayıtlarda ara</value>
+  </data>
+  <data name="Vault_SearchResults" xml:space="preserve">
+    <value>Arama sonuçları</value>
+  </data>
+  <data name="Vault_NoMatches" xml:space="preserve">
+    <value>Eşleşen kayıt yok. Parolalarda, API anahtarlarında, Not türündeki kayıtların metninde ve gizli alanlarda arama yapılmaz.</value>
+  </data>
+  <data name="Common_Copy" xml:space="preserve">
+    <value>Kopyala</value>
+  </data>
+  <data name="Clipboard_Copied" xml:space="preserve">
+    <value>Kopyalandı. Passman panoyu {0} saniye sonra temizleyecek.</value>
+  </data>
+  <data name="Clipboard_Cleared" xml:space="preserve">
+    <value>Pano temizlendi.</value>
+  </data>
+  <data name="Clipboard_CopyFailed" xml:space="preserve">
+    <value>Kopyalanamadı: pano başka bir program tarafından kullanılıyor olabilir. Tekrar deneyin.</value>
+  </data>
+  <data name="Clipboard_Note" xml:space="preserve">
+    <value>Pano geçmişinden, bulut panosundan ve pano yöneticilerinden bu değeri atlamaları istenir, ancak bazıları yine de kendi kopyasını saklayabilir.</value>
+  </data>
+  <data name="AutoLock_Waiting" xml:space="preserve">
+    <value>Son değişikliğiniz kaydedilmediği için Passman {0} dakikalık hareketsizlikten sonra kendini kilitlemedi. Değişikliği yukarıdaki seçeneklerden biriyle kaydedin ya da kasayı kilitleyip değişiklikten vazgeçin.</value>
+  </data>
+  <data name="Vault_Settings" xml:space="preserve">
+    <value>Ayarlar</value>
+  </data>
+  <data name="Settings_Heading" xml:space="preserve">
+    <value>Ayarlar</value>
+  </data>
+  <data name="Settings_Scope" xml:space="preserve">
+    <value>Dil bu bilgisayarda saklanır ve bütün kasalar için geçerlidir. Süreler bu kasanın içinde saklanır.</value>
+  </data>
+  <data name="Settings_Language" xml:space="preserve">
+    <value>Dil</value>
+  </data>
+  <data name="Settings_AutoLock" xml:space="preserve">
+    <value>Bu kadar dakika hareketsiz kalınca kasayı kilitle</value>
+  </data>
+  <data name="Settings_ClipboardClear" xml:space="preserve">
+    <value>Kopyalanan değeri bu kadar saniye sonra panodan temizle</value>
+  </data>
+  <data name="Settings_Range" xml:space="preserve">
+    <value>{0} ile {1} arası.</value>
+  </data>
+  <data name="Settings_OutOfRange" xml:space="preserve">
+    <value>{0} ile {1} arasında bir tam sayı girin.</value>
+  </data>
+  <data name="Language_NotRemembered" xml:space="preserve">
+    <value>Dil değişti ama Passman bu seçimi bu bilgisayara kaydedemedi; bir sonraki açılışta başka bir dille başlayabilir.</value>
+  </data>
+  <data name="Language_English" xml:space="preserve">
+    <value>English</value>
+    <comment>The language's own name: the same in every language.</comment>
+  </data>
+  <data name="Language_Turkish" xml:space="preserve">
+    <value>Türkçe</value>
+    <comment>The language's own name: the same in every language.</comment>
+  </data>
+  <data name="ChangePassword_Section" xml:space="preserve">
+    <value>Ana parola</value>
+  </data>
+  <data name="ChangePassword_Open" xml:space="preserve">
+    <value>Ana parolayı değiştir…</value>
+  </data>
+  <data name="ChangePassword_Heading" xml:space="preserve">
+    <value>Ana parolayı değiştir</value>
+  </data>
+  <data name="ChangePassword_Current" xml:space="preserve">
+    <value>Mevcut ana parola</value>
+  </data>
+  <data name="ChangePassword_New" xml:space="preserve">
+    <value>Yeni ana parola</value>
+  </data>
+  <data name="ChangePassword_NewConfirmation" xml:space="preserve">
+    <value>Yeni ana parolayı tekrar girin</value>
+  </data>
+  <data name="ChangePassword_OldCopies" xml:space="preserve">
+    <value>Kasa dosyasının daha önce aldığınız kopyaları eski parolayla açılmaya devam eder. Passman yalnızca kendi yedeğini (.bak) siler.</value>
+  </data>
+  <data name="ChangePassword_Button" xml:space="preserve">
+    <value>Parolayı değiştir</value>
+  </data>
+  <data name="ChangePassword_Busy" xml:space="preserve">
+    <value>Parola değiştiriliyor…</value>
+  </data>
+  <data name="ChangePassword_Done" xml:space="preserve">
+    <value>Ana parola değiştirildi. Bundan sonra yeni parolayı kullanın.</value>
+  </data>
+  <data name="ChangePassword_WrongCurrent" xml:space="preserve">
+    <value>Mevcut ana parola yanlış. Hiçbir şey değiştirilmedi.</value>
+  </data>
+  <data name="ChangePassword_ChangedOnDisk" xml:space="preserve">
+    <value>Parola değiştirilmedi: kasa dosyasını siz açtıktan sonra başka bir program değiştirdi. Kasayı kilitleyip yeniden açın ve tekrar deneyin.</value>
+  </data>
+  <data name="ChangePassword_WriteFailed" xml:space="preserve">
+    <value>Parola değiştirilmedi: kasa dosyası yazılamadı. Kasa hâlâ mevcut parolayla açılıyor.</value>
+  </data>
+  <data name="Generator_Open" xml:space="preserve">
+    <value>Üret…</value>
+  </data>
+  <data name="Generator_Heading" xml:space="preserve">
+    <value>Parola üret</value>
+  </data>
+  <data name="Generator_Characters" xml:space="preserve">
+    <value>Rastgele karakterler</value>
+  </data>
+  <data name="Generator_Words" xml:space="preserve">
+    <value>Rastgele kelimeler</value>
+  </data>
+  <data name="Generator_Length" xml:space="preserve">
+    <value>Karakter sayısı</value>
+  </data>
+  <data name="Generator_ExcludeLookAlikes" xml:space="preserve">
+    <value>Birbirine benzeyen karakterleri kullanma (l 1 I O 0)</value>
+  </data>
+  <data name="Generator_WordCount" xml:space="preserve">
+    <value>Kelime sayısı</value>
+  </data>
+  <data name="Generator_Separator" xml:space="preserve">
+    <value>Kelimelerin arasında</value>
+  </data>
+  <data name="Generator_SeparatorSpace" xml:space="preserve">
+    <value>Boşluk</value>
+  </data>
+  <data name="Generator_SeparatorHyphen" xml:space="preserve">
+    <value>Tire (-)</value>
+  </data>
+  <data name="Generator_SeparatorPeriod" xml:space="preserve">
+    <value>Nokta (.)</value>
+  </data>
+  <data name="Generator_SeparatorUnderscore" xml:space="preserve">
+    <value>Alt çizgi (_)</value>
+  </data>
+  <data name="Generator_NoSets" xml:space="preserve">
+    <value>En az bir karakter türü seçin.</value>
+  </data>
+  <data name="Generator_CharactersExplained" xml:space="preserve">
+    <value>Her biri {1} karakter arasından rastgele seçilmiş {0} karakter: yaklaşık {2:F0} bit. Her ek bit saldırganın işini ikiye katlar.</value>
+  </data>
+  <data name="Generator_WordsExplained" xml:space="preserve">
+    <value>Her biri {1} kelimelik bir listeden rastgele seçilmiş {0} kelime: yaklaşık {2:F0} bit. Her ek bit saldırganın işini ikiye katlar.</value>
+  </data>
+  <data name="Generator_Use" xml:space="preserve">
+    <value>Kullan</value>
+  </data>
+  <data name="Generator_Again" xml:space="preserve">
+    <value>Yeniden üret</value>
+  </data>
+  <data name="Field_Add" xml:space="preserve">
+    <value>Alan ekle</value>
+  </data>
+  <data name="Field_Name" xml:space="preserve">
+    <value>Alan adı</value>
+  </data>
+  <data name="Field_NameMissing" xml:space="preserve">
+    <value>Bu değere bir ad verin ya da alanı kaldırın.</value>
+  </data>
+  <data name="Field_Value" xml:space="preserve">
+    <value>Değer</value>
+  </data>
+  <data name="Field_Hide" xml:space="preserve">
+    <value>Parola gibi gizle</value>
+  </data>
+  <data name="Field_Remove" xml:space="preserve">
+    <value>Alanı kaldır</value>
+  </data>
+  <data name="Tips_Open" xml:space="preserve">
+    <value>Güvenlik ipuçları</value>
+  </data>
+  <data name="Tips_Heading" xml:space="preserve">
+    <value>Güvenlik ipuçları</value>
+  </data>
+  <data name="Tips_Close" xml:space="preserve">
+    <value>Kapat</value>
+  </data>
+  <data name="Tip_Master_Title" xml:space="preserve">
+    <value>Ana parolanız rastgele kelimelerden oluşsun</value>
+  </data>
+  <data name="Tip_Master_Text" xml:space="preserve">
+    <value>Kasa dosyanızın kopyasını ele geçiren biri, ana parolanızı istediği kadar deneyebilir. Rastgele seçilmiş en az dört, mümkünse altı kelimeyi tahmin etmek zor, hatırlamak ise kolaydır. Kendi seçtiğiniz kelimeler, adlar ve tarihler rastgele değildir.</value>
+  </data>
+  <data name="Tip_Forgotten_Title" xml:space="preserve">
+    <value>Unutulan ana parolayı kimse kurtaramaz</value>
+  </data>
+  <data name="Tip_Forgotten_Text" xml:space="preserve">
+    <value>Passman'da arka kapı yoktur, çünkü sizin için açılan bir arka kapı saldırgana da açılmış olur. Ana parolayı ezberleyene kadar kâğıda yazıp bilgisayardan uzakta, güvenli bir yerde saklayın.</value>
+  </data>
+  <data name="Tip_Reuse_Title" xml:space="preserve">
+    <value>Her yerde farklı bir parola kullanın</value>
+  </data>
+  <data name="Tip_Reuse_Text" xml:space="preserve">
+    <value>Bir web sitesinden parolalar çalınınca saldırganlar bunları başka sitelerde de dener. Her hesabın parolası farklıysa sızıntı tek hesapla sınırlı kalır. Ana parolanızı başka hiçbir yerde kullanmayın.</value>
+  </data>
+  <data name="Tip_Generate_Title" xml:space="preserve">
+    <value>Parolaları Passman'a ürettirin</value>
+  </data>
+  <data name="Tip_Generate_Text" xml:space="preserve">
+    <value>İnsanlar belirli kalıplar kullanır ve saldırganlar bunları bilir: başta büyük harf, sonda yıl ve “!”, “a” yerine “@”. Kayıt formundaki “Üret…” düğmesini kullanın. Sonucu hatırlamanız gerekmediği için parola uzun ve rastgele olabilir.</value>
+  </data>
+  <data name="Tip_Backup_Title" xml:space="preserve">
+    <value>Kasanızın bir kopyasını başka bir diskte saklayın</value>
+  </data>
+  <data name="Tip_Backup_Text" xml:space="preserve">
+    <value>Kasanız bu bilgisayardaki tek bir dosyadır. Disk bozulursa içindeki her şey, yanındaki .bak dosyasıyla birlikte kaybolur. Kasa dosyasını düzenli olarak bir USB belleğe kopyalayın. Kopya da şifrelidir.</value>
+  </data>
+  <data name="Tip_OldCopies_Title" xml:space="preserve">
+    <value>Eski kopyalar eski ana parolayla açılır</value>
+  </data>
+  <data name="Tip_OldCopies_Text" xml:space="preserve">
+    <value>Ana parolayı değiştirmek, daha önce aldığınız kopyaları değiştirmez. Parolayı başkası biliyor olabilir diye değiştirdiyseniz yeni bir kopya alın, eskilerini silin ve kasadaki parolaları da değiştirin.</value>
+  </data>
+  <data name="Tip_Clipboard_Title" xml:space="preserve">
+    <value>Panoya dikkat edin</value>
+  </data>
+  <data name="Tip_Clipboard_Text" xml:space="preserve">
+    <value>Kopyaladığınız değeri diğer programlar da okuyabilir. Passman kendi kopyasını kısa süre sonra temizler ve pano geçmişinden bu değeri atlamasını ister, ancak bazı araçlar yine de saklayabilir. Pano yöneticisi kullanıyorsanız neleri sakladığını kontrol edin.</value>
+  </data>
+  <data name="Tip_Limits_Title" xml:space="preserve">
+    <value>Passman'ın neyi koruyamayacağını bilin</value>
+  </data>
+  <data name="Tip_Limits_Text" xml:space="preserve">
+    <value>Bilgisayarınızdaki zararlı yazılım, kasa açıkken klavyenizi ve ekranınızı izleyebilir; bunu hiçbir parola yöneticisi önleyemez. Sisteminizi güncel tutun, yalnızca güvendiğiniz programları çalıştırın ve bilgisayarın başından kalkarken kasayı kilitleyin.</value>
+  </data>
+  <data name="AutoLock_WaitingComputer" xml:space="preserve">
+    <value>Bilgisayar kilitlendi ya da uykuya geçti, ancak son değişikliğiniz kaydedilmediği için Passman kendini kilitlemedi. Değişikliği yukarıdaki seçeneklerden biriyle kaydedin ya da kasayı kilitleyip değişiklikten vazgeçin.</value>
+  </data>
+</root>

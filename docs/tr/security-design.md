@@ -2,7 +2,7 @@
 
 [English](../security-design.md) | **Türkçe**
 
-> **Durum:** İncelemeye açık taslak (format sürümü 1). Buradakilerin hiçbiri henüz kodlanmadı. Bu belgedeki değişiklikler de kod gibi pull request ile yapılır.
+> **Durum:** İncelemeye açık taslak (format sürümü 1). Anahtar türetme fonksiyonları (bölüm 3), AES-256-GCM (bölüm 5), iki anahtar yapısı (bölüm 4), ikili dosya formatı ve yük (bölüm 6) açma ve kaydetme (bölüm 7) ile parola üretici ve güç ölçer (bölüm 11) `Passman.Core` içinde (`Passman.Core.Cryptography`, `Passman.Core.FileFormat`, `Passman.Core.Model`, `Passman.Core.Storage`, `Passman.Core.Passwords`) kodlandı; geri kalanı henüz kodlanmadı. Bu belgedeki değişiklikler de kod gibi pull request ile yapılır.
 
 Bu belge Passman'ın gizli bilgilerinizi nasıl koruduğunu ve her kararın *neden* alındığını anlatır. Bir ders gibi yazıldı: kriptografi bilgisi olmadan okuyup bir parola yöneticisinin nasıl çalıştığını anlayabilmelisiniz.
 
@@ -66,7 +66,7 @@ Bu belgedeki her şey bu resmin bir ayrıntısıdır.
 | Zayıf bir ana parola | Hiçbir algoritma `123456`'yı kurtaramaz. Yavaş anahtar türetme zaman kazandırır; tahmin edilebilir bir parolayı güvenli hale getiremez. |
 | Unutulan ana parola | **Kurtarma yoktur.** Bilerek arka kapı bırakılmadı: sizin için bir arka kapı, saldırgan için de bir arka kapıdır. |
 | Birinin sizi kasayı açmaya zorlaması | Yazılımın kapsamı dışında. |
-| İşletim sisteminin pano geçmişi ve pano eşitleme araçları | Passman kendi kopyasını temizler, ancak Windows pano geçmişi (Win+V) gibi özellikler kendi kopyalarını tutabilir. Bkz. [bölüm 9](#9-bellekte-panoda-ve-ekranda-gizli-bilgiler). |
+| İşletim sisteminin pano geçmişi ve pano eşitleme araçları | Passman kendi kopyasını temizler ve pano geçmişinin (Windows'ta Win+V) ve pano yöneticilerinin onu atlaması için işaretler, ancak bu işarete uymayan bir araç kendi kopyasını tutabilir. Bkz. [bölüm 9](#9-bellekte-panoda-ve-ekranda-gizli-bilgiler). |
 | Başka bir yere yapıştırdığınız bilgiler | Parola başka bir programa girdikten sonra sorumluluk o programdadır. |
 
 ## 3. Ana paroladan anahtara
@@ -78,6 +78,12 @@ AES tam olarak 256 bitlik, rastgele görünen bir anahtar ister. Ana parolanız 
 ### Tuz (salt)
 
 Passman anahtarı türetmeden önce **tuz** denen 16 rastgele bayt üretir ve bunu şifrelenmeden kasa başlığına yazar. Tuz gizli değildir. Görevi her kasayı benzersiz kılmaktır: saldırgan "parola → anahtar" tablosunu bir kez hesaplayıp herkese karşı kullanamaz, çünkü her tuz için ayrı bir tablo gerekir.
+
+### Parola metninden baytlara
+
+KDF metinle değil, baytlarla çalışır. Aynı parola farklı bayt dizileriyle saklanabilir: `ü` tek bir kod noktası (U+00FC) ya da `u` ve ardından gelen birleştirici iki nokta (U+0075 U+0308) olabilir. Bazı sistemler, özellikle macOS, ikinci biçimi üretir. Passman baytları yazıldığı gibi kullansaydı, Windows'ta oluşturulan bir kasa macOS'ta doğru parolayı reddedebilirdi.
+
+Bu yüzden Passman türetmeden önce ana parolayı her zaman **Unicode Normalleştirme Biçimi C'ye (NFC)** çevirir, ardından **UTF-8** olarak kodlar. Bu kural kasa format sürümü 1'in parçasıdır ve bu sürüm için asla değişmez. Geçerli Unicode olmayan bir parola (örneğin eşi olmayan bir surrogate) sessizce değiştirilmez, reddedilir.
 
 ### Argon2id (varsayılan)
 
@@ -107,9 +113,13 @@ PBKDF2 daha eskidir (RFC 8018) ve bellek-zor **değildir**: yalnızca HMAC-SHA25
 | Tuz | 16 rastgele bayt |
 | Çıktı | 32 bayt |
 
+Passman, 600.000'den az PBKDF2 iterasyonuyla kasa oluşturmayı reddeder.
+
 ### Kötü niyetli dosyalara karşı koruma
 
-Biri size, bilgisayarınızı kilitlemek için saçma parametrelerle (örneğin 1 TiB bellek) hazırlanmış bir kasa dosyası gönderebilir. Passman herhangi bir türetme yapmadan önce parametreleri üst sınırlarla karşılaştırır (Argon2id: en fazla 4 GiB bellek, 100 iterasyon, 64 paralellik; PBKDF2: en fazla 100.000.000 iterasyon) ve bunların dışındaki dosyaları reddeder.
+Biri size, bilgisayarınızı kilitlemek için saçma parametrelerle (örneğin 1 TiB bellek) hazırlanmış bir kasa dosyası gönderebilir. Passman herhangi bir türetme yapmadan önce parametreleri üst sınırlarla karşılaştırır (Argon2id: en fazla 1 GiB bellek, 10 iterasyon, 16 paralellik; PBKDF2: en fazla 10.000.000 iterasyon) ve bunların dışındaki dosyaları reddeder. Sınırlar bilerek dar tutulmuştur: parametreler parola doğrulanmadan önce okunur, dolayısıyla sınırın izin verdiği her şeyi hazırlanmış bir dosya da dayatabilir. Bu sınırlarda en kötü durum (1 GiB, 10 iterasyon, tek şerit) güncel bir masaüstü bilgisayarda yaklaşık 10 saniye, yavaş bir dizüstünde bir dakikadan az sürer ve gereken bellek sıradan bir bilgisayara sığar; yine de varsayılanların yaklaşık 16 katı güçlü ayarlara yer kalır. Sıfır iterasyon, sıfır şerit (lane) ya da RFC 9106'nın gerektirdiği şerit başına 8 KiB'tan az Argon2id belleği gibi anlamsız değerleri de reddeder.
+
+Yukarıdaki alt sınırlar yalnızca kasa **oluşturulurken** veya ana parola değiştirilirken uygulanır. Bu sınırların altında kalan mevcut bir kasa, bu bölümdeki sınırlar içinde olduğu sürece açılır: sonraki bir sürüm alt sınırları yükseltirse, eski kasaların yükseltilebilmesi için açılmaya devam etmesi gerekir.
 
 ## 4. Bir yerine iki anahtar
 
@@ -126,6 +136,8 @@ Bu ek adım neden var?
 - **Geleceğe hazırlar:** örneğin aynı kasa anahtarını saran ikinci bir açma yöntemi (donanım anahtarı gibi) eklenebilir.
 
 Ana parolayı değiştirdiğinizde Passman ayrıca **yeni bir kasa anahtarı** üretir ve verileri yeniden şifreler. Kasa küçük olduğu için bunun maliyeti neredeyse sıfırdır. Böylece dosyanın eski bir kopyası ve eski parola, sonradan yazılan hiçbir şeyi çözemez.
+
+Ana parolayı değiştirirken kasa zaten açık olsa bile **mevcut** parola yeniden sorulur; böylece kilidi açık bırakılmış bir bilgisayarın başına geçen biri sizi kasanızın dışında bırakamaz. Değişiklikten sonra Passman `vault.passman.bak` yedeğini siler ([bölüm 7](#7-kasayı-açmak-ve-kaydetmek)), çünkü o yedek eski parolayla hâlâ açılır: parola sızdığı için değiştirildiyse bu yedek her şeyi açığa çıkarırdı. Bir dosyayı silmek baytlarını diskten kazımaz; daha önce aldığınız kopyalar da bundan etkilenmez.
 
 ## 5. Şifreleme: AES-256-GCM
 
@@ -177,7 +189,7 @@ Ek veri (her etiketin ayrıca koruduğu baytlar):
 
 Böylece dosyadaki şifrelenmemiş her bayt en az bir etiketle korunur.
 
-Okuyucu şunları reddetmelidir: bilinmeyen sihirli sayı, bilmediği bir format sürümü, sıfır olmayan bayraklar, bilinmeyen şifre veya KDF kimliği, [bölüm 3](#kötü-niyetli-dosyalara-karşı-koruma)'teki sınırların dışındaki parametreler ve dosyanın sonunu aşan her uzunluk.
+Okuyucu şunları reddetmelidir: 256 MiB'tan büyük bir dosya (dosya belleğe okunmadan önce denetlenir; Passman böyle bir dosyayı yazmayı da reddeder), bilinmeyen sihirli sayı, bilmediği bir format sürümü, sıfır olmayan bayraklar, bilinmeyen şifre veya KDF kimliği, [bölüm 3](#kötü-niyetli-dosyalara-karşı-koruma)'teki sınırların dışındaki parametreler, 16'dan farklı bir tuz uzunluğu, 4 KiB'ın pozitif bir katı olmayan yük uzunluğu *N*, dosyanın sonunu aşan her uzunluk ve yük etiketinden sonra gelen fazladan baytlar. Bu denetimler herhangi bir anahtar türetilmeden önce yapılır; uzunluklar, onlar için bellek ayrılmadan önce gerçek dosya boyutuyla karşılaştırılır.
 
 ### Yük (payload)
 
@@ -214,25 +226,73 @@ Okuyucu şunları reddetmelidir: bilinmeyen sihirli sayı, bilmediği bir format
 
 Şema sürümü 1'deki kayıt türleri: `login` (giriş bilgisi), `apiKey` (API anahtarı), `note` (not). Diğer her şey özel alanlarla (fields) tutulur.
 
-JSON şifrelenmeden önce sıfır baytlarla bir sonraki 4 KiB katına kadar doldurulur (padding). Böylece dosya boyutu yalnızca kabaca ne kadar veri sakladığınızı gösterir. Yük sıkıştırılmaz: gizli bilgileri şifrelemeden önce sıkıştırmak onlar hakkında bilgi sızdırabilir.
+Şema sürümü 1'in kuralları:
+
+- Özellik adları camelCase'tir; kimlikler GUID metinleri, tarihler UTC'de, `Z` sonekiyle ISO 8601 (`2026-12-13T16:00:00Z`) biçimindedir (saat farkı içeren ya da saat dilimi olmayan tarih reddedilir); kayıt türleri yukarıdaki adlarla yazılır. Tür adı yerine sayı reddedilir, çünkü sayılar koddaki enum sırasına bağlıdır.
+- JSON yapısındaki her değişiklik `schemaVersion`'ı artırır. Okuyucu yükte her şeyden önce `schemaVersion`'a bakar: kendisininkinden yeni bir sürümü (uygulama kasanın daha yeni bir Passman ile oluşturulduğunu söyler) ve `schemaVersion` içermeyen bir yükü reddeder.
+- Okuyucu **bilinmeyen özellikleri** reddeder. Aksi hâlde eski bir Passman, yenisinin yazdığı bir kasayı açar ve bir sonraki kayıtta tanımadığı alanları sessizce silerdi.
+- Okuyucu, aynı nesnede iki kez geçen bir özelliği reddeder; böylece hangi değerin geçerli olduğu hiçbir zaman belirsiz kalmaz.
+- Okuyucu, değer gereken yerde `null`'ı ve eksik zorunlu değerleri de reddeder (`createdUtc`; projenin `id` ve `name` alanları; kaydın `id`, `kind`, `title`, `createdUtc` ve `modifiedUtc` alanları; özel alanın `name` alanı). Diğer özellikler yazılmayabilir; o zaman varsayılan değerlerini alırlar (boş metin, boş liste, varsayılan ayarlar).
+- `settings.autoLockMinutes` 1 ile 60, `settings.clipboardClearSeconds` 5 ile 300 arasında olmalıdır. Aralık dışındaki bir değer reddedilmez, çünkü tek bir ayar yüzünden gizli bilgilerinize erişiminiz kesilmemelidir: uygulama onun yerine varsayılanı (5 dakika, 30 saniye) kullanır. Ayarlar ekranı yalnızca aralık içindeki değerleri yazar.
+- JSON, işi bitince sıfırlanan pinned tamponlara yazılır ([bölüm 9](#9-bellekte-panoda-ve-ekranda-gizli-bilgiler)).
+
+JSON şifrelenmeden önce sıfır baytlarla bir sonraki 4 KiB katına kadar (en az bir 4 KiB'lık blok) doldurulur (padding). Böylece dosya boyutu yalnızca kabaca ne kadar veri sakladığınızı gösterir. Şifre çözüldükten sonra dolgu, sondaki sıfır baytlar atılarak kaldırılır; JSON metni hiçbir zaman sıfır baytla bitmediği için bu belirsizlik yaratmaz. Yük sıkıştırılmaz: gizli bilgileri şifrelemeden önce sıkıştırmak onlar hakkında bilgi sızdırabilir.
 
 ## 7. Kasayı açmak ve kaydetmek
 
 ### Açmak
 
-1. Başlığı oku ve doğrula (sihirli sayı, sürüm, kimlikler, sınırlar).
+1. 256 MiB'tan büyük bir dosyayı okumadan reddet. Başlığı oku ve doğrula (sihirli sayı, sürüm, kimlikler, sınırlar).
 2. Ana parola ve tuzdan, kayıtlı KDF ve parametrelerle KEK'i türet.
 3. Kasa anahtarını AES-GCM ile aç. **Etiket kontrolü başarısız olursa ya parola yanlıştır ya da dosya değiştirilmiştir.** Passman ikisi için de tek bir mesaj gösterir ("Ana parola yanlış veya dosya hasarlı"), çünkü aradaki farkı gerçekten bilemez. Ardından KEK'i sıfırlar.
-4. Yükü kasa anahtarıyla çöz, dolguyu kaldır ve JSON'u ayrıştır.
+4. Yükü kasa anahtarıyla çöz, dolguyu kaldır ve JSON'u ayrıştır. Yükün etiket kontrolü başarısız olursa 3. adımdaki mesajın aynısı gösterilir.
 5. KEK'i sıfırla. Kasa anahtarını yalnızca kasa açık olduğu sürece bellekte tut.
+6. Kaydederken başkalarının yaptığı değişiklikleri fark edebilmek için dosya baytlarının SHA-256 özetini aklında tut (aşağıya bakın).
 
 ### Kaydetmek
 
 1. JSON'u üret, doldur ve kasa anahtarı ile **yeni** bir yük nonce'u kullanarak şifrele.
-2. Yeni dosyanın tamamını **aynı klasördeki** geçici bir dosyaya yaz (örneğin `vault.passman.tmp`).
+2. Yeni dosyanın tamamını **aynı klasördeki** geçici bir dosyaya yaz (örneğin `vault.passman.tmp`). Linux ve macOS'ta bu dosya `0600` izniyle oluşturulur (`FileStreamOptions.UnixCreateMode`), böylece bir an bile başkaları tarafından okunamaz. Bir çökmeden kalmış `.tmp` dosyası önce silinir.
 3. Diske yazıldığından emin ol (`FileStream.Flush(flushToDisk: true)`).
-4. Önceki sürümü `vault.passman.bak` olarak sakla, sonra geçici dosyayı tek adımda asıl dosyanın yerine taşı (`File.Replace` / üzerine yazmalı `File.Move`).
-5. Linux ve macOS'ta dosya iznini `0600` yap (`File.SetUnixFileMode`).
+4. Kasa dosyasını yeniden oku ve SHA-256 özetini, bu oturumun dosyayı açtığında ya da en son kaydettiğinde aklında tuttuğu özetle karşılaştır. Farklıysa ya da dosya yoksa **kaydı reddet** (`VaultChangedOnDiskException`): bu arada kasayı başka biri değiştirmiştir (aşağıya bakın).
+5. Önceki sürümü `vault.passman.bak` olarak sakla, sonra geçici dosyayı tek adımda asıl dosyanın yerine taşı (`File.Replace` / üzerine yazmalı `File.Move`).
+6. Linux ve macOS'ta **klasörü** de diske yazdır (klasör üzerinde `fsync`). Bir dosyayı yeniden adlandırmak dosyayı değil klasörü değiştirir; bu adım olmazsa kayıttan hemen sonraki bir elektrik kesintisi eski kasayı geri getirebilir. Hiçbir şey bozulmaz ama son kayıt kaybolur. .NET bu iş için bir klasörü açamadığından Passman C kütüphanesinin `open`, `fsync` ve `close` fonksiyonlarını doğrudan çağırır; bu, Passman'daki tek doğrudan sistem çağrısıdır. Windows'ta böyle bir adıma gerek yoktur (NTFS üst verisini günlükler).
+7. Linux ve macOS'ta, bir şey değiştirmiş olabileceğine karşı dosya iznini yeniden `0600` yap (`File.SetUnixFileMode`).
+8. Az önce yazılan baytların SHA-256 özetini aklında tut.
+
+6. ve 7. adımlar elden geldiğince yapılır: yeni dosya yerine geçtiği anda kayıt başarılı olmuştur, bu yüzden bu adımlardaki bir hata yok sayılır. Bazı dosya sistemlerinde (örneğin USB bellekteki FAT) Unix izinleri yoktur ya da klasör diske yazdırılamaz.
+
+Kaydetmek KDF'i çalıştırmaz: başlık ve sarılmış kasa anahtarı aynı kalır, yalnızca yük nonce'u ve şifreli metin değişir. Herhangi bir adım başarısız olursa geçici dosya silinir ve diskteki kasa değişmez.
+
+**4. adım neden var?** Aynı kasa iki yerde açıksa (Passman'ın iki kopyası ya da dosyayı değiştiren Dropbox gibi bir eşitleme aracı), aksi halde son kaydeden kazanır ve diğerinin değişikliklerini sessizce siler. Reddedilen bir kayıt görünür, kaybolan bir değişiklik görünmez. Hiçbir şey kendiliğinden birleştirilmez: reddedilen oturum kaydedilmemiş değişikliklerini bellekte tutar, ne yapılacağına kullanıcı karar verir.
+
+- Karşılaştırılan, dosyanın değiştirilme zamanı değil içeriğidir. Zaman damgaları kaba olabilir (FAT'te 2 saniye) ya da eşitleme araçlarınca kopyalanabilir; oysa her kayıt yeni ve rastgele bir nonce yazar, dolayısıyla iki kayıt asla aynı baytları üretmez.
+- Açıkça söylenmesi gereken bir sınır: kontrol etmek ve yerine koymak tek değil iki adımdır. Aynı birkaç milisaniye içinde yapılan iki kayıttan biri yine kaybolabilir. Bir kilit dosyası bu boşluğu kapatırdı, ama bir çökmeden geride kalan kilit kasanın açılmasını engellerdi; bu yüzden Passman kilit dosyası kullanmaz. Önceki sürüm yine `.bak` olarak saklanır.
+
+### Farklı adla kaydetmek
+
+Reddedilen bir kayıttan sonra kullanıcı değişikliklerini **Farklı kaydet** ile koruyabilir: kasa yeni bir dosyaya yazılır, başkasının kaydettiği sürüm eski dosyada olduğu gibi kalır. İkisi de eksiksiz birer kasadır; hiçbir şey kaybolmaz.
+
+1. Zaten bir dosya bulunan bir yolu reddet: Passman açmadığı bir dosyanın üzerine asla yazmaz.
+2. Yeni dosyayı yeni bir kasa gibi yaz (kaydetmenin 1–3. ve 6–7. adımları, ardından ad bu arada alınmışsa başarısız olan bir taşıma). `.bak` oluşmaz, çünkü yeni dosyanın önceki bir sürümü yoktur.
+3. Oturum, ancak dosya yazıldıktan sonra yeni dosyaya geçer: sonraki kayıtlar yeni dosyaya gider ve onun SHA-256 özetiyle kontrol edilir.
+
+Yeni dosyanın başlığı eskisiyle aynıdır, bu yüzden aynı ana parola onu açar. Bu, kasa dosyasını kopyalamakla aynıdır: başlık yeniden şifrelenmez, kopyalanır; dolayısıyla hiçbir nonce iki kez kullanılmaz. Yük ise her kayıtta olduğu gibi yeni ve rastgele bir nonce ile yeniden şifrelenir. KDF çalışmaz.
+
+Diğer seçenek **Diskteki sürümü yeniden yükle**dir: kaydedilmemiş değişiklikleri atar, kasayı kilitler ve ana parolayı yeniden sorar. Bellekteki anahtar yeniden kullanılmaz, çünkü diğer oturum ana parolayı değiştirmiş olabilir.
+
+### Ana parolayı değiştirmek
+
+1. Ana parola alt sınırının altındaki yeni bir parolayı reddet ([bölüm 11](#ana-parola-alt-sınırı)). Bu, herhangi bir anahtar türetilmeden önce, ilk iş olarak kontrol edilir.
+2. Mevcut parolayı, açarken olduğu gibi, kasa anahtarını onunla açarak doğrula.
+3. Yeni bir kasa anahtarı, tuz ve nonce'lar üret; yeni anahtarı yeni paroladan türetilen KEK ile sar.
+4. Yeni başlık ve anahtarla yukarıdaki gibi kaydet. Dosya başka biri tarafından değiştirilmişse parola değişikliği reddedilir (kaydetme, 4. adım) ve başka hiçbir şey olmaz.
+5. Bellekteki anahtarı ancak dosya yazıldıktan sonra yenisiyle değiştir ve eskisini sıfırla. Kaydetme başarısız olursa kasa hem diskte hem bellekte eski parolada kalır.
+6. Eski parolanın açtığı `vault.passman.bak` dosyasını sil ([bölüm 4](#4-bir-yerine-iki-anahtar)). Sonraki kayıt yeni bir yedek oluşturur. Silme başarısız olsa da parola değişikliği tamamlanmış sayılır.
+
+Yeni parola, öncekiyle aynı KDF'yi ve parametreleri kullanır. Eski bir kasa, yeni kasalar için bugün geçerli olan alt sınırın altındaysa ([bölüm 3](#3-ana-paroladan-anahtara)) uygulama bunların yerine güncel varsayılanı kullanır.
+
+Anahtarları türetmek biraz sürer, bu yüzden uygulama bunu arka planda yapar. İşlem bitene kadar kasa kilitlenemez ve pencere kapatılamaz: otomatik kilitlenme veya kapatma, sonucu bekler. Yarıda kilitlemek, kilitli görünen bir kasanın belleğinde yeni bir anahtar bırakabilirdi.
 
 Neden bu kadar dikkat? Yazma ortasında elektrik kesilirse elinizde ya eski kasa ya da yeni kasa kalmalı, **asla yarım yazılmış bir dosya değil**. Yedeği olmayan bozuk bir kasa, içindeki tüm parolaları kaybetmek demektir.
 
@@ -240,7 +300,7 @@ Neden bu kadar dikkat? Yazma ortasında elektrik kesilirse elinizde ya eski kasa
 
 Kriptografi eskir. Bugün sorunsuz olan bir algoritmanın on yıl sonra değiştirilmesi gerekebilir. Passman, eski kasaları bozmadan yeni algoritmalar eklenebilecek şekilde tasarlandı:
 
-- Anahtar türetme bir arayüzün arkasındadır (planlanan adı `IKeyDerivationFunction`). Her uygulamanın sayısal bir kimliği vardır; kendi parametre bloğunu okur, yazar ve kendi sınırlarını doğrular.
+- Anahtar türetme bir arayüzün arkasındadır (`IKeyDerivationFunction`). Her uygulamanın sayısal bir kimliği vardır; kendi parametre bloğunu okur, yazar ve kendi sınırlarını doğrular.
 - Şifrelerin de kimlikleri vardır; ileride yeni bir şifre aynı şekilde eklenebilir.
 - Başlık, kasanın hangi algoritmaları kullandığını kaydeder. Eski kasalar açılmaya devam eder; Ayarlar "güncel önerilen ayarlara yükselt" seçeneği sunabilir, bu da kasayı yeniden şifreler.
 
@@ -266,15 +326,32 @@ Dürüst bir sınırlama: .NET `string` nesneleri silinemez ve arayüzdeki metin
 
 ### Pano
 
-- Bir gizli bilgiyi kopyalamak, 30 saniye sonra (ayarlanabilir) panoyu temizler. Bunu **yalnızca pano hâlâ Passman'ın koyduğu değeri içeriyorsa** yapar; böylece sizin başka bir şey kopyaladıysanız onu silmez.
-- Kasa kilitlenince veya uygulama kapanınca da pano temizlenir.
-- Windows'ta Passman, platform izin verdiği ölçüde kopyalanan gizli bilgileri pano geçmişi ve bulut panosu tarafından atlanacak şekilde işaretler. Kullanıcıya uygulama içinde işletim sistemi pano araçlarının kopya tutabileceği anlatılır.
+- Kasadan kopyalanan her değer (kullanıcı adı, gizli bilgi, URL, özel alanlar) aynı şekilde ele alınır. Kullanıcı adı bile saldırgana yardım eder; her şey için tek kural da anlaşılması daha kolaydır.
+- Kopyalanan değer 30 saniye sonra (ayarlanabilir) panodan temizlenir. Bunu **yalnızca pano hâlâ Passman'ın kopyasını içeriyorsa** yapar; böylece sizin başka bir şey kopyaladıysanız onu silmez. "Passman'ın kopyası", Passman'ın panoya koyduğu öğenin kendisi ya da aynı metin demektir. İkinci kontrol, panonun kime ait olduğunu söyleyemeyen platformlar içindir; başka yerden kopyalanmış aynı değeri silmenin zararı yoktur. Passman metni karşılaştırmak için değerin ikinci bir kopyasını değil, SHA-256 özetini tutar.
+- Kasa kilitlenince veya uygulama kapanınca da pano temizlenir. Pencereyi kapattığınızda pencere, pano kontrol edilene kadar bekler; uygulamayı işletim sistemi sonlandırırsa (örneğin oturum kapatılırken) temizleme yalnızca başlatılır.
+- Kopyalanan değerler, pano geçmişinden ve pano yöneticilerinden onları atlamalarını isteyen işaretler taşır:
+  - Windows: `ExcludeClipboardContentFromMonitorProcessing` ile 0 değerli `CanIncludeInClipboardHistory` ve `CanUploadToCloudClipboard`. Bunlar değeri pano geçmişinin (Win+V) ve bulut panosunun dışında tutar.
+  - macOS: `org.nspasteboard.ConcealedType` ([nspasteboard.org](http://nspasteboard.org/)); pek çok pano yöneticisi buna uyar.
+  - Linux: `secret` değerli `x-kde-passwordManagerHint`; değeri KDE'nin pano geçmişinin dışında tutar.
+- Bu işaretler bir ricadır, garanti değildir: onları dikkate almayan bir araç yine de kopya tutabilir. Uygulama bunu her kopyalamada belirtir.
+- Passman bir kopyayı panoya hiçbir zaman "flush" etmez; yani uygulama kapandıktan sonra kalması için bilerek bir şey yapmaz.
 
 ### Ekran ve oturum
 
-- Gizli bilgiler varsayılan olarak maskelenir; birini göstermek bilinçli bir eylemdir.
-- Kasa 5 dakika işlem yapılmazsa (ayarlanabilir) otomatik kilitlenir; bilgisayar kilitlendiğinde veya uykuya geçtiğinde de kilitlenebilir.
+- Gizli bilgiler varsayılan olarak maskelenir; birini göstermek bilinçli bir eylemdir. Maske sabit uzunluktadır, bu yüzden bir gizli bilginin ne kadar uzun olduğunu göstermez.
+- Yeni özel alan gizli olarak başlar. Bir port numarasını görünür yapmayı unutmak zararsızdır; bir token'ı gizlemeyi unutmak ise onu ekranda okunur ve aranabilir bırakırdı.
+- Arama, gizli bilgilerin içine asla bakmaz (parolalar, API anahtarları, Not türündeki kayıtların metni, gizli özel alanlar). Aksi halde kilidi açık bir ekranın başındaki herkes, arama kutusuna tahminler yazıp hangi kayıtların eşleştiğine bakarak gizli bir parolanın içeriğini öğrenebilirdi.
+- Kasa 5 dakika işlem yapılmazsa (ayarlanabilir) otomatik kilitlenir.
+  - Passman penceresindeki klavye ve fare girdileri etkinlik sayılır. Kilitlenme, Kilitle düğmesinde olduğu gibi panodaki kopyalanmış değeri de temizler ve açık formu kapatır.
+  - Hareketsiz geçen süre iki saatle ölçülür ve kasa, ikisinden biri süre dolduğunu söylediği anda kilitlenir: bilgisayarın saati geri alınsa bile kasayı açık tutmayan monoton bir saat ve bilgisayar uykudayken de ilerleyen duvar saati. Böylece uykudan önce açık bırakılan kasa, uyandıktan kısa süre sonra kilitlenir. Süre dolduktan sonra gelen girdi etkinlik sayılmaz; kasayı kilitler ve kendisi yok sayılır.
+  - Windows'ta kasa şu durumlarda da hemen kilitlenir: oturum kilitlendiğinde (`Win+L` ya da kilit ekranı), başka bir kullanıcıya geçildiğinde veya uzak masaüstü oturumu kapatıldığında ve bilgisayar uykuya ya da hazırda bekletmeye geçtiğinde. Uykudan önce kilitlenmek önemlidir, çünkü hazırda bekletme belleği diske yazar. Passman, Windows'tan bu olayları kendi penceresine bildirmesini ister; Windows reddederse hareketsizlik süresi geçerli kalır.
+  - Linux ve macOS'ta yalnızca hareketsizlik süresi geçerlidir. Linux'ta uykuyu zamanında öğrenmek için sistemin mesaj veri yoluna ek bir bağlantı gerekir; macOS'ta ise ekranın kilitlendiğini öğrenmenin belgelenmiş bir yolu yoktur. Böyle bir bilgisayarın başından kalkmadan önce kasayı kendiniz kilitleyin ya da kısa bir hareketsizlik süresi seçin.
+  - Değişiklikler kaydedilemediyse kasa kendini kilitlemez: onları kaybetmeye onay verecek kimse yoktur. Sayfa neden açık kaldığını söyler.
 - Passman gizli bilgileri asla loglara, hata raporlarına veya geçici dosyalara yazmaz ve "son görüntülenenler" geçmişi tutmaz.
+
+### Kasanın dışında saklananlar
+
+Kilitlenme ve pano süreleri şifreli kasanın içinde saklanır; böylece kimse düz bir dosyayı düzenleyerek onları zayıflatamaz. Arayüz dilinin ise kasa açılmadan önce bilinmesi gerekir; bu yüzden kasanın dışında tutulan tek ayar odur: işletim sisteminin uygulama ayarları klasöründeki küçük bir JSON dosyası (Windows'ta `%APPDATA%\Passman\preferences.json`). Dosyada yalnızca dil bulunur: hiçbir gizli bilgi, hatta kasanın yolu bile yoktur; yani kasanızın nerede olduğunu kimseye söylemez. Dosya yoksa veya bozuksa Passman İngilizce açılır.
 
 ## 10. Neden ağ erişimi yok?
 
@@ -283,6 +360,8 @@ Passman **hiçbir ağ bağlantısı kurmaz**: eşitleme yok, güncelleme kontrol
 - **Daha küçük saldırı yüzeyi.** Ağla hiç konuşmayan kod ağ üzerinden saldırıya uğrayamaz.
 - **Ele geçirilecek sunucu yok.** Milyonlarca kasayı tutan bir Passman sunucusu yoktur, dolayısıyla toplu çalınacak bir şey de yoktur.
 - **Doğrulaması kolay.** "Ağ yok" basit ve kontrol edilebilir bir sözdür. Testler, Passman derlemelerinin ağ kütüphanelerine referans vermediğini doğrular ve herkes bunu bir güvenlik duvarıyla teyit edebilir.
+
+Sürüm paketinde yine de `System.Net.Http.dll` gibi dosyalar görürsünüz. Bunlar .NET çalışma ortamına aittir; ayrıca kurmanız gerekmesin diye çalışma ortamı pakete bütün olarak eklenir. Dosyaların orada bulunması kullanıldıkları anlamına gelmez. Testlerin denetlediği, uygulamadaki diğer bütün .NET kütüphaneleridir: Hiçbiri ağ kütüphanelerine referans veremez. Tek istisna, Avalonia'nın incelenmiş ve yalnızca kendi bilgisayarınızla konuşan birkaç parçasıdır (geliştiriciler için tasarım önizlemesi ve Linux'ta masaüstünün mesaj veri yolu).
 
 Bilerek kabul edilen bedeller:
 
@@ -294,10 +373,14 @@ Bilerek kabul edilen bedeller:
 
 ### Üretici
 
-- Yalnızca kriptografik olarak güvenli `RandomNumberGenerator` kullanır; tahmin edilebilir olan `System.Random` asla kullanılmaz.
+- Yalnızca kriptografik olarak güvenli `RandomNumberGenerator` kullanır; tahmin edilebilir olan `System.Random` asla kullanılmaz. CA5394 analizör kuralı Passman kodunda hata düzeyindedir, yani `System.Random` orada derlenmez.
 - Karakterleri `RandomNumberGenerator.GetInt32(n)` ile seçer; bu, *modulo yanlılığını* (modulo bias, bazı karakterlerin diğerlerinden daha sık çıkması) önler.
-- Seçenekler: uzunluk, karakter kümeleri, birbirine benzeyen karakterleri (`l`, `1`, `I`, `O`, `0`) hariç tutma ve kelime listesinden oluşturulan parola cümleleri (passphrase).
-- Sonucun entropisini bit olarak, açıklamasıyla birlikte gösterir.
+- Seçenekler: uzunluk (4 ile 256 arası, varsayılan 16), karakter kümeleri, birbirine benzeyen karakterleri (`l`, `1`, `I`, `O`, `0`) hariç tutma ve kelime listesinden oluşturulan parola cümleleri (passphrase).
+- Karakter kümeleri: küçük harf (26), büyük harf (26), rakam (10) ve 32 ASCII noktalama karakteri; toplam 94.
+- "Seçilen her kümeden en az bir karakter" kuralı varsayılan olarak açıktır, çünkü birçok web sitesi bunu ister. Bir kümeyi içermeyen parola atılır ve yeniden çekilir; böylece izin verilen her parola eşit olasılıkta kalır. (Önce her kümeden bir karakter koyup karıştırmak eşit dağılım vermezdi.) Entropisi içerme-dışlama ilkesiyle tam olarak hesaplanır: 16 karakter için 104,9 yerine 104,6 bittir.
+- Parola cümleleri: **EFF büyük kelime listesinden** (7.776 kelime, CC BY, bkz. `THIRD-PARTY-NOTICES.md`; değiştirilmeden gömülü ve SHA-256 özetiyle denetlenir) 3 ile 20 arası kelime (varsayılan 6); boşlukla ya da harf içermeyen başka bir metinle ayrılır, istenirse kelimelerin baş harfi büyük yazılır. Tüm kelimeleri büyük harfle başlatmak entropi eklemez, bu yüzden bildirilen sayı dürüst kalır.
+- Sonucun entropisini bit olarak, açıklamasıyla birlikte gösterir. Çekirdek sayılar döndürür (alfabe veya liste boyutu, uzunluk, bit); uygulama bunları kullanıcının dilinde cümlelere çevirir.
+- Uygulamada üretici, kayıt formunun içinde açılır. Değeri açık metin olarak gösterir, çünkü üreticiyi açmak bilinçli bir eylemdir ve neyi seçtiğinizi görmeniz gerekir. Değer orada seçilemez: bu yolla kopyalamak panonun otomatik temizlenmesini atlatırdı ([bölüm 9](#9-bellekte-panoda-ve-ekranda-gizli-bilgiler)). Kaydın alanı ancak **Kullan** dediğinizde, kasa ise ancak formu kaydettiğinizde değişir. Değerin yanında gösterilen derece, kesin entropiyi aşağıdaki güç ölçerin eşikleriyle değerlendirir. Seçilen seçenekler hatırlanmaz.
 
 ### Bir paragrafta entropi
 
@@ -307,6 +390,36 @@ Bir parola *N* olasılık arasından tamamen rastgele seçildiyse log₂(*N*) bi
 
 Entropi formülleri yalnızca *rastgele üretilmiş* parolalar için geçerlidir. İnsanların seçtiği parolalar uzunluklarının düşündürdüğünden çok daha zayıftır (`P@ssw0rd2026!` 13 karakterdir ama her saldırganın sözlüğünde vardır). Bu yüzden güç ölçer ayrıca yaygın parolalara, sözlük kelimelerine, klavye desenlerine (`qwerty`), tekrar eden ve ardışık karakterlere, yıllara ve tarihlere, yaygın harf değişimlerine (`a` yerine `@`) bakar. Parolanın yalnızca zayıf *olduğunu* değil, *neden* zayıf olduğunu da açıklar.
 
+Nasıl tahmin eder (`PasswordStrengthEstimator`, zxcvbn'in fikrini daha küçük bir biçimde izler):
+
+1. Parolanın, saldırganın tek parça olarak tahmin edeceği her bölümünü bulur ve ona bir maliyet verir; maliyet, gereken tahmin sayısının log₂'sidir: yaygın bir parola, en yaygın 10.000 parolalık listedeki (zxcvbn'den, bkz. `THIRD-PARTY-NOTICES.md`) sırasının log₂'si kadar; EFF listesinden bir kelime log₂ 7.776 ≈ 12,9 bit; bir yıl (1900–2099) log₂ 200 ≈ 7,6 bit; bir tarih yaklaşık 16 bit; ardışık karakterler, tekrarlar ve klavye sıraları birkaç bit tutar. Bir kelimedeki büyük harfler alışılmış kalıplarda (ilk harf, son harf, tümü büyük) bir bit, harf yerine kullanılan her benzer sembol (`a` yerine `@`, `o` yerine `0`, `i` ya da `l` yerine `1`) bir bit ekler.
+2. Kelimeler arasındaki ayırıcı az tutar: boşluk bir bit, `-`, `_`, `.` veya `,` log₂ 5 bit. `correcthorsebatterystaple` yerine `correct horse battery staple` yazmak saldırgan için neredeyse hiçbir şey değiştirmez, bu yüzden dereceyi yükseltmemelidir. Geri kalan her karakter, parolanın kullandığı alfabenin log₂'si kadar tutar (örneğin harf ve rakam için 62).
+3. Parolanın tamamını örtmenin en ucuz yolu tahmindir, çünkü saldırgan en kolay yolu seçer. Bu sayede içinde rastlantıyla `abc` geçen rastgele bir parola yalnızca bu rastlantının kazandırdığı birkaç biti kaybeder.
+
+Sonuç entropi olarak değil, tahmini deneme sayısının log₂'si olarak bildirilir ve beş basamakta derecelendirilir. Eşikler, hızlı bir özet fonksiyonuyla korunan bir dosyaya çevrimdışı saldırıyı varsayar; bu, Passman dışında saklanan parolalar için en kötü durumdur:
+
+| Derece | Tahmini deneme sayısı |
+|---|---|
+| Çok zayıf | 2²⁰'den az (yaklaşık bir milyon) |
+| Zayıf | 2⁴⁰'tan az (yaklaşık bir trilyon) |
+| Orta | 2⁶⁰'tan az |
+| Güçlü | 2⁸⁰'den az |
+| Çok güçlü | 2⁸⁰ veya daha fazla |
+
+Gerekçeler konumlarıyla birlikte kod olarak (eşleşen metin asla değil) ve yalnızca derece "güçlü"nün altındayken döndürülür; böylece güçlü bir üretilmiş parolada zararsız ayrıntılar için uyarı gösterilmez. Desen araması yalnızca ilk 100 karakterde yapılır, bu sayede ölçer her tuş vuruşunda çalışabilir.
+
+Ölçerin üretilmiş bir parola cümlesi için verdiği sayı, üreticinin hesapladığı kesin entropiden farklıdır (bölüm 11, "Üretici"): ölçer cümlenin üretildiğini bilmez, bu yüzden her kelimeyi içinde geçtiği en ucuz listeye göre fiyatlandırır ve bazı EFF kelimeleri aynı zamanda yaygın paroladır.
+
+Açıkça söylenmesi gereken sınırlar: tek bir İngilizce kelime listesi (isim yok, Türkçe kelime yok), yalnızca ABD klavye sıraları ve birçok deseni birleştirmenin ek maliyeti yok. Bu yüzden iki listede de olmayan bir kelimeden kurulmuş bir parola, örneğin `Tr0ub4dour&3`, gerçek bir saldırganın sözlüğünün vereceğinden daha yüksek değerlendirilir.
+
+### Ana parola alt sınırı
+
+Ölçer yeni parolayı **orta** derecenin altında değerlendirirse, yani tahmini deneme sayısı 2⁴⁰'tan azsa, Passman kasa oluşturmayı ya da ana parolayı değiştirmeyi reddeder. Kural `MasterPasswordPolicy` içindedir ve `Passman.Core` onu kendisi kontrol eder; böylece hiçbir arayüz ya da başka bir çağıran onu atlayamaz.
+
+Neden uyarı değil de kesin bir kural? Ana parola, geri kalan her şeyi koruyan tek sırdır. Kasa dosyasının bir kopyasını ele geçiren herkes (çalınan bir dizüstü, bir yedek, eşitlenen bir klasör) parolaları çevrimdışı, donanımının izin verdiği hızda deneyebilir ve Passman bunu hiç öğrenmez. Yavaş KDF her denemeyi pahalı kılar, ama ilk denenecekler arasındaki bir parolayı kurtaramaz: `P@ssw0rd2026!` çok zayıf sayılır ve KDF ne olursa olsun saniyeler içinde düşer. EFF listesinden rastgele dört kelime (`correct horse battery staple`) geçer; üç kelime geçmez.
+
+KDF alt sınırları gibi ([bölüm 3](#kötü-niyetli-dosyalara-karşı-koruma)) bu kural da yalnızca parola **seçilirken** uygulanır. Daha zayıf parolalı mevcut bir kasa yine açılır; böylece eski bir sürümle ya da ölçerin sonradan daha düşük değerlendirdiği bir parolayla oluşturulmuş bir kasa asla kilitli kalmaz, düzeltmenin yolu parolasını değiştirmektir.
+
 ## 12. Kriptografiyi test etmek
 
 Kriptografik kod sessizce hata yapar: yanlış çıktı da rastgele görünür. Bu yüzden her yapı taşı, güvenilmeden önce yayımlanmış **bilinen cevap test vektörleriyle** (known-answer test vectors) test edilir:
@@ -315,7 +428,7 @@ Kriptografik kod sessizce hata yapar: yanlış çıktı da rastgele görünür. 
 |---|---|
 | Argon2id | RFC 9106, bölüm 5.3 |
 | PBKDF2-HMAC-SHA256 | RFC 7914, bölüm 11 |
-| AES-256-GCM | NIST CAVP GCM test vektörleri |
+| AES-256-GCM | NIST CAVP GCM test vektörleri ve GCM spesifikasyonunun (McGrew & Viega) 13–16 numaralı test durumları |
 | Kasa formatı | Depoya eklenmiş, test parolası herkese açık örnek bir kasa; gelecekteki her sürüm bu kasayı açabilmelidir |
 
 Ayrıca zorunlu testler:
@@ -326,6 +439,9 @@ Ayrıca zorunlu testler:
 - Aynı verinin iki kaydı farklı nonce'lar ve farklı şifreli metinler üretir.
 - Bir Lab algoritma kimliği `Passman.Core` tarafından reddedilir.
 - Yarıda kesilen bir kayıt, önceki kasayı sağlam bırakır.
+- Orta derecenin altında değerlendirilen bir ana parola, oluşturmada ve değiştirmede, herhangi bir anahtar türetilmeden önce reddedilir.
+- Dosya açıldıktan sonra başka bir oturum onu değiştirmiş ya da silmişse kayıt reddedilir ve ne diskte ne de bellekte bir şey değişir.
+- Farklı kaydet var olan bir dosyanın üzerine asla yazmaz, eski dosyayı değiştirmez ve sonuç aynı parolayla açılır.
 
 ## 13. Sözlük
 
@@ -351,3 +467,5 @@ Ayrıca zorunlu testler:
 - OWASP Password Storage Cheat Sheet — <https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html>
 - .NET kriptografi modeli — <https://learn.microsoft.com/dotnet/standard/security/cryptography-model>
 - `SecureString` neden kullanılmamalı — <https://github.com/dotnet/platform-compat/blob/master/docs/DE0001.md>
+- EFF zarla üretilen parola cümleleri ve kelime listeleri — <https://www.eff.org/dice>
+- Wheeler, *zxcvbn: Low-Budget Password Strength Estimation*, USENIX Security 2016 — <https://www.usenix.org/conference/usenixsecurity16/technical-sessions/presentation/wheeler>
