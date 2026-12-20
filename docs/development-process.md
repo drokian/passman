@@ -119,10 +119,12 @@ Three branch rulesets (**Settings → Rules → Rulesets**):
 | Dismiss stale approvals when new commits are pushed | ✓ | ✓ | ✓ |
 | Require conversation resolution | ✓ | ✓ | ✓ |
 | Required status checks | `CI result` | `CI result`, `branch-policy` | `CI result`, `branch-policy` |
+| Branch must be up to date with the target before merging | ✓ | – | – |
 | Allowed merge methods | Squash | Merge commit | Merge commit |
 | Bypass list | Repository admin, **pull requests only** | same | same |
 
 - **Why one approval with an admin bypass?** Every PR from a contributor needs the maintainer's approval before it can be merged. GitHub does not let you approve your own PR, so the repository admin may bypass the rules **only through a pull request** (the "bypass rules" box on the merge screen). CI and `branch-policy` still run on those PRs; direct pushes and force pushes stay forbidden for everyone. When a second maintainer joins, the bypass is removed and maintainers review each other's PRs.
+- **Up to date before merging (`main` only):** CI must have run on the branch together with everything already in `main`. Two PRs that pass on their own can still break each other; when the branch is behind, use **Update branch** and CI runs again. `test` and `release` do not require it: they get merge commits that never go back to `main`, so a promotion PR from `main` is always "behind" them and could never be updated without breaking the one-way flow.
 - **Dismiss stale approvals:** an approval covers the code that was reviewed; a later push needs a new approval.
 - A required check appears in the list only after it has run at least once.
 - **Settings → General → Pull Requests:** allow squash merging and merge commits, disable rebase merging. Keep **Automatically delete head branches** **off**: otherwise merging `test → release` would try to delete `test`.

@@ -119,9 +119,11 @@ GitHub ruleset'leri "bu dal yalnızca şu daldan PR alır" kuralını sunmaz; bu
 | Yeni commit gelince eski onaylar düşer | ✓ | ✓ | ✓ |
 | PR'daki yorumlar çözülmüş olmalı | ✓ | ✓ | ✓ |
 | Zorunlu kontroller | `CI result` | `CI result`, `branch-policy` | `CI result`, `branch-policy` |
+| Birleştirmeden önce dal hedefle güncel olmalı | ✓ | – | – |
 | İzinli birleştirme yöntemi | Squash | Merge commit | Merge commit |
 | Bypass listesi | Depo yöneticisi, **yalnızca PR ile** | aynı | aynı |
 
+- **Birleştirmeden önce güncel (yalnızca `main`):** CI, dalda `main`'e daha önce girmiş her şeyle birlikte çalışmış olmalıdır. Tek başına geçen iki PR birbirini yine de bozabilir; dal gerideyse **Update branch** ile güncellenir ve CI yeniden çalışır. `test` ve `release` bunu istemez: Bu dallar `main`'e hiç geri dönmeyen merge commit'ler alır, yani `main`'den gelen bir aktarım PR'ı onların hep "gerisinde" kalır ve tek yönlü akışı bozmadan güncellenemez.
 - **Neden 1 onay ve yönetici bypass'ı?** Katkıcılardan gelen her PR, birleştirilmeden önce proje sahibinin onayını ister. GitHub kendi PR'ınızı onaylamanıza izin vermediği için depo yöneticisi kuralları **yalnızca PR üzerinden** atlayabilir (birleştirme ekranındaki "bypass rules" kutusu). Bu PR'larda da CI ve `branch-policy` çalışır; doğrudan push ve force push herkes için yasaktır. İkinci bir bakımcı geldiğinde bypass kaldırılır ve bakımcılar birbirinin PR'ını inceler.
 - **Eski onayların düşmesi:** Onay, incelenen kodu kapsar; sonradan gelen push yeni bir onay ister.
 - Zorunlu bir kontrol, en az bir kez çalıştıktan sonra listede görünür.
