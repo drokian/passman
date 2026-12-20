@@ -14,30 +14,41 @@ public sealed partial class MainWindowViewModel : ViewModelBase, INavigator, IDi
     private readonly IFileDialogService _dialogs;
     private readonly ClipboardGuard _clipboard;
     private readonly IdleTracker _idle;
+    private readonly PreferencesStore _preferences;
     private bool _closeConfirmed;
 
     /// <summary>Starts on the welcome page.</summary>
     /// <param name="dialogs">The file dialogs.</param>
     /// <param name="clipboard">Copies values from the vault and clears them again.</param>
     /// <param name="time">The clocks for the automatic lock; tests pass their own. Default: the system clocks.</param>
-    public MainWindowViewModel(IFileDialogService dialogs, ClipboardGuard clipboard, TimeProvider? time = null)
+    /// <param name="preferences">
+    /// Remembers the language. Default: nothing is remembered, so tests never touch the user's
+    /// real preferences; the app passes <see cref="PreferencesStore.ForCurrentUser"/>.
+    /// </param>
+    public MainWindowViewModel(
+        IFileDialogService dialogs, ClipboardGuard clipboard, TimeProvider? time = null, PreferencesStore? preferences = null)
     {
         _dialogs = dialogs;
         _clipboard = clipboard;
         _idle = new IdleTracker(time ?? TimeProvider.System);
+        _preferences = preferences ?? new PreferencesStore(null);
         _currentPage = new WelcomeViewModel(this, dialogs);
     }
 
     /// <summary>The window title.</summary>
-    public string Title { get; } = Strings.MainWindow_Title;
+    [ObservableProperty]
+    private string _title = Strings.MainWindow_Title;
 
     /// <summary>The app version, from the VERSION file through <see cref="PassmanInfo.Version"/>.</summary>
-    public string VersionText { get; } = string.Format(
-        CultureInfo.CurrentCulture, CompositeFormat.Parse(Strings.About_Version), PassmanInfo.Version);
-
-    /// <summary>The page shown in the window.</summary>
     [ObservableProperty]
-    private ViewModelBase _currentPage;
+    private string _versionText = FormatVersion();
+
+    /// <summary>
+    /// The page shown in the window. It is <see langword="null"/> only for a moment while the
+    /// window is redrawn in a new language.
+    /// </summary>
+    [ObservableProperty]
+    private ViewModelBase? _currentPage;
 
     /// <inheritdoc />
     public void ShowWelcome() => Show(new WelcomeViewModel(this, _dialogs));
@@ -92,6 +103,31 @@ public sealed partial class MainWindowViewModel : ViewModelBase, INavigator, IDi
     }
 
     /// <inheritdoc />
+    public bool ChangeLanguage(CultureInfo language)
+    {
+        ArgumentNullException.ThrowIfNull(language);
+        var remembered = _preferences.SaveLanguage(language);
+        if (Equals(language, UiLanguage.Current))
+        {
+            return remembered;
+        }
+
+        UiLanguage.Apply(language);
+        (CurrentPage as VaultViewModel)?.OnLanguageChanged();
+
+        // The views read their texts when they are built, so the page is built again: taking it
+        // out of the window and putting it back makes the window create a fresh view for it. The
+        // page keeps its state (what is selected, typed or open), because that lives here in the
+        // view model, not in the view.
+        var page = CurrentPage;
+        CurrentPage = null;
+        CurrentPage = page;
+        Title = Strings.MainWindow_Title;
+        VersionText = FormatVersion();
+        return remembered;
+    }
+
+    /// <inheritdoc />
     public void CloseWindow()
     {
         _closeConfirmed = true;
@@ -120,6 +156,9 @@ public sealed partial class MainWindowViewModel : ViewModelBase, INavigator, IDi
 
     /// <summary>Locks an open vault, for example when the app closes.</summary>
     public void Dispose() => (CurrentPage as IDisposable)?.Dispose();
+
+    private static string FormatVersion() => string.Format(
+        CultureInfo.CurrentCulture, CompositeFormat.Parse(Strings.About_Version), PassmanInfo.Version);
 
     private void Show(ViewModelBase page)
     {

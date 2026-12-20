@@ -1,4 +1,5 @@
 using Avalonia;
+using Passman.Desktop.Services;
 
 namespace Passman.Desktop;
 
@@ -10,7 +11,8 @@ internal static class Program
     [STAThread]
     public static void Main(string[] args)
     {
-        UiLanguage.Apply(UiLanguage.Default);
+        // The language comes first: every text is looked up in it from here on.
+        UiLanguage.Apply(PreferencesStore.ForCurrentUser().LoadLanguage());
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }
 

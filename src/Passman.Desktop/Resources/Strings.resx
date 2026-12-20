@@ -324,4 +324,39 @@
   <data name="AutoLock_Waiting" xml:space="preserve">
     <value>Passman did not lock itself after {0} minutes without activity, because your last change is not saved. Save it with one of the options above, or lock and discard it.</value>
   </data>
+  <data name="Vault_Settings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="Settings_Heading" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="Settings_Scope" xml:space="preserve">
+    <value>The language is saved on this computer and applies to every vault. The times are saved in this vault.</value>
+  </data>
+  <data name="Settings_Language" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="Settings_AutoLock" xml:space="preserve">
+    <value>Lock the vault after this many minutes without activity</value>
+  </data>
+  <data name="Settings_ClipboardClear" xml:space="preserve">
+    <value>Clear a copied value from the clipboard after this many seconds</value>
+  </data>
+  <data name="Settings_Range" xml:space="preserve">
+    <value>From {0} to {1}.</value>
+  </data>
+  <data name="Settings_OutOfRange" xml:space="preserve">
+    <value>Enter a whole number from {0} to {1}.</value>
+  </data>
+  <data name="Language_NotRemembered" xml:space="preserve">
+    <value>The language was changed, but Passman could not save this choice on this computer, so it may start in a different language next time.</value>
+  </data>
+  <data name="Language_English" xml:space="preserve">
+    <value>English</value>
+    <comment>The language's own name: the same in every language.</comment>
+  </data>
+  <data name="Language_Turkish" xml:space="preserve">
+    <value>Türkçe</value>
+    <comment>The language's own name: the same in every language.</comment>
+  </data>
 </root>

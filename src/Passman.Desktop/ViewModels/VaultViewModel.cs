@@ -43,6 +43,10 @@ public sealed partial class VaultViewModel : ViewModelBase, IDisposable
     private Project? _projectBeforeSearch;
     private bool _wasSearching;
 
+    // What happened to the last copied value; the message is built from it in the current language.
+    private ClipboardState _clipboardState;
+    private int _copiedClearSeconds;
+
     /// <summary>Shows <paramref name="vault"/>; this page owns it and locks it when it goes away.</summary>
     /// <param name="navigator">Switches pages.</param>
     /// <param name="dialogs">The file dialogs, for "Save as".</param>
@@ -56,6 +60,14 @@ public sealed partial class VaultViewModel : ViewModelBase, IDisposable
         _vault = vault;
         _clipboard.Cleared += OnClipboardCleared;
         RefreshProjects(select: null);
+    }
+
+    private enum ClipboardState
+    {
+        None,
+        Copied,
+        Cleared,
+        CopyFailed,
     }
 
     private enum PendingDiscard
@@ -123,6 +135,14 @@ public sealed partial class VaultViewModel : ViewModelBase, IDisposable
     [ObservableProperty]
     private EntryEditorViewModel? _entryEditor;
 
+    /// <summary>The open Settings form, or <see langword="null"/>.</summary>
+    [ObservableProperty]
+    private SettingsEditorViewModel? _settingsEditor;
+
+    /// <summary>Whether the last language choice could not be remembered for the next start.</summary>
+    [ObservableProperty]
+    private bool _languageNotRemembered;
+
     /// <summary>Whether the page asks to confirm deleting the selected project.</summary>
     [ObservableProperty]
     private bool _isConfirmingProjectDelete;
@@ -144,9 +164,14 @@ public sealed partial class VaultViewModel : ViewModelBase, IDisposable
     private string? _saveAsError;
 
     /// <summary>What happened to the last copied value, or <see langword="null"/>.</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasClipboardMessage))]
-    private string? _clipboardMessage;
+    public string? ClipboardMessage => _clipboardState switch
+    {
+        ClipboardState.Copied => string.Format(
+            CultureInfo.CurrentCulture, CompositeFormat.Parse(Strings.Clipboard_Copied), _copiedClearSeconds),
+        ClipboardState.Cleared => Strings.Clipboard_Cleared,
+        ClipboardState.CopyFailed => Strings.Clipboard_CopyFailed,
+        _ => null,
+    };
 
     /// <summary>
     /// Whether to remind the user that other clipboard tools may keep their own copy. Shown while
@@ -167,12 +192,10 @@ public sealed partial class VaultViewModel : ViewModelBase, IDisposable
     private bool _isAutoLockWaiting;
 
     /// <summary>
-    /// How long the user may be inactive before the vault locks itself. Nothing checks the
-    /// stored setting yet, so a value that is not positive falls back to the default instead of
-    /// locking at once or never.
+    /// How long the user may be inactive before the vault locks itself. A stored value outside
+    /// the allowed range falls back to the default instead of locking at once or hardly ever.
     /// </summary>
-    public TimeSpan AutoLockAfter => TimeSpan.FromMinutes(
-        _vault.Content.Settings.AutoLockMinutes is > 0 and var minutes ? minutes : VaultSettings.DefaultAutoLockMinutes);
+    public TimeSpan AutoLockAfter => TimeSpan.FromMinutes(_vault.Content.Settings.AutoLockMinutesOrDefault());
 
     /// <summary>Why the automatic lock waits, in words.</summary>
     public string AutoLockWaitingText => string.Format(
@@ -194,7 +217,8 @@ public sealed partial class VaultViewModel : ViewModelBase, IDisposable
 
     /// <summary>Whether no form or question is open, so the lists and buttons can be used.</summary>
     public bool IsIdle =>
-        ProjectEditor is null && EntryEditor is null && !IsConfirmingProjectDelete && !IsConfirmingEntryDelete && !IsConfirmingDiscard;
+        ProjectEditor is null && EntryEditor is null && SettingsEditor is null
+        && !IsConfirmingProjectDelete && !IsConfirmingEntryDelete && !IsConfirmingDiscard;
 
     /// <summary>Whether the vault has any projects.</summary>
     public bool HasProjects => Projects.Count > 0;
@@ -209,10 +233,10 @@ public sealed partial class VaultViewModel : ViewModelBase, IDisposable
     public bool ShowNoMatches => IsSearching && Entries.Count == 0;
 
     /// <summary>Whether the details of the selected entry are shown.</summary>
-    public bool ShowEntryDetails => EntryEditor is null && SelectedEntry is not null;
+    public bool ShowEntryDetails => EntryEditor is null && SettingsEditor is null && SelectedEntry is not null;
 
     /// <summary>Whether to say that an entry can be selected.</summary>
-    public bool ShowSelectEntry => EntryEditor is null && SelectedEntry is null && Entries.Count > 0;
+    public bool ShowSelectEntry => EntryEditor is null && SettingsEditor is null && SelectedEntry is null && Entries.Count > 0;
 
     /// <summary>The question asked before deleting the selected project.</summary>
     public string ProjectDeleteQuestion => SelectedProject is null
@@ -309,6 +333,13 @@ public sealed partial class VaultViewModel : ViewModelBase, IDisposable
     partial void OnProjectEditorChanged(ProjectEditorViewModel? value) => OnStateChanged();
 
     partial void OnEntryEditorChanged(EntryEditorViewModel? value)
+    {
+        OnPropertyChanged(nameof(ShowEntryDetails));
+        OnPropertyChanged(nameof(ShowSelectEntry));
+        OnStateChanged();
+    }
+
+    partial void OnSettingsEditorChanged(SettingsEditorViewModel? value)
     {
         OnPropertyChanged(nameof(ShowEntryDetails));
         OnPropertyChanged(nameof(ShowSelectEntry));
@@ -465,30 +496,68 @@ public sealed partial class VaultViewModel : ViewModelBase, IDisposable
             return;
         }
 
-        var seconds = ClipboardClearSeconds;
+        // A stored value outside the allowed range falls back to the default instead of
+        // clearing at once or leaving the value for hours.
+        var seconds = _vault.Content.Settings.ClipboardClearSecondsOrDefault();
         if (await _clipboard.CopyAsync(value, TimeSpan.FromSeconds(seconds)))
         {
-            ClipboardMessage = string.Format(CultureInfo.CurrentCulture, CompositeFormat.Parse(Strings.Clipboard_Copied), seconds);
+            _copiedClearSeconds = seconds;
+            SetClipboardState(ClipboardState.Copied);
             ShowClipboardNote = true;
         }
         else
         {
-            ClipboardMessage = Strings.Clipboard_CopyFailed;
+            SetClipboardState(ClipboardState.CopyFailed);
         }
     }
 
-    /// <summary>
-    /// Seconds before a copied value is cleared. Nothing checks the stored setting yet, so a value
-    /// that is not positive falls back to the default instead of clearing at once or never.
-    /// </summary>
-    private int ClipboardClearSeconds =>
-        _vault.Content.Settings.ClipboardClearSeconds is > 0 and var seconds ? seconds : VaultSettings.DefaultClipboardClearSeconds;
-
     private void OnClipboardCleared(object? sender, bool removed)
     {
-        ClipboardMessage = removed ? Strings.Clipboard_Cleared : null;
+        SetClipboardState(removed ? ClipboardState.Cleared : ClipboardState.None);
         ShowClipboardNote = false;
     }
+
+    private void SetClipboardState(ClipboardState state)
+    {
+        _clipboardState = state;
+        OnPropertyChanged(nameof(ClipboardMessage));
+        OnPropertyChanged(nameof(HasClipboardMessage));
+    }
+
+    // ----- Settings -----
+
+    [RelayCommand(CanExecute = nameof(CanStart))]
+    private void OpenSettings() => SettingsEditor = new SettingsEditorViewModel(_vault.Content.Settings, SaveSettings, CloseForms);
+
+    /// <summary>
+    /// Saves changed times into the vault, which is written at once like every other change, and
+    /// switches the language if another one was chosen. The language is not part of the vault:
+    /// the main window remembers it on this computer. So changing only the language does not
+    /// write the vault file.
+    /// </summary>
+    private void SaveSettings(SettingsEditorViewModel editor)
+    {
+        var settings = _vault.Content.Settings;
+        if (editor.AutoLockMinutes != settings.AutoLockMinutes || editor.ClipboardClearSeconds != settings.ClipboardClearSeconds)
+        {
+            editor.ApplyTo(settings);
+            TrySave();
+        }
+
+        SettingsEditor = null;
+        OnPropertyChanged(nameof(AutoLockAfter));
+        OnPropertyChanged(nameof(AutoLockWaitingText));
+
+        var language = editor.SelectedLanguage.Culture;
+        LanguageNotRemembered = !Equals(language, UiLanguage.Current) && !_navigator.ChangeLanguage(language);
+    }
+
+    /// <summary>
+    /// Called by the main window after the user interface language changed, before the page is
+    /// drawn again. Texts built from codes follow the new language by themselves; a message
+    /// about an earlier "Save as" attempt is dropped rather than shown in the old language.
+    /// </summary>
+    public void OnLanguageChanged() => SaveAsError = null;
 
     // ----- Saving, locking, closing -----
 
@@ -635,6 +704,7 @@ public sealed partial class VaultViewModel : ViewModelBase, IDisposable
     {
         ProjectEditor = null;
         EntryEditor = null;
+        SettingsEditor = null;
     }
 
     private void OnStateChanged()
@@ -651,6 +721,7 @@ public sealed partial class VaultViewModel : ViewModelBase, IDisposable
         NewEntryCommand.NotifyCanExecuteChanged();
         EditEntryCommand.NotifyCanExecuteChanged();
         DeleteEntryCommand.NotifyCanExecuteChanged();
+        OpenSettingsCommand.NotifyCanExecuteChanged();
         RetrySaveCommand.NotifyCanExecuteChanged();
         SaveAsCommand.NotifyCanExecuteChanged();
         ReloadCommand.NotifyCanExecuteChanged();

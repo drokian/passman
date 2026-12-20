@@ -23,7 +23,8 @@ public partial class App : Application
         {
             var window = new MainWindow();
             var clipboard = new ClipboardGuard(new AvaloniaClipboardService(window));
-            var viewModel = new MainWindowViewModel(new AvaloniaFileDialogService(window), clipboard);
+            var viewModel = new MainWindowViewModel(
+                new AvaloniaFileDialogService(window), clipboard, preferences: PreferencesStore.ForCurrentUser());
             window.DataContext = viewModel;
             desktop.MainWindow = window;
 
