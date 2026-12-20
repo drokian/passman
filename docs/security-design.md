@@ -288,6 +288,10 @@ The new file has the same header as the old one, so the same master password ope
 5. Only after the file is written, switch to the new key in memory and zero the old one. If the save fails, the vault stays on the old password, both on disk and in memory.
 6. Delete `vault.passman.bak`, which the old password opens ([section 4](#4-two-keys-instead-of-one)). The next save creates a new backup. If the delete fails, the password change still counts as done.
 
+The new password uses the same KDF and parameters as before. If an old vault is below today's minimum for new vaults ([section 3](#3-from-master-password-to-key)), the app uses the current default instead.
+
+Deriving the keys takes a moment, so the app does it in the background. Until it is done, the vault cannot be locked or the window closed: an automatic lock or a close waits for the result. Locking halfway could leave a new key in the memory of a vault that looks locked.
+
 Why so careful? If the power fails halfway through writing, you must be left with either the old vault or the new one, **never a half-written file**. A corrupted vault with no backup means losing every password in it.
 
 ## 8. Pluggable algorithms and the Lab

@@ -359,4 +359,43 @@
     <value>Türkçe</value>
     <comment>The language's own name: the same in every language.</comment>
   </data>
+  <data name="ChangePassword_Section" xml:space="preserve">
+    <value>Master password</value>
+  </data>
+  <data name="ChangePassword_Open" xml:space="preserve">
+    <value>Change master password…</value>
+  </data>
+  <data name="ChangePassword_Heading" xml:space="preserve">
+    <value>Change the master password</value>
+  </data>
+  <data name="ChangePassword_Current" xml:space="preserve">
+    <value>Current master password</value>
+  </data>
+  <data name="ChangePassword_New" xml:space="preserve">
+    <value>New master password</value>
+  </data>
+  <data name="ChangePassword_NewConfirmation" xml:space="preserve">
+    <value>Repeat the new master password</value>
+  </data>
+  <data name="ChangePassword_OldCopies" xml:space="preserve">
+    <value>Copies of the vault file you made earlier still open with the old password. Passman deletes only its own backup (.bak).</value>
+  </data>
+  <data name="ChangePassword_Button" xml:space="preserve">
+    <value>Change password</value>
+  </data>
+  <data name="ChangePassword_Busy" xml:space="preserve">
+    <value>Changing the password…</value>
+  </data>
+  <data name="ChangePassword_Done" xml:space="preserve">
+    <value>The master password was changed. Use the new one from now on.</value>
+  </data>
+  <data name="ChangePassword_WrongCurrent" xml:space="preserve">
+    <value>The current master password is wrong. Nothing was changed.</value>
+  </data>
+  <data name="ChangePassword_ChangedOnDisk" xml:space="preserve">
+    <value>The password was not changed: another program changed the vault file after you opened it. Lock the vault, open it again and retry.</value>
+  </data>
+  <data name="ChangePassword_WriteFailed" xml:space="preserve">
+    <value>The password was not changed: the vault file could not be written. The current password still opens the vault.</value>
+  </data>
 </root>

@@ -290,6 +290,10 @@ Diğer seçenek **Diskteki sürümü yeniden yükle**dir: kaydedilmemiş değiş
 5. Bellekteki anahtarı ancak dosya yazıldıktan sonra yenisiyle değiştir ve eskisini sıfırla. Kaydetme başarısız olursa kasa hem diskte hem bellekte eski parolada kalır.
 6. Eski parolanın açtığı `vault.passman.bak` dosyasını sil ([bölüm 4](#4-bir-yerine-iki-anahtar)). Sonraki kayıt yeni bir yedek oluşturur. Silme başarısız olsa da parola değişikliği tamamlanmış sayılır.
 
+Yeni parola, öncekiyle aynı KDF'yi ve parametreleri kullanır. Eski bir kasa, yeni kasalar için bugün geçerli olan alt sınırın altındaysa ([bölüm 3](#3-ana-paroladan-anahtara)) uygulama bunların yerine güncel varsayılanı kullanır.
+
+Anahtarları türetmek biraz sürer, bu yüzden uygulama bunu arka planda yapar. İşlem bitene kadar kasa kilitlenemez ve pencere kapatılamaz: otomatik kilitlenme veya kapatma, sonucu bekler. Yarıda kilitlemek, kilitli görünen bir kasanın belleğinde yeni bir anahtar bırakabilirdi.
+
 Neden bu kadar dikkat? Yazma ortasında elektrik kesilirse elinizde ya eski kasa ya da yeni kasa kalmalı, **asla yarım yazılmış bir dosya değil**. Yedeği olmayan bozuk bir kasa, içindeki tüm parolaları kaybetmek demektir.
 
 ## 8. Değiştirilebilir algoritmalar ve Lab

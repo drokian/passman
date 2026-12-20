@@ -359,4 +359,43 @@
     <value>Türkçe</value>
     <comment>The language's own name: the same in every language.</comment>
   </data>
+  <data name="ChangePassword_Section" xml:space="preserve">
+    <value>Ana parola</value>
+  </data>
+  <data name="ChangePassword_Open" xml:space="preserve">
+    <value>Ana parolayı değiştir…</value>
+  </data>
+  <data name="ChangePassword_Heading" xml:space="preserve">
+    <value>Ana parolayı değiştir</value>
+  </data>
+  <data name="ChangePassword_Current" xml:space="preserve">
+    <value>Mevcut ana parola</value>
+  </data>
+  <data name="ChangePassword_New" xml:space="preserve">
+    <value>Yeni ana parola</value>
+  </data>
+  <data name="ChangePassword_NewConfirmation" xml:space="preserve">
+    <value>Yeni ana parolayı tekrar girin</value>
+  </data>
+  <data name="ChangePassword_OldCopies" xml:space="preserve">
+    <value>Kasa dosyasının daha önce aldığınız kopyaları eski parolayla açılmaya devam eder. Passman yalnızca kendi yedeğini (.bak) siler.</value>
+  </data>
+  <data name="ChangePassword_Button" xml:space="preserve">
+    <value>Parolayı değiştir</value>
+  </data>
+  <data name="ChangePassword_Busy" xml:space="preserve">
+    <value>Parola değiştiriliyor…</value>
+  </data>
+  <data name="ChangePassword_Done" xml:space="preserve">
+    <value>Ana parola değiştirildi. Bundan sonra yeni parolayı kullanın.</value>
+  </data>
+  <data name="ChangePassword_WrongCurrent" xml:space="preserve">
+    <value>Mevcut ana parola yanlış. Hiçbir şey değiştirilmedi.</value>
+  </data>
+  <data name="ChangePassword_ChangedOnDisk" xml:space="preserve">
+    <value>Parola değiştirilmedi: kasa dosyasını siz açtıktan sonra başka bir program değiştirdi. Kasayı kilitleyip yeniden açın ve tekrar deneyin.</value>
+  </data>
+  <data name="ChangePassword_WriteFailed" xml:space="preserve">
+    <value>Parola değiştirilmedi: kasa dosyası yazılamadı. Kasa hâlâ mevcut parolayla açılıyor.</value>
+  </data>
 </root>
