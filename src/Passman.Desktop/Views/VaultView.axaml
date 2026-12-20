@@ -278,7 +278,17 @@
                   <TextBlock Text="{Binding SecretLabel}" />
                   <TextBox Text="{Binding Secret}" PasswordChar="●" RevealPassword="{Binding IsSecretRevealed}"
                            AcceptsReturn="{Binding IsNote}" TextWrapping="Wrap" />
-                  <CheckBox Content="{x:Static res:Strings.Common_Show}" IsChecked="{Binding IsSecretRevealed}" />
+                  <StackPanel Orientation="Horizontal" Spacing="12">
+                    <CheckBox Content="{x:Static res:Strings.Common_Show}" IsChecked="{Binding IsSecretRevealed}" />
+                    <Button Content="{x:Static res:Strings.Generator_Open}" Command="{Binding OpenGeneratorCommand}" IsVisible="{Binding CanOpenGenerator}" />
+                  </StackPanel>
+                  <ContentControl Content="{Binding Generator}" IsVisible="{Binding Generator, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <ContentControl.ContentTemplate>
+                      <DataTemplate x:DataType="vm:PasswordGeneratorViewModel">
+                        <views:PasswordGeneratorView />
+                      </DataTemplate>
+                    </ContentControl.ContentTemplate>
+                  </ContentControl>
                   <TextBlock Text="{x:Static res:Strings.Entry_Url}" />
                   <TextBox Text="{Binding Url}" />
                   <TextBlock Text="{x:Static res:Strings.Entry_Notes}" />

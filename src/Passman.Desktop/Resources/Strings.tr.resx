@@ -398,4 +398,55 @@
   <data name="ChangePassword_WriteFailed" xml:space="preserve">
     <value>Parola değiştirilmedi: kasa dosyası yazılamadı. Kasa hâlâ mevcut parolayla açılıyor.</value>
   </data>
+  <data name="Generator_Open" xml:space="preserve">
+    <value>Üret…</value>
+  </data>
+  <data name="Generator_Heading" xml:space="preserve">
+    <value>Parola üret</value>
+  </data>
+  <data name="Generator_Characters" xml:space="preserve">
+    <value>Rastgele karakterler</value>
+  </data>
+  <data name="Generator_Words" xml:space="preserve">
+    <value>Rastgele kelimeler</value>
+  </data>
+  <data name="Generator_Length" xml:space="preserve">
+    <value>Karakter sayısı</value>
+  </data>
+  <data name="Generator_ExcludeLookAlikes" xml:space="preserve">
+    <value>Birbirine benzeyen karakterleri kullanma (l 1 I O 0)</value>
+  </data>
+  <data name="Generator_WordCount" xml:space="preserve">
+    <value>Kelime sayısı</value>
+  </data>
+  <data name="Generator_Separator" xml:space="preserve">
+    <value>Kelimelerin arasında</value>
+  </data>
+  <data name="Generator_SeparatorSpace" xml:space="preserve">
+    <value>Boşluk</value>
+  </data>
+  <data name="Generator_SeparatorHyphen" xml:space="preserve">
+    <value>Tire (-)</value>
+  </data>
+  <data name="Generator_SeparatorPeriod" xml:space="preserve">
+    <value>Nokta (.)</value>
+  </data>
+  <data name="Generator_SeparatorUnderscore" xml:space="preserve">
+    <value>Alt çizgi (_)</value>
+  </data>
+  <data name="Generator_NoSets" xml:space="preserve">
+    <value>En az bir karakter türü seçin.</value>
+  </data>
+  <data name="Generator_CharactersExplained" xml:space="preserve">
+    <value>Her biri {1} karakter arasından rastgele seçilmiş {0} karakter: yaklaşık {2:F0} bit. Her ek bit saldırganın işini ikiye katlar.</value>
+  </data>
+  <data name="Generator_WordsExplained" xml:space="preserve">
+    <value>Her biri {1} kelimelik bir listeden rastgele seçilmiş {0} kelime: yaklaşık {2:F0} bit. Her ek bit saldırganın işini ikiye katlar.</value>
+  </data>
+  <data name="Generator_Use" xml:space="preserve">
+    <value>Kullan</value>
+  </data>
+  <data name="Generator_Again" xml:space="preserve">
+    <value>Yeniden üret</value>
+  </data>
 </root>
