@@ -38,16 +38,25 @@ jobs:
       - name: Test
         run: dotnet test --no-build --configuration Release --verbosity normal
 
+  package:
+    # The release packages are built and started on every PR, so that they cannot break unnoticed.
+    name: Release packages
+    uses: ./.github/workflows/package.yml
+
   ci-ok:
     # Select this job as the single required check in branch protection.
     name: CI result
     if: always()
-    needs: [build]
+    needs: [build, package]
     runs-on: ubuntu-latest
     steps:
       - name: Check all jobs succeeded
         run: |
           if [ "${{ needs.build.result }}" != "success" ]; then
             echo "Build or tests failed."
+            exit 1
+          fi
+          if [ "${{ needs.package.result }}" != "success" ]; then
+            echo "Building or starting a release package failed."
             exit 1
           fi

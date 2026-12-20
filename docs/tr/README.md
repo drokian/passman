@@ -41,6 +41,7 @@ dotnet publish src/Passman.Desktop -r win-x64
 
 Paketler ücretli bir sertifikayla imzalanmaz; bu yüzden indirdiğiniz bir paketi başlatırken işletim sistemi sizi uyarabilir. Yalnızca paket bu deponun GitHub Releases sayfasından geldiyse devam edin:
 
+- **Önce dosyayı doğrulayın:** SHA-256 özeti, aynı sürüm sayfasındaki `SHA256SUMS.txt` içinde yazanla aynı olmalıdır. Windows PowerShell'de `Get-FileHash <dosya>`, Linux'ta `sha256sum <dosya>`, macOS'ta `shasum -a 256 <dosya>` kullanın. Bu, bozuk inen dosyaları yakalar; dosyayı kimin hazırladığını kanıtlamaz.
 - **Windows** ("Windows kişisel bilgisayarınızı korudu"): **Ek bilgi**'yi, ardından **Yine de çalıştır**'ı seçin.
 - **macOS:** Uygulamayı bir kez açmayı deneyin, ardından **Sistem Ayarları → Gizlilik ve Güvenlik** altında **Yine de Aç**'ı seçin.
 

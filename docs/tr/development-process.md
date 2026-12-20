@@ -77,6 +77,13 @@ Deponun kökündeki tek satırlık `VERSION` dosyası (`0.1.0`) sürümün tek k
 | `test`'e push (birleştirme) | `vX.Y.Z-rc.N` etiketi (N = o sürümün mevcut rc etiketleri + 1) ve GitHub pre-release |
 | `release`'e push (birleştirme) | `vX.Y.Z` etiketi ve GitHub Release |
 
+Ondan önce `Package` iş akışı (`.github/workflows/package.yml`) her platformun paketini o platformda üretir, arşivi açar ve uygulamayı oradan başlatır. Biri başarısız olursa etiket de sürüm de oluşmaz. Sürüme şu dosyalar eklenir:
+
+- `Passman-<sürüm>-win-x64.zip`, `Passman-<sürüm>-linux-x64.tar.gz` ve `Passman-<sürüm>-osx-arm64.tar.gz`
+- Bunların SHA-256 özetlerini içeren `SHA256SUMS.txt`
+
+Depoya yalnızca etiketi ve sürümü oluşturan son iş yazabilir; paketleri üreten işler yalnızca okuyabilir. CI aynı `Package` iş akışını her PR'da çalıştırır ve paketleri 7 gün boyunca o çalışmanın artifact'i olarak saklar.
+
 Etiketler elle konmaz. Sürüm notları PR başlıklarından üretilir (`.github/release.yml`). Aktarım PR'larının kendisi `Promotion label` iş akışıyla `promotion` etiketi alır ve notlara girmez.
 
 ### Dal kuralı denetimi
@@ -94,7 +101,7 @@ GitHub ruleset'leri "bu dal yalnızca şu daldan PR alır" kuralını sunmaz; bu
 ## Pull Request kuralları
 
 - Her değişiklik bir PR ile gelir; `main`, `test` ve `release` dallarına doğrudan push yapılmaz.
-- CI (Windows, macOS ve Linux üzerinde derleme ve test) başarılı olmalıdır.
+- CI (Windows, macOS ve Linux üzerinde derleme, test ve sürüm paketleri) başarılı olmalıdır.
 - Her PR açıklamasında adım adım bir "Nasıl test edilir" bölümü bulunur (`.github/pull_request_template.md`).
 - `main → test` PR'ı: başlık `Promote to test: X.Y.Z`; açıklamada içerdiği PR'ların listesi ve sürüm adayında denenecekler.
 - `test → release` PR'ı: başlık `Release X.Y.Z`; açıklamada sürüm notları taslağı ve sürüm adayında yapılan kontroller.

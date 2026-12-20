@@ -53,7 +53,7 @@ tests/Passman.Desktop.Tests/ xUnit tests for the desktop app (view models, local
 licenses/                    license texts of shipped packages that do not contain their own (never edit)
 docs/                        English docs; docs/tr/ holds Turkish translations
 VERSION                      the version (single source)
-.github/                     CI (build+test on 3 OSes, "CI result" gate), branch-policy, Tag, CodeQL, Dependabot, templates
+.github/                     CI (build+test and release packages on 3 OSes, "CI result" gate), Package (reusable, called by CI and Tag), branch-policy, Tag, CodeQL, Dependabot, templates
 ```
 
 ## Decisions already made

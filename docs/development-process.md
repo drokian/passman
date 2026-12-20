@@ -77,6 +77,13 @@ The `Tag` workflow (`.github/workflows/tag.yml`) runs after every merge:
 | Push (merge) into `test` | Tag `vX.Y.Z-rc.N` (N = existing rc tags of that version + 1) and a GitHub pre-release |
 | Push (merge) into `release` | Tag `vX.Y.Z` and a GitHub Release |
 
+Before that, the `Package` workflow (`.github/workflows/package.yml`) builds the package of each platform on that platform, unpacks it and starts the app from it. If one of them fails, nothing is tagged or published. The release gets these files:
+
+- `Passman-<version>-win-x64.zip`, `Passman-<version>-linux-x64.tar.gz` and `Passman-<version>-osx-arm64.tar.gz`
+- `SHA256SUMS.txt` with their SHA-256 checksums
+
+Only the last job, which tags and publishes, may write to the repository; the jobs that build the packages can only read it. CI runs the same `Package` workflow on every PR and keeps the packages for 7 days as artifacts of the run.
+
 Tags are never created by hand. Release notes are generated from PR titles (`.github/release.yml`). The promotion PRs themselves get the `promotion` label from the `Promotion label` workflow and are left out of the notes.
 
 ### Branch policy check
@@ -94,7 +101,7 @@ GitHub rulesets cannot say "this branch accepts PRs only from that branch", so t
 ## Pull request rules
 
 - Every change arrives through a PR; nobody pushes directly to `main`, `test` or `release`.
-- CI (build and test on Windows, macOS and Linux) must pass.
+- CI (build, test and release packages on Windows, macOS and Linux) must pass.
 - Every PR description has a step-by-step "How to test" section (`.github/pull_request_template.md`).
 - `main → test` PR: title `Promote to test: X.Y.Z`; the description lists the included PRs and what to try in the release candidate.
 - `test → release` PR: title `Release X.Y.Z`; the description has draft release notes and what was checked in the release candidate.
