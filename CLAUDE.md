@@ -13,7 +13,7 @@ Target: a desktop app for Windows, macOS and Linux.
 
 ## Non-negotiable rules
 
-1. **No network access, ever.** No `System.Net.*`, no HTTP clients, no telemetry, no update checks, no dependency that phones home. `tests/Passman.Core.Tests/PassmanInfoTests.cs` guards this for `Passman.Core`, `tests/Passman.Desktop.Tests/NetworkGuardTests.cs` for the desktop app and everything it ships (a few Avalonia parts are reviewed exceptions: XAML previewer on 127.0.0.1, D-Bus on Linux); extend the guard to every new assembly. Avalonia's build-time telemetry (`Avalonia.BuildServices`) is excluded with `ExcludeAssets="all"` in every project that gets Avalonia (`TelemetryGuardTests`).
+1. **No network access, ever.** No `System.Net.*`, no HTTP clients, no telemetry, no update checks, no dependency that phones home. `tests/Passman.Core.Tests/PassmanInfoTests.cs` guards this for `Passman.Core`, `tests/Passman.Desktop.Tests/NetworkGuardTests.cs` for the desktop app and everything it ships (a few Avalonia parts are reviewed exceptions: XAML previewer on 127.0.0.1, D-Bus on Linux); extend the guard to every new assembly. Release packages also contain the whole .NET runtime, including its `System.Net.*` files; the guard does not cover those (`docs/security-design.md`, section 10). Avalonia's build-time telemetry (`Avalonia.BuildServices`) is excluded with `ExcludeAssets="all"` in every project that gets Avalonia (`TelemetryGuardTests`).
 2. **Never push to `main`, `test` or `release`.** Always work on a branch (`feature/*`, `fix/*`, `docs/*`, `chore/*`) and open a PR against `main` (squash). Code flows one way only: `main` → `test` → `release`, through PRs with merge commits; fixes go into `main` first. Never create tags by hand. Details: `docs/development-process.md`.
 3. **Do not roll your own crypto for real vaults.** Use .NET built-ins (`AesGcm`, `Rfc2898DeriveBytes.Pbkdf2`, `RandomNumberGenerator`, `CryptographicOperations.FixedTimeEquals` / `ZeroMemory`) or a vetted Argon2id package. Self-designed algorithms live only in the experimental "Lab" area and can never be selected for a real vault.
 4. **New dependencies need justification.** Every package is attack surface. Ask the owner before adding one. Versions go only in `Directory.Packages.props`; commit the updated `packages.lock.json` files.
@@ -32,6 +32,8 @@ dotnet test
 
 After changing a package version: `dotnet restore --force-evaluate` and commit the lock files (CI restores in locked mode).
 
+Release package for one platform, into `artifacts/`: `dotnet publish src/Passman.Desktop -r win-x64` (or `linux-x64`, `osx-arm64`). It fails when a shipped package has no license text; see `src/Passman.Desktop/Packaging/Packaging.targets` and `licenses/`. When updating Avalonia, MicroCom, Tmds.DBus or Konscious, refresh their texts in `licenses/` and the table in `THIRD-PARTY-NOTICES.md`.
+
 ### WSL notes
 
 - Install the SDK on Ubuntu: `sudo apt-get update && sudo apt-get install -y dotnet-sdk-10.0` (`global.json` requires 10.0.100+, `rollForward: latestFeature`).
@@ -48,6 +50,7 @@ src/Passman.Core/            UI-independent core library (vault, crypto, passwor
 src/Passman.Desktop/         Avalonia desktop app (MVVM with CommunityToolkit.Mvvm, texts in Resources/Strings*.resx)
 tests/Passman.Core.Tests/    xUnit tests for the core
 tests/Passman.Desktop.Tests/ xUnit tests for the desktop app (view models, localization, network and telemetry guards)
+licenses/                    license texts of shipped packages that do not contain their own (never edit)
 docs/                        English docs; docs/tr/ holds Turkish translations
 VERSION                      the version (single source)
 .github/                     CI (build+test on 3 OSes, "CI result" gate), branch-policy, Tag, CodeQL, Dependabot, templates

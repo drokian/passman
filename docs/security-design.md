@@ -359,6 +359,8 @@ Passman makes **no network connections**: no sync, no update checks, no telemetr
 - **No server to breach.** There is no Passman server holding millions of vaults, so there is nothing to steal in bulk.
 - **Easy to verify.** "No network" is a simple, checkable promise. Tests verify that Passman assemblies do not reference networking libraries, and anyone can confirm it with a firewall.
 
+You will still find files such as `System.Net.Http.dll` in a release package. They belong to the .NET runtime, which is included whole so that you do not have to install it; being there does not mean being used. What the tests check is every other .NET library in the app: none may reference the networking libraries, except for a few reviewed parts of Avalonia that only talk to your own computer (the design preview for developers and, on Linux, the desktop's message bus).
+
 The trade-offs, accepted on purpose:
 
 - **Backups are your job.** Copy your `.passman` file to a USB drive or another disk regularly. It is encrypted, so the copy is as safe as the original.

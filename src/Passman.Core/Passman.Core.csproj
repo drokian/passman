@@ -2,6 +2,9 @@
 
   <PropertyGroup>
     <Description>Passman core library: vault model, cryptography and password tools. Independent of the UI.</Description>
+    <!-- The platforms with a release package. Listed here and in Passman.Desktop, because the lock files
+         must cover them (see src/Passman.Desktop/Packaging/Packaging.targets). -->
+    <RuntimeIdentifiers>win-x64;linux-x64;osx-arm64</RuntimeIdentifiers>
   </PropertyGroup>
 
   <ItemGroup>

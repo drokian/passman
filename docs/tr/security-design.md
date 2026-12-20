@@ -361,6 +361,8 @@ Passman **hiçbir ağ bağlantısı kurmaz**: eşitleme yok, güncelleme kontrol
 - **Ele geçirilecek sunucu yok.** Milyonlarca kasayı tutan bir Passman sunucusu yoktur, dolayısıyla toplu çalınacak bir şey de yoktur.
 - **Doğrulaması kolay.** "Ağ yok" basit ve kontrol edilebilir bir sözdür. Testler, Passman derlemelerinin ağ kütüphanelerine referans vermediğini doğrular ve herkes bunu bir güvenlik duvarıyla teyit edebilir.
 
+Sürüm paketinde yine de `System.Net.Http.dll` gibi dosyalar görürsünüz. Bunlar .NET çalışma ortamına aittir; ayrıca kurmanız gerekmesin diye çalışma ortamı pakete bütün olarak eklenir. Dosyaların orada bulunması kullanıldıkları anlamına gelmez. Testlerin denetlediği, uygulamadaki diğer bütün .NET kütüphaneleridir: Hiçbiri ağ kütüphanelerine referans veremez. Tek istisna, Avalonia'nın incelenmiş ve yalnızca kendi bilgisayarınızla konuşan birkaç parçasıdır (geliştiriciler için tasarım önizlemesi ve Linux'ta masaüstünün mesaj veri yolu).
+
 Bilerek kabul edilen bedeller:
 
 - **Yedekleme sizin işiniz.** `.passman` dosyanızı düzenli olarak bir USB belleğe veya başka bir diske kopyalayın. Dosya şifreli olduğu için kopyası da asıl dosya kadar güvenlidir.
