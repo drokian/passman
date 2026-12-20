@@ -77,6 +77,19 @@ public partial class App : Application
                 },
                 TimeSpan.FromSeconds(5));
 
+            // Windows also says when the computer locks or goes to sleep; Linux and macOS are
+            // covered by the idle time above (docs/security-design.md, section 9).
+            if (OperatingSystem.IsWindows())
+            {
+                window.Opened += (_, _) =>
+                {
+                    if (OperatingSystem.IsWindows())
+                    {
+                        WindowsSessionWatcher.Watch(window, viewModel.LockWithComputer);
+                    }
+                };
+            }
+
             // Lock an open vault when the app closes: the key is zeroed, not left to the OS.
             desktop.Exit += (_, _) => viewModel.Dispose();
         }

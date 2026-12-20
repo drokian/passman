@@ -105,6 +105,12 @@ public sealed partial class MainWindowViewModel : ViewModelBase, INavigator, IDi
         return false;
     }
 
+    /// <summary>
+    /// Called when the computer locks, switches to another user or goes to sleep. Locks an open
+    /// vault at once, however short the user has been inactive.
+    /// </summary>
+    public void LockWithComputer() => (CurrentPage as VaultViewModel)?.AutoLock(computerLocked: true);
+
     /// <inheritdoc />
     public bool ChangeLanguage(CultureInfo language)
     {

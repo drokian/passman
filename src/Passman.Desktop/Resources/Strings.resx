@@ -524,4 +524,7 @@
   <data name="Tip_Limits_Text" xml:space="preserve">
     <value>Malware on your computer can watch your keyboard and screen while the vault is open, and no password manager can stop that. Keep your system up to date, run only programs you trust, and lock the vault when you leave the computer.</value>
   </data>
+  <data name="AutoLock_WaitingComputer" xml:space="preserve">
+    <value>The computer was locked or went to sleep, but Passman did not lock itself, because your last change is not saved. Save it with one of the options above, or lock and discard it.</value>
+  </data>
 </root>

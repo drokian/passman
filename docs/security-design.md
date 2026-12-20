@@ -54,7 +54,7 @@ A *threat model* answers two questions honestly: who are we defending against, a
 | Someone modifies the file (to corrupt it, or to plant data) | AES-GCM detects any change to any byte, including the unencrypted header. A modified file refuses to open. |
 | Another user account on the same computer reads the file | The vault file is created with owner-only permissions (`0600` on Linux and macOS, the user's profile folder on Windows). |
 | A secret leaks through the network | Passman has no network code at all (see [section 10](#10-why-there-is-no-network-access)). |
-| Someone sits down at your unlocked computer later | Passman locks itself after a period of inactivity and clears the clipboard after copying. |
+| Someone sits down at your unlocked computer later | Passman locks itself after a period of inactivity (on Windows also when the computer locks or sleeps) and clears the clipboard after copying. |
 
 ### What Passman cannot protect against
 
@@ -339,9 +339,11 @@ An honest limitation: .NET `string` objects cannot be erased, and UI text boxes 
 - Secrets are masked by default; revealing one is a deliberate action. The mask has a fixed length, so it does not show how long a secret is.
 - A new custom field starts as secret. Forgetting to show a port number is harmless; forgetting to hide a token would leave it readable on the screen and searchable.
 - Search never looks inside secrets (passwords, API keys, the text of Note entries, secret custom fields). Otherwise anyone at an unlocked screen could find out what a hidden password contains by typing guesses into the search box and watching which entries match.
-- The vault auto-locks after 5 minutes of inactivity (configurable) and can lock when the computer locks or sleeps.
+- The vault auto-locks after 5 minutes of inactivity (configurable).
   - Keyboard and mouse input in the Passman window counts as activity. Locking also clears a copied value from the clipboard and drops an open form, as the Lock button does.
   - Idle time is measured with two clocks, and the vault locks as soon as either says the time is up: a monotonic clock, so setting the computer's clock back does not keep the vault open, and the wall clock, which keeps running while the computer sleeps, so a vault left open before sleeping locks soon after waking up. Input that arrives after the time has run out locks the vault instead of counting as activity, and is ignored.
+  - On Windows the vault also locks at once when the session locks (`Win+L` or the lock screen), when you switch to another user or close a remote desktop session, and when the computer goes to sleep or hibernates. Locking before sleep matters because hibernation writes the memory to the disk. Passman asks Windows to send these events to its window; if Windows refuses, the idle time still applies.
+  - On Linux and macOS only the idle time applies. Linux needs an extra connection to the system's message bus to learn about sleep in time, and macOS has no documented way to learn that the screen was locked. Lock the vault yourself, or choose a short idle time, before you leave such a computer.
   - If changes could not be saved, the vault does not lock itself: nobody is there to agree to losing them. The page says why it stayed open.
 - Passman never writes secrets to logs, crash reports or temporary files, and keeps no "recently viewed" history.
 
