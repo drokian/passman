@@ -5,7 +5,7 @@
 An open-source, fully offline and educational password manager.
 Written in C# on .NET; runs on Windows, macOS and Linux.
 
-> **Status:** The project has just started. There is no release ready for use yet. Do not store your real passwords here for now.
+> **Status:** Early version (0.1). The security design is documented and tested, but Passman has not had an independent security review yet. Keep a backup of your vault file and, for now, keep your most important passwords somewhere else too.
 
 ## Principles
 
