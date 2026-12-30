@@ -2,7 +2,7 @@
 
 [English](../security-design.md) | **Türkçe**
 
-> **Durum:** İncelemeye açık taslak (format sürümü 1). Anahtar türetme fonksiyonları (bölüm 3), AES-256-GCM (bölüm 5), iki anahtar yapısı (bölüm 4), ikili dosya formatı ve yük (bölüm 6) açma ve kaydetme (bölüm 7) ile parola üretici ve güç ölçer (bölüm 11) `Passman.Core` içinde (`Passman.Core.Cryptography`, `Passman.Core.FileFormat`, `Passman.Core.Model`, `Passman.Core.Storage`, `Passman.Core.Passwords`) kodlandı; geri kalanı henüz kodlanmadı. Bu belgedeki değişiklikler de kod gibi pull request ile yapılır.
+> **Durum:** İncelemeye açık taslak (format sürümü 1). Kriptografi (bölüm 3–5), kasa dosya formatı (bölüm 6), açma ve kaydetme (bölüm 7) ile parola üretici ve güç ölçer (bölüm 11) `Passman.Core` içinde; pano, ekran ve oturum korumaları (bölüm 9) masaüstü uygulamasında kodlandı. Henüz kodlanmayanlar: daha güçlü anahtar türetme ayarları ve "ölç" düğmesi (bölüm 3), kasanın ayarlarını yükseltme seçeneği ve Lab (bölüm 8), şifreli dışa aktarma dosyası (bölüm 10). Bu belgedeki değişiklikler de kod gibi pull request ile yapılır.
 
 Bu belge Passman'ın gizli bilgilerinizi nasıl koruduğunu ve her kararın *neden* alındığını anlatır. Bir ders gibi yazıldı: kriptografi bilgisi olmadan okuyup bir parola yöneticisinin nasıl çalıştığını anlayabilmelisiniz.
 
@@ -56,7 +56,7 @@ Bu belgedeki her şey bu resmin bir ayrıntısıdır.
 | Biri dosyayı değiştirir (bozmak veya veri yerleştirmek için) | AES-GCM, şifrelenmemiş başlık dahil herhangi bir bayttaki değişikliği fark eder. Değiştirilmiş dosya açılmaz. |
 | Aynı bilgisayardaki başka bir kullanıcı hesabı dosyayı okur | Kasa dosyası yalnızca sahibinin okuyabileceği izinlerle oluşturulur (Linux ve macOS'ta `0600`, Windows'ta kullanıcının profil klasörü). |
 | Bir gizli bilgi ağ üzerinden sızar | Passman'da hiç ağ kodu yoktur ([bölüm 10](#10-neden-ağ-erişimi-yok)). |
-| Biri daha sonra kilidi açık bilgisayarınıza oturur | Passman belirli bir süre işlem yapılmazsa kendini kilitler ve kopyalamadan sonra panoyu temizler. |
+| Biri daha sonra kilidi açık bilgisayarınıza oturur | Passman belirli bir süre işlem yapılmazsa kendini kilitler (Windows'ta bilgisayar kilitlendiğinde ya da uykuya geçtiğinde de) ve kopyalamadan sonra panoyu temizler. |
 
 ### Passman neye karşı koruyamaz?
 
@@ -99,7 +99,7 @@ Varsayılan parametreler (RFC 9106'nın ikinci önerilen seçeneği):
 | Tuz | 16 rastgele bayt | Her kasa ve her ana parola değişikliğinde yenilenir |
 | Çıktı | 32 bayt | Anahtar şifreleme anahtarı (KEK) |
 
-Uygulama, Ayarlar'da daha güçlü seçenekler ve kasanın sizin bilgisayarınızda ne kadar sürede açıldığını gösteren bir "ölç" düğmesi sunacak. Passman, OWASP'ın alt sınırının (19 MiB, 2 iterasyon, paralellik 1) altındaki parametrelerle kasa oluşturmayı reddeder.
+Yeni kasalar her zaman bu varsayılanları kullanır; uygulamada bunları değiştiren bir ayar henüz yoktur. Ayarlar'da daha güçlü seçenekler ve kasanın sizin bilgisayarınızda ne kadar sürede açıldığını gösteren bir "ölç" düğmesi planlanıyor. Passman, OWASP'ın alt sınırının (19 MiB, 2 iterasyon, paralellik 1) altındaki parametrelerle kasa oluşturmayı reddeder.
 
 **.NET notu:** .NET'te hazır bir Argon2 yoktur. Passman, tamamen C# ile yazılmış (yerel kod içermeyen) `Konscious.Security.Cryptography.Argon2` NuGet paketini kullanır. Kabul edilmeden önce bu uygulamanın resmi RFC 9106 test vektörünü birebir üretmesi gerekir ([bölüm 12](#12-kriptografiyi-test-etmek)). 1.3.1 sürümü 13.12.2026'da RFC 9106 Argon2id vektörüyle denendi ve birebir eşleşti; test paketindeki bilinen cevaplı (known-answer) bir test bunu kalıcı olarak denetler.
 
@@ -302,7 +302,7 @@ Kriptografi eskir. Bugün sorunsuz olan bir algoritmanın on yıl sonra değişt
 
 - Anahtar türetme bir arayüzün arkasındadır (`IKeyDerivationFunction`). Her uygulamanın sayısal bir kimliği vardır; kendi parametre bloğunu okur, yazar ve kendi sınırlarını doğrular.
 - Şifrelerin de kimlikleri vardır; ileride yeni bir şifre aynı şekilde eklenebilir.
-- Başlık, kasanın hangi algoritmaları kullandığını kaydeder. Eski kasalar açılmaya devam eder; Ayarlar "güncel önerilen ayarlara yükselt" seçeneği sunabilir, bu da kasayı yeniden şifreler.
+- Başlık, kasanın hangi algoritmaları kullandığını kaydeder. Eski kasalar açılmaya devam eder. Ayarlar'da, kasayı yeniden şifreleyen bir "güncel önerilen ayarlara yükselt" seçeneği planlanıyor.
 
 ### Lab
 
