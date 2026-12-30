@@ -5,7 +5,8 @@ name: Tag
 #   release -> vX.Y.Z, the final release
 # The packages of all platforms are built and started first (package.yml) and attached to the release
 # with their SHA-256 checksums. If one of them fails, nothing is tagged or published.
-# Release notes are generated from PR titles since the latest final release; .github/release.yml groups them.
+# Release notes: release-notes/X.Y.Z.md when it exists, followed by the list of merged PRs since the latest
+# final release, which GitHub generates (.github/release.yml groups them).
 on:
   push:
     branches: [test, release]
@@ -96,6 +97,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.version.outputs.tag }}
+          VERSION: ${{ needs.version.outputs.version }}
         run: |
           set -euo pipefail
 
@@ -108,7 +110,18 @@ jobs:
           range=()
           [ -n "$prev" ] && range=(--notes-start-tag "$prev")
 
+          # Written notes come first, the generated list follows. All release candidates of a version
+          # share one file; {VERSION} stands for the full version, as in the package names.
+          notes=()
+          file="release-notes/${VERSION%%-rc.*}.md"
+          if [ -f "$file" ]; then
+            sed "s/{VERSION}/$VERSION/g" "$file" > "$RUNNER_TEMP/notes.md"
+            notes=(--notes-file "$RUNNER_TEMP/notes.md")
+          else
+            echo "::warning::$file does not exist; the release gets only the generated notes."
+          fi
+
           git tag "$TAG" "$GITHUB_SHA"
           git push origin "$TAG"
-          gh release create "$TAG" packages/* --verify-tag --title "$TAG" --generate-notes "${range[@]}" "${prerelease[@]}"
+          gh release create "$TAG" packages/* --verify-tag --title "$TAG" "${notes[@]}" --generate-notes "${range[@]}" "${prerelease[@]}"
           echo "Tag: $TAG"

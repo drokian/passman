@@ -52,6 +52,7 @@ tests/Passman.Core.Tests/    xUnit tests for the core
 tests/Passman.Desktop.Tests/ xUnit tests for the desktop app (view models, localization, network and telemetry guards)
 tools/icons/make-icons.cs    draws the app icon into src/Passman.Desktop/Assets (dotnet run tools/icons/make-icons.cs)
 licenses/                    license texts of shipped packages that do not contain their own (never edit)
+release-notes/               X.Y.Z.md: text of the GitHub Release, English then Turkish; tag.yml adds it ({VERSION} is replaced)
 docs/                        English docs; docs/tr/ holds Turkish translations
 VERSION                      the version (single source)
 .github/                     CI (build+test and release packages on 3 OSes, "CI result" gate), Package (reusable, called by CI and Tag), branch-policy, Tag, CodeQL, Dependabot, templates

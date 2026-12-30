@@ -86,7 +86,7 @@ Ondan önce `Package` iş akışı (`.github/workflows/package.yml`) her platfor
 
 Depoya yalnızca etiketi ve sürümü oluşturan son iş yazabilir; paketleri üreten işler yalnızca okuyabilir. CI aynı `Package` iş akışını her PR'da çalıştırır ve paketleri 7 gün boyunca o çalışmanın artifact'i olarak saklar.
 
-Etiketler elle konmaz. Sürüm notları PR başlıklarından üretilir (`.github/release.yml`). Aktarım PR'larının kendisi `Promotion label` iş akışıyla `promotion` etiketi alır ve notlara girmez.
+Etiketler elle konmaz. Sürüm notları `release-notes/<X.Y.Z>.md` dosyasından gelir (önce İngilizce, sonra Türkçe). Bu dosya `main → test` PR'ından önce `main`'de güncellenir. Bir sürümün bütün sürüm adayları aynı dosyayı kullanır; içindeki `{VERSION}` yerine sürümün tamamı yazılır, örneğin `0.23.0-rc.2`. İş akışı altına birleştirilen PR'ların listesini ekler (`.github/release.yml`); dosya yoksa sürümde yalnızca bu liste yer alır. Aktarım PR'larının kendisi `Promotion label` iş akışıyla `promotion` etiketi alır ve notlara girmez.
 
 ### Dal kuralı denetimi
 
