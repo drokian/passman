@@ -86,7 +86,7 @@ Before that, the `Package` workflow (`.github/workflows/package.yml`) builds the
 
 Only the last job, which tags and publishes, may write to the repository; the jobs that build the packages can only read it. CI runs the same `Package` workflow on every PR and keeps the packages for 7 days as artifacts of the run.
 
-Tags are never created by hand. Release notes are generated from PR titles (`.github/release.yml`). The promotion PRs themselves get the `promotion` label from the `Promotion label` workflow and are left out of the notes.
+Tags are never created by hand. Release notes come from `release-notes/<X.Y.Z>.md` (English first, then Turkish), which is updated on `main` before the `main → test` PR. All release candidates of a version share that file, and `{VERSION}` in it becomes the full version, for example `0.23.0-rc.2`. The workflow adds the list of merged PRs below it (`.github/release.yml`); without the file, the release gets only that list. The promotion PRs themselves get the `promotion` label from the `Promotion label` workflow and are left out of the notes.
 
 ### Branch policy check
 
