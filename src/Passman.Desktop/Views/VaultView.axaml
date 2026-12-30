@@ -296,7 +296,7 @@
                     <TextBlock Text="{x:Static res:Strings.Entry_Username}" />
                     <TextBox AutomationProperties.Name="{x:Static res:Strings.Entry_Username}" Text="{Binding Username}" />
                     <TextBlock Text="{Binding SecretLabel}" />
-                    <TextBox AutomationProperties.Name="{Binding SecretLabel}" Text="{Binding Secret}" PasswordChar="●" RevealPassword="{Binding IsSecretRevealed}"
+                    <TextBox AutomationProperties.Name="{Binding SecretLabel}" Text="{Binding Secret}" PasswordChar="{Binding IsSecretRevealed, Converter={x:Static views:SecretMask.FromIsVisible}, FallbackValue=●}"
                              AcceptsReturn="{Binding IsNote}" TextWrapping="Wrap" />
                     <StackPanel Orientation="Horizontal" Spacing="12">
                       <CheckBox Content="{x:Static res:Strings.Common_Show}" IsChecked="{Binding IsSecretRevealed}" />
@@ -324,7 +324,7 @@
                               <TextBox AutomationProperties.Name="{x:Static res:Strings.Field_Name}" Text="{Binding Name}" />
                               <TextBlock Text="{x:Static res:Strings.Field_NameMissing}" IsVisible="{Binding NameMissing}" TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}" />
                               <TextBlock Text="{x:Static res:Strings.Field_Value}" />
-                              <TextBox AutomationProperties.Name="{x:Static res:Strings.Field_Value}" Text="{Binding Value}" PasswordChar="●" RevealPassword="{Binding IsValueVisible}" TextWrapping="Wrap" />
+                              <TextBox AutomationProperties.Name="{x:Static res:Strings.Field_Value}" Text="{Binding Value}" PasswordChar="{Binding IsValueVisible, Converter={x:Static views:SecretMask.FromIsVisible}, FallbackValue=●}" TextWrapping="Wrap" />
                               <WrapPanel ItemSpacing="12" LineSpacing="6">
                                 <CheckBox Content="{x:Static res:Strings.Field_Hide}" IsChecked="{Binding IsSecret}" />
                                 <CheckBox Content="{x:Static res:Strings.Common_Show}" IsChecked="{Binding IsRevealed}" IsVisible="{Binding IsSecret}" />
