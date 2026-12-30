@@ -1,9 +1,11 @@
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
+using Passman.Core;
 using Passman.Desktop.Services;
 using Passman.Desktop.ViewModels;
 using Passman.Desktop.Views;
@@ -14,7 +16,23 @@ namespace Passman.Desktop;
 public partial class App : Application
 {
     /// <inheritdoc />
-    public override void Initialize() => AvaloniaXamlLoader.Load(this);
+    public override void Initialize()
+    {
+        AvaloniaXamlLoader.Load(this);
+        NativeMenu.SetMenu(this, CreateApplicationMenu());
+    }
+
+    /// <summary>
+    /// The menu under the app's name in the macOS menu bar; macOS adds Hide and Quit to it. Other
+    /// systems do not show it.
+    /// </summary>
+    /// <remarks>
+    /// Without a menu of its own the app gets Avalonia's, which starts with "About Avalonia". The
+    /// one item only shows the name and version, so it needs no translation and does nothing.
+    /// </remarks>
+    /// <returns>The menu.</returns>
+    internal static NativeMenu CreateApplicationMenu() =>
+        [new NativeMenuItem($"Passman {PassmanInfo.Version}") { IsEnabled = false }];
 
     /// <inheritdoc />
     public override void OnFrameworkInitializationCompleted()
