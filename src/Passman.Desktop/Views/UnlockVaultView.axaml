@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Passman.Desktop.ViewModels"
              xmlns:res="using:Passman.Desktop.Resources"
+             xmlns:views="using:Passman.Desktop.Views"
              x:Class="Passman.Desktop.Views.UnlockVaultView"
              x:DataType="vm:UnlockVaultViewModel">
   <ScrollViewer>
@@ -11,7 +12,7 @@
       <TextBlock Text="{Binding Path}" TextWrapping="Wrap" Opacity="0.75" />
 
       <TextBlock Text="{x:Static res:Strings.Open_Password}" FontWeight="SemiBold" Margin="0,8,0,0" />
-      <TextBox Text="{Binding Password}" PasswordChar="●" IsEnabled="{Binding !IsBusy}" />
+      <TextBox AutomationProperties.Name="{x:Static res:Strings.Open_Password}" Text="{Binding Password}" PasswordChar="●" IsEnabled="{Binding !IsBusy}" views:InitialFocus.IsEnabled="True" />
       <TextBlock Text="{Binding ErrorMessage}" IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}" TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}" />
 
       <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,8,0,0">

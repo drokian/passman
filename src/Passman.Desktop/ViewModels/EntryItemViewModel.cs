@@ -79,6 +79,10 @@ public sealed partial class EntryItemViewModel(Entry model, Project project, boo
     /// <summary>The custom fields; secret values are masked while hidden.</summary>
     public IReadOnlyList<FieldDisplay> Fields =>
         [.. Model.Fields.Select(f => new FieldDisplay(f.Name, f.IsSecret && !IsSecretRevealed && f.Value.Length > 0 ? Mask : f.Value, f))];
+
+    /// <summary>What a screen reader calls the list row: Avalonia uses the item's text.</summary>
+    /// <returns>The title; never a secret value.</returns>
+    public override string ToString() => Title;
 }
 
 /// <summary>A custom field as shown in the details pane.</summary>
