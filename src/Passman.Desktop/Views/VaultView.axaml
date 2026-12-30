@@ -51,7 +51,7 @@
     </Border>
 
     <!-- Search across all projects -->
-    <TextBox x:Name="SearchBox" DockPanel.Dock="Top" Text="{Binding SearchText}" IsEnabled="{Binding IsIdle}"
+    <TextBox x:Name="SearchBox" AutomationProperties.Name="{x:Static res:Strings.Vault_SearchPlaceholder}" DockPanel.Dock="Top" Text="{Binding SearchText}" IsEnabled="{Binding IsIdle}"
              PlaceholderText="{x:Static res:Strings.Vault_SearchPlaceholder}" Margin="0,0,0,12" HorizontalAlignment="Left" Width="496" />
 
     <Grid ColumnDefinitions="230,16,250,16,*">
@@ -77,10 +77,10 @@
                 <StackPanel Spacing="6">
                   <TextBlock Text="{Binding Heading}" FontWeight="SemiBold" />
                   <TextBlock Text="{x:Static res:Strings.Project_Name}" />
-                  <TextBox Text="{Binding Name}" />
+                  <TextBox AutomationProperties.Name="{x:Static res:Strings.Project_Name}" Text="{Binding Name}" views:InitialFocus.IsEnabled="True" />
                   <TextBlock Text="{x:Static res:Strings.Project_NameMissing}" IsVisible="{Binding NameMissing}" Foreground="{DynamicResource ErrorBrush}" />
                   <TextBlock Text="{x:Static res:Strings.Project_Description}" />
-                  <TextBox Text="{Binding Description}" TextWrapping="Wrap" />
+                  <TextBox AutomationProperties.Name="{x:Static res:Strings.Project_Description}" Text="{Binding Description}" TextWrapping="Wrap" />
                   <StackPanel Orientation="Horizontal" Spacing="8">
                     <Button Content="{x:Static res:Strings.Common_Save}" Command="{Binding SaveCommand}" Classes="accent" />
                     <Button Content="{x:Static res:Strings.Common_Cancel}" Command="{Binding CancelCommand}" />
@@ -91,7 +91,7 @@
           </ContentControl>
         </StackPanel>
         <TextBlock DockPanel.Dock="Top" Text="{x:Static res:Strings.Vault_NoProjects}" IsVisible="{Binding !HasProjects}" TextWrapping="Wrap" Opacity="0.75" />
-        <ListBox ItemsSource="{Binding Projects}" SelectedItem="{Binding SelectedProject}" IsEnabled="{Binding IsIdle}">
+        <ListBox AutomationProperties.Name="{x:Static res:Strings.Vault_Projects}" ItemsSource="{Binding Projects}" SelectedItem="{Binding SelectedProject}" IsEnabled="{Binding IsIdle}">
           <ListBox.ItemTemplate>
             <DataTemplate x:DataType="vm:ProjectItemViewModel">
               <StackPanel>
@@ -110,7 +110,7 @@
         <TextBlock DockPanel.Dock="Top" Text="{x:Static res:Strings.Vault_SelectProject}" IsVisible="{Binding ShowSelectProject}" TextWrapping="Wrap" Opacity="0.75" />
         <TextBlock DockPanel.Dock="Top" Text="{x:Static res:Strings.Vault_NoEntries}" IsVisible="{Binding ShowNoEntries}" TextWrapping="Wrap" Opacity="0.75" />
         <TextBlock DockPanel.Dock="Top" Text="{x:Static res:Strings.Vault_NoMatches}" IsVisible="{Binding ShowNoMatches}" TextWrapping="Wrap" Opacity="0.75" />
-        <ListBox ItemsSource="{Binding Entries}" SelectedItem="{Binding SelectedEntry}" IsEnabled="{Binding IsIdle}">
+        <ListBox AutomationProperties.Name="{Binding EntriesHeading}" ItemsSource="{Binding Entries}" SelectedItem="{Binding SelectedEntry}" IsEnabled="{Binding IsIdle}">
           <ListBox.ItemTemplate>
             <DataTemplate x:DataType="vm:EntryItemViewModel">
               <StackPanel>
@@ -216,7 +216,7 @@
                   <TextBlock Text="{x:Static res:Strings.Settings_Scope}" TextWrapping="Wrap" Opacity="0.75" Margin="0,0,0,8" />
 
                   <TextBlock Text="{x:Static res:Strings.Settings_Language}" />
-                  <ComboBox ItemsSource="{Binding Languages}" SelectedItem="{Binding SelectedLanguage}" MinWidth="200">
+                  <ComboBox AutomationProperties.Name="{x:Static res:Strings.Settings_Language}" ItemsSource="{Binding Languages}" SelectedItem="{Binding SelectedLanguage}" MinWidth="200">
                     <ComboBox.ItemTemplate>
                       <DataTemplate x:DataType="vm:LanguageOption">
                         <TextBlock Text="{Binding Name}" />
@@ -225,13 +225,13 @@
                   </ComboBox>
 
                   <TextBlock Text="{x:Static res:Strings.Settings_AutoLock}" TextWrapping="Wrap" Margin="0,8,0,0" />
-                  <TextBox Text="{Binding AutoLockMinutesText}" Width="120" HorizontalAlignment="Left" />
+                  <TextBox AutomationProperties.Name="{x:Static res:Strings.Settings_AutoLock}" Text="{Binding AutoLockMinutesText}" Width="120" HorizontalAlignment="Left" />
                   <TextBlock Text="{Binding AutoLockRange}" FontSize="12" Opacity="0.7" IsVisible="{Binding AutoLockError, Converter={x:Static ObjectConverters.IsNull}}" />
                   <TextBlock Text="{Binding AutoLockError}" TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}"
                              IsVisible="{Binding AutoLockError, Converter={x:Static ObjectConverters.IsNotNull}}" />
 
                   <TextBlock Text="{x:Static res:Strings.Settings_ClipboardClear}" TextWrapping="Wrap" Margin="0,8,0,0" />
-                  <TextBox Text="{Binding ClipboardClearSecondsText}" Width="120" HorizontalAlignment="Left" />
+                  <TextBox AutomationProperties.Name="{x:Static res:Strings.Settings_ClipboardClear}" Text="{Binding ClipboardClearSecondsText}" Width="120" HorizontalAlignment="Left" />
                   <TextBlock Text="{Binding ClipboardClearRange}" FontSize="12" Opacity="0.7" IsVisible="{Binding ClipboardClearError, Converter={x:Static ObjectConverters.IsNull}}" />
                   <TextBlock Text="{Binding ClipboardClearError}" TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}"
                              IsVisible="{Binding ClipboardClearError, Converter={x:Static ObjectConverters.IsNotNull}}" />
@@ -258,7 +258,7 @@
                 <StackPanel Spacing="10" MaxWidth="520" HorizontalAlignment="Left">
                   <TextBlock Text="{x:Static res:Strings.ChangePassword_Heading}" FontSize="18" FontWeight="SemiBold" />
                   <TextBlock Text="{x:Static res:Strings.ChangePassword_Current}" FontWeight="SemiBold" />
-                  <TextBox Text="{Binding CurrentPassword}" PasswordChar="●" IsEnabled="{Binding !IsBusy}" />
+                  <TextBox AutomationProperties.Name="{x:Static res:Strings.ChangePassword_Current}" Text="{Binding CurrentPassword}" PasswordChar="●" IsEnabled="{Binding !IsBusy}" views:InitialFocus.IsEnabled="True" />
                   <views:NewMasterPasswordFields />
                   <TextBlock Text="{x:Static res:Strings.ChangePassword_OldCopies}" TextWrapping="Wrap" Opacity="0.75" />
                   <TextBlock Text="{Binding ErrorMessage}" IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}" TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}" />
@@ -275,67 +275,73 @@
           <ContentControl Content="{Binding EntryEditor}">
             <ContentControl.ContentTemplate>
               <DataTemplate x:DataType="vm:EntryEditorViewModel">
-                <StackPanel Spacing="6" MaxWidth="520" HorizontalAlignment="Left">
-                  <TextBlock Text="{Binding Heading}" FontSize="18" FontWeight="SemiBold" />
-                  <TextBlock Text="{x:Static res:Strings.Entry_Kind}" />
-                  <ComboBox ItemsSource="{Binding Kinds}" SelectedItem="{Binding SelectedKind}" MinWidth="200">
-                    <ComboBox.ItemTemplate>
-                      <DataTemplate x:DataType="vm:KindOption">
-                        <TextBlock Text="{Binding Text}" />
-                      </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                  </ComboBox>
-                  <TextBlock Text="{x:Static res:Strings.Entry_Title}" />
-                  <TextBox Text="{Binding Title}" />
-                  <TextBlock Text="{x:Static res:Strings.Entry_TitleMissing}" IsVisible="{Binding TitleMissing}" Foreground="{DynamicResource ErrorBrush}" />
-                  <TextBlock Text="{x:Static res:Strings.Entry_Username}" />
-                  <TextBox Text="{Binding Username}" />
-                  <TextBlock Text="{Binding SecretLabel}" />
-                  <TextBox Text="{Binding Secret}" PasswordChar="●" RevealPassword="{Binding IsSecretRevealed}"
-                           AcceptsReturn="{Binding IsNote}" TextWrapping="Wrap" />
-                  <StackPanel Orientation="Horizontal" Spacing="12">
-                    <CheckBox Content="{x:Static res:Strings.Common_Show}" IsChecked="{Binding IsSecretRevealed}" />
-                    <Button Content="{x:Static res:Strings.Generator_Open}" Command="{Binding OpenGeneratorCommand}" IsVisible="{Binding CanOpenGenerator}" />
-                  </StackPanel>
-                  <ContentControl Content="{Binding Generator}" IsVisible="{Binding Generator, Converter={x:Static ObjectConverters.IsNotNull}}">
-                    <ContentControl.ContentTemplate>
-                      <DataTemplate x:DataType="vm:PasswordGeneratorViewModel">
-                        <views:PasswordGeneratorView />
-                      </DataTemplate>
-                    </ContentControl.ContentTemplate>
-                  </ContentControl>
-                  <TextBlock Text="{x:Static res:Strings.Entry_Url}" />
-                  <TextBox Text="{Binding Url}" />
-                  <TextBlock Text="{x:Static res:Strings.Entry_Notes}" />
-                  <TextBox Text="{Binding Notes}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="80" />
+                <!-- A column with a maximum width: the fields keep one width, whatever is typed in them. -->
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" MaxWidth="520" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel Spacing="6">
+                    <TextBlock Text="{Binding Heading}" FontSize="18" FontWeight="SemiBold" />
+                    <TextBlock Text="{x:Static res:Strings.Entry_Kind}" />
+                    <ComboBox AutomationProperties.Name="{x:Static res:Strings.Entry_Kind}" ItemsSource="{Binding Kinds}" SelectedItem="{Binding SelectedKind}" MinWidth="200">
+                      <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:KindOption">
+                          <TextBlock Text="{Binding Text}" />
+                        </DataTemplate>
+                      </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <TextBlock Text="{x:Static res:Strings.Entry_Title}" />
+                    <TextBox AutomationProperties.Name="{x:Static res:Strings.Entry_Title}" Text="{Binding Title}" views:InitialFocus.IsEnabled="True" />
+                    <TextBlock Text="{x:Static res:Strings.Entry_TitleMissing}" IsVisible="{Binding TitleMissing}" Foreground="{DynamicResource ErrorBrush}" />
+                    <TextBlock Text="{x:Static res:Strings.Entry_Username}" />
+                    <TextBox AutomationProperties.Name="{x:Static res:Strings.Entry_Username}" Text="{Binding Username}" />
+                    <TextBlock Text="{Binding SecretLabel}" />
+                    <TextBox AutomationProperties.Name="{Binding SecretLabel}" Text="{Binding Secret}" PasswordChar="●" RevealPassword="{Binding IsSecretRevealed}"
+                             AcceptsReturn="{Binding IsNote}" TextWrapping="Wrap" />
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                      <CheckBox Content="{x:Static res:Strings.Common_Show}" IsChecked="{Binding IsSecretRevealed}" />
+                      <Button Content="{x:Static res:Strings.Generator_Open}" Command="{Binding OpenGeneratorCommand}" IsVisible="{Binding CanOpenGenerator}" />
+                    </StackPanel>
+                    <ContentControl Content="{Binding Generator}" IsVisible="{Binding Generator, Converter={x:Static ObjectConverters.IsNotNull}}">
+                      <ContentControl.ContentTemplate>
+                        <DataTemplate x:DataType="vm:PasswordGeneratorViewModel">
+                          <views:PasswordGeneratorView />
+                        </DataTemplate>
+                      </ContentControl.ContentTemplate>
+                    </ContentControl>
+                    <TextBlock Text="{x:Static res:Strings.Entry_Url}" />
+                    <TextBox AutomationProperties.Name="{x:Static res:Strings.Entry_Url}" Text="{Binding Url}" />
+                    <TextBlock Text="{x:Static res:Strings.Entry_Notes}" />
+                    <TextBox AutomationProperties.Name="{x:Static res:Strings.Entry_Notes}" Text="{Binding Notes}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="80" />
 
-                  <TextBlock Text="{x:Static res:Strings.Entry_Fields}" FontWeight="SemiBold" Margin="0,8,0,0" />
-                  <ItemsControl ItemsSource="{Binding Fields}">
-                    <ItemsControl.ItemTemplate>
-                      <DataTemplate x:DataType="vm:CustomFieldEditorViewModel">
-                        <Border BorderBrush="Gray" BorderThickness="1" CornerRadius="4" Padding="10" Margin="0,0,0,8">
-                          <StackPanel Spacing="6">
-                            <TextBlock Text="{x:Static res:Strings.Field_Name}" />
-                            <TextBox Text="{Binding Name}" />
-                            <TextBlock Text="{x:Static res:Strings.Field_NameMissing}" IsVisible="{Binding NameMissing}" TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}" />
-                            <TextBlock Text="{x:Static res:Strings.Field_Value}" />
-                            <TextBox Text="{Binding Value}" PasswordChar="●" RevealPassword="{Binding IsValueVisible}" TextWrapping="Wrap" />
-                            <WrapPanel ItemSpacing="12" LineSpacing="6">
-                              <CheckBox Content="{x:Static res:Strings.Field_Hide}" IsChecked="{Binding IsSecret}" />
-                              <CheckBox Content="{x:Static res:Strings.Common_Show}" IsChecked="{Binding IsRevealed}" IsVisible="{Binding IsSecret}" />
-                              <Button Content="{x:Static res:Strings.Field_Remove}" Command="{Binding RemoveCommand}" />
-                            </WrapPanel>
-                          </StackPanel>
-                        </Border>
-                      </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                  </ItemsControl>
-                  <Button Content="{x:Static res:Strings.Field_Add}" Command="{Binding AddFieldCommand}" />
-                  <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
-                    <Button Content="{x:Static res:Strings.Common_Save}" Command="{Binding SaveCommand}" Classes="accent" />
-                    <Button Content="{x:Static res:Strings.Common_Cancel}" Command="{Binding CancelCommand}" />
+                    <TextBlock Text="{x:Static res:Strings.Entry_Fields}" FontWeight="SemiBold" Margin="0,8,0,0" />
+                    <ItemsControl ItemsSource="{Binding Fields}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:CustomFieldEditorViewModel">
+                          <Border BorderBrush="Gray" BorderThickness="1" CornerRadius="4" Padding="10" Margin="0,0,0,8">
+                            <StackPanel Spacing="6">
+                              <TextBlock Text="{x:Static res:Strings.Field_Name}" />
+                              <TextBox AutomationProperties.Name="{x:Static res:Strings.Field_Name}" Text="{Binding Name}" />
+                              <TextBlock Text="{x:Static res:Strings.Field_NameMissing}" IsVisible="{Binding NameMissing}" TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}" />
+                              <TextBlock Text="{x:Static res:Strings.Field_Value}" />
+                              <TextBox AutomationProperties.Name="{x:Static res:Strings.Field_Value}" Text="{Binding Value}" PasswordChar="●" RevealPassword="{Binding IsValueVisible}" TextWrapping="Wrap" />
+                              <WrapPanel ItemSpacing="12" LineSpacing="6">
+                                <CheckBox Content="{x:Static res:Strings.Field_Hide}" IsChecked="{Binding IsSecret}" />
+                                <CheckBox Content="{x:Static res:Strings.Common_Show}" IsChecked="{Binding IsRevealed}" IsVisible="{Binding IsSecret}" />
+                                <Button Content="{x:Static res:Strings.Field_Remove}" Command="{Binding RemoveCommand}" />
+                              </WrapPanel>
+                            </StackPanel>
+                          </Border>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Button Content="{x:Static res:Strings.Field_Add}" Command="{Binding AddFieldCommand}" />
+                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
+                      <Button Content="{x:Static res:Strings.Common_Save}" Command="{Binding SaveCommand}" Classes="accent" />
+                      <Button Content="{x:Static res:Strings.Common_Cancel}" Command="{Binding CancelCommand}" />
+                    </StackPanel>
                   </StackPanel>
-                </StackPanel>
+                </Grid>
               </DataTemplate>
             </ContentControl.ContentTemplate>
           </ContentControl>
