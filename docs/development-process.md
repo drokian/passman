@@ -10,7 +10,7 @@ This document describes how code moves from a working branch to a release, how v
 - Code flows **in one direction only**. Every change, including urgent fixes, goes into `main` first and is then promoted to `test` and from there to `release`.
 - Every merge into `test` is tagged `vX.Y.Z-rc.N` and published as a GitHub **pre-release** (a release candidate to try before the release). Every merge into `release` is tagged `vX.Y.Z` and published as a GitHub Release.
 - CI runs on every PR and must pass.
-- Versions follow [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`). The first release is `0.23.0`: every feature merged before it counts as one MINOR step ([why](#rules)).
+- Versions follow [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`). The first release will be `1.0.0`; until then Passman is in its test phase with `0.x` versions ([details](#rules)).
 
 ## Flow
 
@@ -56,7 +56,7 @@ Other changes waiting on `main` are promoted too. If they are not ready to be re
 | MINOR | Backward-compatible new feature | `0.1.1 → 0.2.0` |
 | MAJOR | Breaking change, for example a vault format that older versions cannot open | `1.4.2 → 2.0.0` |
 
-**Why does the first release not start at `0.1.0`?** The number shows how much work is in it. The 23 features (`feat` PRs) merged into `main` before the first release each count as one MINOR step, as the table above says, which gives `0.23.0`. The release candidate `v0.1.0-rc.1` was published before this was decided; no `0.1.0` was released.
+**Test phase and first release.** The first release will be `1.0.0`. Until then every version is `0.x` and is published only as a pre-release from `test`; nothing is promoted to `release`. Each feature counts as one MINOR step, as the table above says: the first 23 features (`feat` PRs) merged into `main` give `0.23.0`. The pre-release `v0.1.0-rc.1` was published before this was decided.
 
 Before `1.0.0`, SemVer allows breaking changes in a MINOR bump. Vault format changes are still announced in the release notes and covered by migration code.
 

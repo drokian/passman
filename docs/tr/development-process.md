@@ -10,7 +10,7 @@ Bu belge, kodun çalışma dalından sürüme nasıl gittiğini, sürümlerin na
 - Kod **yalnızca tek yönde** akar. Acil düzeltmeler dahil her değişiklik önce `main`'e girer, sonra `test`'e, oradan `release`'e taşınır.
 - `test`'e her birleştirme `vX.Y.Z-rc.N` etiketi alır ve GitHub'da **pre-release** (sürümden önce denenecek sürüm adayı) olarak yayımlanır. `release`'e her birleştirme `vX.Y.Z` etiketi alır ve GitHub Release olarak yayımlanır.
 - CI her PR'da çalışır ve geçmesi zorunludur.
-- Sürümler [Anlamsal Sürümleme](https://semver.org/lang/tr/) (`MAJOR.MINOR.PATCH`) kurallarına uyar. İlk sürüm `0.23.0`: ondan önce birleştirilen her özellik bir MINOR adımı sayılır ([nedeni](#kurallar)).
+- Sürümler [Anlamsal Sürümleme](https://semver.org/lang/tr/) (`MAJOR.MINOR.PATCH`) kurallarına uyar. İlk sürüm `1.0.0` olacak; o zamana kadar Passman `0.x` sürümleriyle test aşamasındadır ([ayrıntılar](#kurallar)).
 
 ## Akış
 
@@ -56,7 +56,7 @@ Ayrı bir yol yoktur; aynı yol hızlı yürütülür:
 | MINOR | Geriye dönük uyumlu yeni özellik | `0.1.1 → 0.2.0` |
 | MAJOR | Kırıcı değişiklik, örneğin eski sürümlerin açamadığı bir kasa formatı | `1.4.2 → 2.0.0` |
 
-**İlk sürüm neden `0.1.0`'dan başlamıyor?** Numara, içindeki işin büyüklüğünü gösterir. İlk sürümden önce `main`'e birleştirilen 23 özelliğin (`feat` PR'ı) her biri, yukarıdaki tabloya göre bir MINOR adımı sayılır; sonuç `0.23.0`'dır. `v0.1.0-rc.1` sürüm adayı bu karardan önce yayımlandı; `0.1.0` hiç yayımlanmadı.
+**Test aşaması ve ilk sürüm.** İlk sürüm `1.0.0` olacak. O zamana kadar bütün sürümler `0.x` numarası alır ve yalnızca `test`'ten ön sürüm (pre-release) olarak yayımlanır; `release`'e hiçbir şey taşınmaz. Yukarıdaki tabloya göre her özellik bir MINOR adımı sayılır: `main`'e birleştirilen ilk 23 özellik (`feat` PR'ı) `0.23.0` eder. `v0.1.0-rc.1` ön sürümü bu karardan önce yayımlandı.
 
 `1.0.0`'dan önce SemVer, kırıcı değişikliklerin MINOR artışla gelmesine izin verir. Kasa formatı değişiklikleri yine de sürüm notlarında duyurulur ve taşıma (migration) koduyla karşılanır.
 
