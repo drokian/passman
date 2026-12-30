@@ -18,5 +18,10 @@
   </Application.Resources>
   <Application.Styles>
     <FluentTheme />
+    <!-- Text is cut at its line box by default. With the macOS system font the marks on capital
+         letters (Ü, İ) reach above that box and disappeared, so text may draw past it. -->
+    <Style Selector=":is(TextBlock)">
+      <Setter Property="ClipToBounds" Value="False" />
+    </Style>
   </Application.Styles>
 </Application>
