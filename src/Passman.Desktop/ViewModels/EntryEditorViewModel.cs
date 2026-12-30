@@ -198,4 +198,9 @@ public sealed partial class EntryEditorViewModel : ViewModelBase
 /// <summary>An entry kind with its name, for the kind list.</summary>
 /// <param name="Kind">The kind.</param>
 /// <param name="Text">Its name in the current language.</param>
-public sealed record KindOption(EntryKind Kind, string Text);
+public sealed record KindOption(EntryKind Kind, string Text)
+{
+    /// <summary>What a screen reader calls the list row: Avalonia uses the item's text.</summary>
+    /// <returns>The name.</returns>
+    public override string ToString() => Text;
+}

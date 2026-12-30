@@ -15,4 +15,8 @@ public sealed record LanguageOption(CultureInfo Culture, string Name, bool IsCur
 
     /// <summary>Whether this language can be chosen now; the current one cannot.</summary>
     public bool CanChoose => !IsCurrent;
+
+    /// <summary>What a screen reader calls the list row: Avalonia uses the item's text.</summary>
+    /// <returns>The language's own name.</returns>
+    public override string ToString() => Name;
 }

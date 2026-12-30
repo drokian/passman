@@ -22,4 +22,8 @@ public sealed class ProjectItemViewModel(Project model) : ObservableObject
 
     /// <summary>Tells the list that the project changed.</summary>
     public void Refresh() => OnPropertyChanged(string.Empty);
+
+    /// <summary>What a screen reader calls the list row: Avalonia uses the item's text.</summary>
+    /// <returns>The project name.</returns>
+    public override string ToString() => Name;
 }

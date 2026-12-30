@@ -191,4 +191,9 @@ public sealed partial class PasswordGeneratorViewModel : ViewModelBase
 /// <summary>A separator with its name, for the separator list.</summary>
 /// <param name="Value">The text between the words.</param>
 /// <param name="Name">Its name in the current language.</param>
-public sealed record SeparatorOption(string Value, string Name);
+public sealed record SeparatorOption(string Value, string Name)
+{
+    /// <summary>What a screen reader calls the list row: Avalonia uses the item's text.</summary>
+    /// <returns>The name.</returns>
+    public override string ToString() => Name;
+}

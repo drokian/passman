@@ -11,7 +11,7 @@
       <TextBlock Text="{x:Static res:Strings.Common_File}" FontWeight="SemiBold" />
       <TextBlock Text="{Binding Path}" TextWrapping="Wrap" Opacity="0.75" />
 
-      <views:NewMasterPasswordFields Margin="0,8,0,0" />
+      <views:NewMasterPasswordFields Margin="0,8,0,0" FocusFirstField="True" />
       <TextBlock Text="{Binding ErrorMessage}" IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}" TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}" />
 
       <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,8,0,0">
