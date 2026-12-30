@@ -10,7 +10,7 @@ Bu belge, kodun çalışma dalından sürüme nasıl gittiğini, sürümlerin na
 - Kod **yalnızca tek yönde** akar. Acil düzeltmeler dahil her değişiklik önce `main`'e girer, sonra `test`'e, oradan `release`'e taşınır.
 - `test`'e her birleştirme `vX.Y.Z-rc.N` etiketi alır ve GitHub'da **pre-release** (sürümden önce denenecek sürüm adayı) olarak yayımlanır. `release`'e her birleştirme `vX.Y.Z` etiketi alır ve GitHub Release olarak yayımlanır.
 - CI her PR'da çalışır ve geçmesi zorunludur.
-- Sürümler [Anlamsal Sürümleme](https://semver.org/lang/tr/) (`MAJOR.MINOR.PATCH`) kurallarına uyar. İlk sürüm `0.1.0`.
+- Sürümler [Anlamsal Sürümleme](https://semver.org/lang/tr/) (`MAJOR.MINOR.PATCH`) kurallarına uyar. İlk sürüm `0.23.0`: ondan önce birleştirilen her özellik bir MINOR adımı sayılır ([nedeni](#kurallar)).
 
 ## Akış
 
@@ -56,13 +56,15 @@ Ayrı bir yol yoktur; aynı yol hızlı yürütülür:
 | MINOR | Geriye dönük uyumlu yeni özellik | `0.1.1 → 0.2.0` |
 | MAJOR | Kırıcı değişiklik, örneğin eski sürümlerin açamadığı bir kasa formatı | `1.4.2 → 2.0.0` |
 
+**İlk sürüm neden `0.1.0`'dan başlamıyor?** Numara, içindeki işin büyüklüğünü gösterir. İlk sürümden önce `main`'e birleştirilen 23 özelliğin (`feat` PR'ı) her biri, yukarıdaki tabloya göre bir MINOR adımı sayılır; sonuç `0.23.0`'dır. `v0.1.0-rc.1` sürüm adayı bu karardan önce yayımlandı; `0.1.0` hiç yayımlanmadı.
+
 `1.0.0`'dan önce SemVer, kırıcı değişikliklerin MINOR artışla gelmesine izin verir. Kasa formatı değişiklikleri yine de sürüm notlarında duyurulur ve taşıma (migration) koduyla karşılanır.
 
 Yalnızca dokümanı ya da CI'ı değiştiren bir değişiklik sürüm artırmaz ve tek başına taşınmaz; bir sonraki sürümle birlikte gider.
 
 ### Sürümün kaynağı: `VERSION`
 
-Deponun kökündeki tek satırlık `VERSION` dosyası (`0.1.0`) sürümün tek kaynağıdır.
+Deponun kökündeki tek satırlık `VERSION` dosyası (örneğin `0.23.0`) sürümün tek kaynağıdır.
 
 - `Directory.Build.props` bu dosyayı okur ve her derlemeye (assembly) yazar; kod sürümü `PassmanInfo.Version` ile okur.
 - Sürüm `main`'de, bir PR ile artırılır (bir özellik PR'ının içinde ya da ayrı bir `chore: bump version to X.Y.Z` PR'ıyla).

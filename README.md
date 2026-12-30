@@ -14,7 +14,7 @@
 An open-source, fully offline and educational password manager.
 Written in C# on .NET; runs on Windows, macOS and Linux.
 
-> **Status:** Early version (0.1). The security design is documented and tested, but Passman has not had an independent security review yet. Keep a backup of your vault file and, for now, keep your most important passwords somewhere else too.
+> **Status:** Early version (0.23). The security design is documented and tested, but Passman has not had an independent security review yet. Keep a backup of your vault file and, for now, keep your most important passwords somewhere else too.
 
 **Contents:** [Why Passman?](#why-passman) · [Features](#features) · [Security in brief](#security-in-brief) · [Download](#download) · [Using Passman](#using-passman) · [For developers](#for-developers) · [Documentation](#documentation) · [Contributing](#contributing) · [License](#license)
 

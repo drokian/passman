@@ -10,7 +10,7 @@ This document describes how code moves from a working branch to a release, how v
 - Code flows **in one direction only**. Every change, including urgent fixes, goes into `main` first and is then promoted to `test` and from there to `release`.
 - Every merge into `test` is tagged `vX.Y.Z-rc.N` and published as a GitHub **pre-release** (a release candidate to try before the release). Every merge into `release` is tagged `vX.Y.Z` and published as a GitHub Release.
 - CI runs on every PR and must pass.
-- Versions follow [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`). The first release is `0.1.0`.
+- Versions follow [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`). The first release is `0.23.0`: every feature merged before it counts as one MINOR step ([why](#rules)).
 
 ## Flow
 
@@ -56,13 +56,15 @@ Other changes waiting on `main` are promoted too. If they are not ready to be re
 | MINOR | Backward-compatible new feature | `0.1.1 → 0.2.0` |
 | MAJOR | Breaking change, for example a vault format that older versions cannot open | `1.4.2 → 2.0.0` |
 
+**Why does the first release not start at `0.1.0`?** The number shows how much work is in it. The 23 features (`feat` PRs) merged into `main` before the first release each count as one MINOR step, as the table above says, which gives `0.23.0`. The release candidate `v0.1.0-rc.1` was published before this was decided; no `0.1.0` was released.
+
 Before `1.0.0`, SemVer allows breaking changes in a MINOR bump. Vault format changes are still announced in the release notes and covered by migration code.
 
 A change that only touches documentation or CI does not bump the version and is not promoted on its own; it goes along with the next version.
 
 ### The source of the version: `VERSION`
 
-The one-line `VERSION` file in the repository root (`0.1.0`) is the single source of the version.
+The one-line `VERSION` file in the repository root (for example `0.23.0`) is the single source of the version.
 
 - `Directory.Build.props` reads it and stamps it into every assembly; code reads it through `PassmanInfo.Version`.
 - The version is bumped on `main` through a PR (inside a feature PR or as a separate `chore: bump version to X.Y.Z` PR).
