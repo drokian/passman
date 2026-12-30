@@ -14,7 +14,7 @@
 Tamamen çevrimdışı çalışan, açık kaynaklı ve öğretici bir parola yöneticisi.
 .NET ve C# ile yazılır; Windows, macOS ve Linux'ta çalışır.
 
-> **Durum:** İlk sürüm (0.1). Güvenlik tasarımı belgelendi ve test edildi, ancak Passman henüz bağımsız bir güvenlik incelemesinden geçmedi. Kasa dosyanızı yedekleyin ve en önemli parolalarınızı şimdilik başka bir yerde de saklayın.
+> **Durum:** Test aşaması (0.23); ilk sürüm 1.0.0 olacak. Güvenlik tasarımı belgelendi ve test edildi, ancak Passman henüz bağımsız bir güvenlik incelemesinden geçmedi. Kasa dosyanızı yedekleyin ve en önemli parolalarınızı şimdilik başka bir yerde de saklayın.
 
 **İçindekiler:** [Neden Passman?](#neden-passman) · [Özellikler](#özellikler) · [Kısaca güvenlik](#kısaca-güvenlik) · [İndirme](#i̇ndirme) · [Kullanım](#kullanım) · [Geliştiriciler için](#geliştiriciler-için) · [Belgeler](#belgeler) · [Katkı](#katkı) · [Lisans](#lisans)
 
