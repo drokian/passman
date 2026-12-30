@@ -2,7 +2,7 @@
 
 **English** | [Türkçe](tr/security-design.md)
 
-> **Status:** Draft for review (format version 1). The key derivation functions (section 3), AES-256-GCM (section 5), the two keys (section 4), the binary file format and the payload (section 6), opening and saving (section 7) and the password generator and strength meter (section 11) are implemented in `Passman.Core` (`Passman.Core.Cryptography`, `Passman.Core.FileFormat`, `Passman.Core.Model`, `Passman.Core.Storage`, `Passman.Core.Passwords`); the rest is not implemented yet. Changes to this document are made through pull requests, like code.
+> **Status:** Draft for review (format version 1). The cryptography (sections 3 to 5), the vault file format (section 6), opening and saving (section 7) and the password generator and strength meter (section 11) are implemented in `Passman.Core`; the clipboard, screen and session protections (section 9) are implemented in the desktop app. Not implemented yet: stronger key derivation settings and the "measure" button (section 3), the offer to upgrade a vault's settings and the Lab (section 8), and the encrypted export file (section 10). Changes to this document are made through pull requests, like code.
 
 This document explains how Passman protects your secrets and *why* each decision was made. It is written as a lesson: you should be able to read it without prior cryptography knowledge and come away understanding how a password manager works.
 
@@ -97,7 +97,7 @@ Default parameters (the second recommended option of RFC 9106):
 | Salt | 16 random bytes | New for every vault and every master password change |
 | Output | 32 bytes | The key-encryption key (KEK) |
 
-The app will offer stronger settings in Settings, and a "measure" button that shows how long unlocking takes on your machine. Passman refuses to create a vault with parameters below the OWASP minimum (19 MiB, 2 iterations, parallelism 1).
+New vaults always use these defaults; the app has no setting to change them yet. Stronger options in Settings, and a "measure" button that shows how long unlocking takes on your machine, are planned. Passman refuses to create a vault with parameters below the OWASP minimum (19 MiB, 2 iterations, parallelism 1).
 
 **.NET note:** .NET has no built-in Argon2. Passman uses the `Konscious.Security.Cryptography.Argon2` NuGet package, which is written in pure C# (no native code). Before it is accepted, the implementation must reproduce the official RFC 9106 test vector exactly (see [section 12](#12-testing-the-cryptography)). Version 1.3.1 was checked against the RFC 9106 Argon2id vector on 2026-12-13 and matched; a known-answer test in the test suite keeps it that way.
 
@@ -300,7 +300,7 @@ Cryptography ages. An algorithm that is fine today may need replacing in ten yea
 
 - Key derivation sits behind an interface (`IKeyDerivationFunction`). Each implementation has a numeric id, reads and writes its own parameter block and validates its own limits.
 - Ciphers have ids too, so a future cipher can be added the same way.
-- The header records which algorithms a vault uses. Old vaults keep opening; Settings can offer "upgrade to the current recommended settings", which re-encrypts the vault.
+- The header records which algorithms a vault uses. Old vaults keep opening. An "upgrade to the current recommended settings" option in Settings, which re-encrypts the vault, is planned.
 
 ### The Lab
 
